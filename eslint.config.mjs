@@ -68,6 +68,16 @@ export default defineConfig([
         extends: [...nextCoreWebVitals],
     },
     {
+        // Salesforce LWC uses legacy field decorators; keep these files linted while
+        // letting the Salesforce compiler validate their platform-specific contract.
+        files: ["salesforce/**/lwc/**/*.js"],
+        languageOptions: {
+            parserOptions: {
+                babelOptions: { parserOpts: { plugins: ["decorators-legacy"] } },
+            },
+        },
+    },
+    {
         // React Compiler / react-hooks rules added in eslint-config-next@16.
         // These flag pre-existing valid patterns as errors. Refactoring the
         // 17+ flagged sites is out of scope for the Next 14 → 16 upgrade.

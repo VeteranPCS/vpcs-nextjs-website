@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>Claim and result for a governed native email. Email addresses, bodies, and attachments stay at their existing sources.</description>
+    <enableActivities>false</enableActivities>
+    <enableReports>true</enableReports>
+    <externalSharingModel>Private</externalSharingModel>
+    <label>VPCS Notification Email</label>
+    <nameField>
+        <displayFormat>VNM-{000000}</displayFormat>
+        <label>VPCS Notification Email Number</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <pluralLabel>VPCS Notification Emails</pluralLabel>
+    <sharingModel>Private</sharingModel>
+</CustomObject>

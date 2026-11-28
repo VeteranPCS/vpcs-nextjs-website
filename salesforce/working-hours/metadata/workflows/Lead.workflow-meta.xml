@@ -1,0 +1,87 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Workflow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <alerts>
+        <fullName>VPCS_CustomerOnly_New_Lead_Alert_to_Customer_WITHOUT_Lender</fullName>
+        <description>New Lead Alert to Customer WITHOUT Lender</description>
+        <protected>false</protected>
+        <recipients>
+            <field>Email</field>
+            <type>email</type>
+        </recipients>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Leads/Web_to_Lead_email_response_to_Unassigned_Lender_Customer_HTML</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_Admin_Copy_New_Lead_Alert_to_Customer_WITHOUT_Lender</fullName>
+        <ccEmails>admin@veteranpcs.com, info@veteranpcs.com</ccEmails>
+        <description>New Lead Alert to Customer WITHOUT Lender</description>
+        <protected>false</protected>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Leads/Web_to_Lead_email_response_to_Unassigned_Lender_Customer_HTML</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_CustomerOnly_New_Lead_Alert_to_Customer_WITHOUT_agent</fullName>
+        <description>New Lead Alert to Customer WITHOUT agent</description>
+        <protected>false</protected>
+        <recipients>
+            <field>Email</field>
+            <type>email</type>
+        </recipients>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Leads/Web_to_Lead_email_response_to_Unassigned_Customer_HTML</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_Admin_Copy_New_Lead_Alert_to_Customer_WITHOUT_agent</fullName>
+        <ccEmails>admin@veteranpcs.com, info@veteranpcs.com</ccEmails>
+        <description>New Lead Alert to Customer WITHOUT agent</description>
+        <protected>false</protected>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Leads/Web_to_Lead_email_response_to_Unassigned_Customer_HTML</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_CustomerOnly_New_Lead_Alert_to_Customer_w_Assigned_Agent</fullName>
+        <description>New Lead Alert to Customer w Assigned Agent</description>
+        <protected>false</protected>
+        <recipients>
+            <field>Email</field>
+            <type>email</type>
+        </recipients>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Leads/WTL_response_to_Assigned_Customer_VF</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_Admin_Copy_New_Lead_Alert_to_Customer_w_Assigned_Agent</fullName>
+        <ccEmails>admin@veteranpcs.com, info@veteranpcs.com</ccEmails>
+        <description>New Lead Alert to Customer w Assigned Agent</description>
+        <protected>false</protected>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Leads/WTL_response_to_Assigned_Customer_VF</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_CustomerOnly_New_Lead_Alert_to_Customer_w_Assigned_Lender</fullName>
+        <description>New Lead Alert to Customer w Assigned Lender</description>
+        <protected>false</protected>
+        <recipients>
+            <field>Email</field>
+            <type>email</type>
+        </recipients>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Leads/W2L_to_customer_w_assigned_LENDER_VF</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_Admin_Copy_New_Lead_Alert_to_Customer_w_Assigned_Lender</fullName>
+        <ccEmails>admin@veteranpcs.com, info@veteranpcs.com</ccEmails>
+        <description>New Lead Alert to Customer w Assigned Lender</description>
+        <protected>false</protected>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Leads/W2L_to_customer_w_assigned_LENDER_VF</template>
+    </alerts>
+</Workflow>

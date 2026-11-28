@@ -1,0 +1,150 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Workflow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <alerts>
+        <fullName>VPCS_CustomerOnly_Closed_Won_Paid_Complete_Customer_Opp</fullName>
+        <description>Closed-Won/Paid-Complete Customer Opp</description>
+        <protected>false</protected>
+        <recipients>
+            <field>Person_Account_Email__c</field>
+            <type>email</type>
+        </recipients>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Opportunity/Closed_Won_Paid_Customer</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_Admin_Copy_Closed_Won_Paid_Complete_Customer_Opp</fullName>
+        <ccEmails>admin@veteranpcs.com</ccEmails>
+        <description>Closed-Won/Paid-Complete Customer Opp</description>
+        <protected>false</protected>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Opportunity/Closed_Won_Paid_Customer</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_CustomerOnly_Converted_Customer_with_Agent_Alert_to_Customer</fullName>
+        <description>Converted Customer with Agent Alert (to Customer)</description>
+        <protected>false</protected>
+        <recipients>
+            <field>Person_Account_Email__c</field>
+            <type>email</type>
+        </recipients>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Opportunity/Converted_Customer_w_Agent_to_Customer</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_Admin_Copy_Converted_Customer_with_Agent_Alert_to_Customer</fullName>
+        <ccEmails>admin@veteranpcs.com</ccEmails>
+        <description>Converted Customer with Agent Alert (to Customer)</description>
+        <protected>false</protected>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Opportunity/Converted_Customer_w_Agent_to_Customer</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_CustomerOnly_Converted_Customer_with_Lender_Alert_to_Customer</fullName>
+        <description>Converted Customer with Lender Alert (to Customer)</description>
+        <protected>false</protected>
+        <recipients>
+            <field>Person_Account_Email__c</field>
+            <type>email</type>
+        </recipients>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Opportunity/Converted_Customer_w_Lender_to_Customer</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_Admin_Copy_Converted_Customer_with_Lender_Alert_to_Customer</fullName>
+        <ccEmails>admin@veteranpcs.com</ccEmails>
+        <description>Converted Customer with Lender Alert (to Customer)</description>
+        <protected>false</protected>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Opportunity/Converted_Customer_w_Lender_to_Customer</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_CustomerOnly_Customer_Opp_Transaction_Closed</fullName>
+        <description>Customer Opp - Transaction Closed</description>
+        <protected>false</protected>
+        <recipients>
+            <field>Person_Account_Email__c</field>
+            <type>email</type>
+        </recipients>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Opportunity/Customer_Opp_Transaction_Closed_to_Client_w_Agent</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_Admin_Copy_Customer_Opp_Transaction_Closed</fullName>
+        <ccEmails>admin@veteranpcs.com</ccEmails>
+        <description>Customer Opp - Transaction Closed</description>
+        <protected>false</protected>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Opportunity/Customer_Opp_Transaction_Closed_to_Client_w_Agent</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_CustomerOnly_Customer_Opp_Transaction_Closed_to_Client_No_agent_Lender_only</fullName>
+        <description>Customer Opp - Transaction Closed to Client (No agent; Lender only)</description>
+        <protected>false</protected>
+        <recipients>
+            <field>Person_Account_Email__c</field>
+            <type>email</type>
+        </recipients>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Opportunity/Customer_Opp_Transaction_Closed_to_Client_w_Lender_ONLY</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_Admin_Copy_Customer_Opp_Transaction_Closed_to_Client_No_agent_Lender_only</fullName>
+        <ccEmails>admin@veteranpcs.com</ccEmails>
+        <description>Customer Opp - Transaction Closed to Client (No agent; Lender only)</description>
+        <protected>false</protected>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Opportunity/Customer_Opp_Transaction_Closed_to_Client_w_Lender_ONLY</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_CustomerOnly_Customer_Opp_Under_Contract_Alert_to_Customer</fullName>
+        <description>Customer Opp Under Contract Alert to Customer</description>
+        <protected>false</protected>
+        <recipients>
+            <field>Person_Account_Email__c</field>
+            <type>email</type>
+        </recipients>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Opportunity/Auto_Email_Going_Under_Contract_CUSTOMER</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_Admin_Copy_Customer_Opp_Under_Contract_Alert_to_Customer</fullName>
+        <ccEmails>admin@veteranpcs.com</ccEmails>
+        <description>Customer Opp Under Contract Alert to Customer</description>
+        <protected>false</protected>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Opportunity/Auto_Email_Going_Under_Contract_CUSTOMER</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_CustomerOnly_Customer_Opp_Under_Contract_Alert_to_Customer_LENDER_ONLY</fullName>
+        <description>Customer Opp Under Contract Alert to Customer (LENDER ONLY)</description>
+        <protected>false</protected>
+        <recipients>
+            <field>Person_Account_Email__c</field>
+            <type>email</type>
+        </recipients>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Opportunity/Auto_Email_Going_Under_Contract_CUSTOMER_Lender_Only</template>
+    </alerts>
+    <alerts>
+        <fullName>VPCS_Admin_Copy_Customer_Opp_Under_Contract_Alert_to_Customer_LENDER_ONLY</fullName>
+        <ccEmails>admin@veteranpcs.com</ccEmails>
+        <description>Customer Opp Under Contract Alert to Customer (LENDER ONLY)</description>
+        <protected>false</protected>
+        <senderAddress>admin@veteranpcs.com</senderAddress>
+        <senderType>OrgWideEmailAddress</senderType>
+        <template>Opportunity/Auto_Email_Going_Under_Contract_CUSTOMER_Lender_Only</template>
+    </alerts>
+</Workflow>

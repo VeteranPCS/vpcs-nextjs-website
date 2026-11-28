@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Referral_Hold_Reason__c</fullName>
+    <description>Operator reason for the current manual referral hold.</description>
+    <label>Referral Hold Reason</label>
+    <length>255</length>
+    <type>Text</type>
+</CustomField>

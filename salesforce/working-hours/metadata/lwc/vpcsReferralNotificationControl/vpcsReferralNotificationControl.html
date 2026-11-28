@@ -1,0 +1,66 @@
+<template>
+    <template lwc:if={showState}>
+        <lightning-card title="Referral notifications">
+            <div class="slds-var-p-horizontal_medium slds-var-p-bottom_small">
+                <lightning-badge lwc:if={state.status} label={state.status}></lightning-badge>
+                <template lwc:if={state.nextAt}>
+                    <p class="slds-var-m-top_x-small">
+                        Next eligible time
+                        <lightning-formatted-date-time
+                            value={state.nextAt}
+                            month="short"
+                            day="numeric"
+                            hour="numeric"
+                            minute="2-digit"
+                            time-zone="America/Los_Angeles"
+                            time-zone-name="short"
+                        ></lightning-formatted-date-time>
+                    </p>
+                </template>
+
+                <div class="slds-var-m-top_small">
+                    <template lwc:if={state.held}>
+                        <p class="slds-var-m-bottom_small slds-hyphenate">
+                            <strong>Hold reason</strong> {state.holdReason}
+                        </p>
+                        <lightning-button
+                            label="Release hold"
+                            onclick={releaseHold}
+                            disabled={saving}
+                        ></lightning-button>
+                    </template>
+                    <template lwc:else>
+                        <lightning-textarea
+                            data-hold-reason
+                            label="Hold reason"
+                            value={reason}
+                            onchange={changeReason}
+                            maxlength="255"
+                            required
+                            disabled={saving}
+                        ></lightning-textarea>
+                        <lightning-button
+                            class="slds-var-m-top_small slds-show_inline-block"
+                            label="Hold notifications"
+                            onclick={placeHold}
+                            disabled={saving}
+                        ></lightning-button>
+                    </template>
+                </div>
+
+                <p lwc:if={error} class="slds-text-color_error slds-var-m-top_small" role="alert">{error}</p>
+                <p lwc:if={showMessage} class="slds-var-m-top_small" role="status">{message}</p>
+            </div>
+        </lightning-card>
+    </template>
+    <template lwc:elseif={loadError}>
+        <lightning-card title="Referral notifications">
+            <p class="slds-var-p-horizontal_medium slds-text-color_error" role="alert">{loadError}</p>
+        </lightning-card>
+    </template>
+    <template lwc:elseif={showMessage}>
+        <lightning-card title="Referral notifications">
+            <p class="slds-var-p-horizontal_medium slds-var-p-bottom_small" role="status">{message}</p>
+        </lightning-card>
+    </template>
+</template>

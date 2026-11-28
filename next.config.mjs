@@ -59,6 +59,8 @@ const toCspHeaderValue = (csp) => csp.replace(/\s{2,}/g, ' ').trim();
 // Keep CLAUDE.md as the single operational guide; next dev must not append a second guide.
 const nextConfig = {
   agentRules: false,
+  // Form action arguments contain contact data and single-use CAPTCHA tokens.
+  logging: { serverFunctions: false },
   distDir: process.env.VPCS_NEXT_DIST_DIR || '.next',
   outputFileTracingIncludes: {
     '/blog/*/{opengraph-image*,twitter-image*}': [
