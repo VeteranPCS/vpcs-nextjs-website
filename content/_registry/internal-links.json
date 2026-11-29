@@ -1,6 +1,6 @@
 {
-  "contentHash": "271f041fd9b26a0da7e2c841c18b62662c81a1922673d30c5a18f204c19e87ec",
-  "totalPosts": 426,
+  "contentHash": "9f7de0f34199b0b7aa7257a86040e8602616fb7e441e67cd83430f03578349e9",
+  "totalPosts": 430,
   "byComponent": {
     "Financial Guidance": [
       "2026-bah-rates-what-changed-and-how-to-check-yours",
@@ -53,6 +53,7 @@
       "pennsylvania-veteran-property-tax-exemptions-2026",
       "rhode-island-veteran-property-tax-exemptions-2026",
       "san-diego-bah-2026-what-your-allowance-covers",
+      "scra-mortgage-interest-rate-cap",
       "south-carolina-veteran-property-tax-exemptions-2026",
       "south-dakota-veteran-property-tax-exemptions-2026",
       "tennessee-veteran-property-tax-exemptions-2026",
@@ -276,6 +277,7 @@
       "pcs-to-buckley-sfb-aurora-2026-guide",
       "pcs-to-cannon-afb-clovis-2026-guide",
       "pcs-to-davis-monthan-afb-tucson-2026-guide",
+      "pcs-to-dover-afb-2026-guide",
       "pcs-to-dyess-afb-abilene-2026-guide",
       "pcs-to-edwards-afb-2026-guide",
       "pcs-to-eielson-afb-fairbanks-2026-guide",
@@ -297,6 +299,7 @@
       "pcs-to-joint-base-pearl-harbor-hickam-2026-guide",
       "pcs-to-keesler-afb-biloxi-2026-guide",
       "pcs-to-kirtland-afb-albuquerque-2026-guide",
+      "pcs-to-little-rock-afb-2026-guide",
       "pcs-to-luke-afb-military-guide-to-phoenix",
       "pcs-to-malmstrom-afb-great-falls-2026-guide",
       "pcs-to-maxwell-afb-montgomery-2026-guide",
@@ -430,6 +433,7 @@
       "va-loan-eligibility-requirements-how-to-know-if-you-qualify-for-the-va-loan",
       "va-loan-home-buying-team-who-you-need-to-know",
       "va-loan-huntsville-madison-county-2026",
+      "va-loan-minimum-property-requirements",
       "va-loan-national-guard-reserve-eligibility",
       "va-loan-occupancy-requirements-pcs",
       "va-loan-refinance-pro-tip-how-to-lock-in-a-lower-rate-before-it-s-too-late",
@@ -495,6 +499,7 @@
       "pennsylvania-veteran-property-tax-exemptions-2026",
       "rhode-island-veteran-property-tax-exemptions-2026",
       "san-diego-bah-2026-what-your-allowance-covers",
+      "scra-mortgage-interest-rate-cap",
       "south-carolina-veteran-property-tax-exemptions-2026",
       "south-dakota-veteran-property-tax-exemptions-2026",
       "tennessee-veteran-property-tax-exemptions-2026",
@@ -718,6 +723,7 @@
       "pcs-to-buckley-sfb-aurora-2026-guide",
       "pcs-to-cannon-afb-clovis-2026-guide",
       "pcs-to-davis-monthan-afb-tucson-2026-guide",
+      "pcs-to-dover-afb-2026-guide",
       "pcs-to-dyess-afb-abilene-2026-guide",
       "pcs-to-edwards-afb-2026-guide",
       "pcs-to-eielson-afb-fairbanks-2026-guide",
@@ -739,6 +745,7 @@
       "pcs-to-joint-base-pearl-harbor-hickam-2026-guide",
       "pcs-to-keesler-afb-biloxi-2026-guide",
       "pcs-to-kirtland-afb-albuquerque-2026-guide",
+      "pcs-to-little-rock-afb-2026-guide",
       "pcs-to-luke-afb-military-guide-to-phoenix",
       "pcs-to-malmstrom-afb-great-falls-2026-guide",
       "pcs-to-maxwell-afb-montgomery-2026-guide",
@@ -872,6 +879,7 @@
       "va-loan-eligibility-requirements-how-to-know-if-you-qualify-for-the-va-loan",
       "va-loan-home-buying-team-who-you-need-to-know",
       "va-loan-huntsville-madison-county-2026",
+      "va-loan-minimum-property-requirements",
       "va-loan-national-guard-reserve-eligibility",
       "va-loan-occupancy-requirements-pcs",
       "va-loan-refinance-pro-tip-how-to-lock-in-a-lower-rate-before-it-s-too-late",
@@ -916,6 +924,7 @@
     ],
     "arkansas": [
       "arkansas-veteran-property-tax-exemptions-2026",
+      "pcs-to-little-rock-afb-2026-guide",
       "what-military-bases-are-in-arkansas"
     ],
     "california": [
@@ -956,6 +965,7 @@
     ],
     "delaware": [
       "delaware-veteran-property-tax-exemptions-2026",
+      "pcs-to-dover-afb-2026-guide",
       "what-military-bases-are-in-delaware"
     ],
     "florida": [
@@ -1270,10 +1280,10 @@
     ]
   },
   "stateCoverage": {
-    "resolved": 282,
+    "resolved": 284,
     "bySource": {
       "author-state-slug": 3,
-      "frontmatter-state-slug": 258,
+      "frontmatter-state-slug": 260,
       "slug-heuristic": 20,
       "state-map-post": 1
     },
@@ -6985,6 +6995,43 @@
       ]
     },
     {
+      "slug": "pcs-to-dover-afb-2026-guide",
+      "title": "PCS to Dover AFB: Your 2026 Guide to Housing, BAH and Base Life",
+      "url": "/blog/pcs-to-dover-afb-2026-guide",
+      "component": "U.S. Military Bases",
+      "componentSlug": "us-military-bases",
+      "stateSlug": "delaware",
+      "stateSource": "frontmatter-state-slug",
+      "categories": [
+        "PCS Help",
+        "U.S. Military Bases"
+      ],
+      "description": "A 2026 guide for military families moving to Dover Air Force Base in Delaware, covering the base mission, where to live, BAH, schools, healthcare, weather and buying with a VA loan.",
+      "publishedAt": "2026-11-28T09:00:00.000Z",
+      "updatedAt": "2026-11-29T00:00:00.000Z",
+      "primaryKeyword": "pcs to dover afb",
+      "secondaryKeywords": [
+        "dover afb bah",
+        "dover afb housing",
+        "dover air force base pcs",
+        "moving to dover delaware military",
+        "where to live near dover afb"
+      ],
+      "h2Outline": [
+        "What to Know About Dover Air Force Base",
+        "Dover AFB Housing and Where to Live",
+        "Dover AFB BAH Rates for 2026",
+        "Schools Near Dover AFB",
+        "Healthcare for Military Families and Veterans",
+        "Weather in Dover, Delaware",
+        "Things to Do Around Dover",
+        "Delaware Taxes: No Sales Tax",
+        "Buying a Home With a VA Loan Near Dover",
+        "Plan Your PCS to Dover AFB",
+        "Frequently Asked Questions"
+      ]
+    },
+    {
       "slug": "pcs-to-dyess-afb-abilene-2026-guide",
       "title": "PCS to Dyess AFB: A 2026 Guide for Military Families in Abilene, Texas",
       "url": "/blog/pcs-to-dyess-afb-abilene-2026-guide",
@@ -8541,6 +8588,42 @@
         "5. The Real Cost of Living in Kitsap County",
         "After the Move: Living in Kitsap County",
         "About the Agents"
+      ]
+    },
+    {
+      "slug": "pcs-to-little-rock-afb-2026-guide",
+      "title": "PCS to Little Rock AFB: Your 2026 Guide to Housing, BAH, and Life in Central Arkansas",
+      "url": "/blog/pcs-to-little-rock-afb-2026-guide",
+      "component": "U.S. Military Bases",
+      "componentSlug": "us-military-bases",
+      "stateSlug": "arkansas",
+      "stateSource": "frontmatter-state-slug",
+      "categories": [
+        "PCS Help",
+        "U.S. Military Bases"
+      ],
+      "description": "A 2026 guide to moving to Little Rock Air Force Base in Jacksonville, Arkansas, covering the base mission, nearby towns, BAH rates, schools, healthcare, tornado safety, and buying with a VA loan.",
+      "publishedAt": "2026-11-22T09:00:00.000Z",
+      "updatedAt": "2026-11-29T00:00:00.000Z",
+      "primaryKeyword": "pcs to little rock afb",
+      "secondaryKeywords": [
+        "jacksonville arkansas military",
+        "little rock afb bah",
+        "little rock afb housing",
+        "moving to little rock air force base",
+        "where to live near little rock afb"
+      ],
+      "h2Outline": [
+        "What to Know About Little Rock AFB",
+        "Where to Live Near Little Rock AFB",
+        "Little Rock AFB BAH Rates for 2026",
+        "Schools Near Little Rock AFB",
+        "Healthcare for Military Families and Veterans",
+        "Weather and Tornado Safety",
+        "Things to Do Around Little Rock",
+        "Buying a Home with a VA Loan in Arkansas",
+        "Plan Your PCS to Little Rock AFB",
+        "Frequently Asked Questions"
       ]
     },
     {
@@ -10949,6 +11032,42 @@
       ]
     },
     {
+      "slug": "scra-mortgage-interest-rate-cap",
+      "title": "SCRA Interest Rate Cap: How the 6% Limit Works on Your Mortgage",
+      "url": "/blog/scra-mortgage-interest-rate-cap",
+      "component": "Financial Guidance",
+      "componentSlug": "financial-guidance",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "Financial Guidance",
+        "VA Loan Help"
+      ],
+      "description": "A plain-English guide to the SCRA 6 percent cap on debts you had before active duty, including mortgages, credit cards, and car loans, plus how to request it and how it ties to foreclosure protection.",
+      "publishedAt": "2026-11-26T09:00:00.000Z",
+      "updatedAt": "2026-11-29T00:00:00.000Z",
+      "primaryKeyword": "scra interest rate cap",
+      "secondaryKeywords": [
+        "how to request scra benefits",
+        "scra 6 percent mortgage",
+        "scra for national guard",
+        "scra foreclosure protection",
+        "servicemembers civil relief act mortgage"
+      ],
+      "h2Outline": [
+        "What the SCRA Interest Rate Cap Does",
+        "Who Qualifies for the Cap",
+        "The Cap Does Not Cover Loans Made During Active Duty",
+        "How Long the Cap Lasts",
+        "How to Request SCRA Benefits",
+        "What the 6 Percent Cap Can Look Like on a Mortgage",
+        "How the Cap Connects to SCRA Foreclosure Protection",
+        "Are There Any Recent Changes?",
+        "Get Help With Your Home Before and After Orders",
+        "Frequently Asked Questions"
+      ]
+    },
+    {
       "slug": "settling-down-pcsing-to-birmingham-alabama-with-the-military",
       "title": "Settling Down: PCSing to Birmingham, Alabama with the Military",
       "url": "/blog/settling-down-pcsing-to-birmingham-alabama-with-the-military",
@@ -12854,6 +12973,41 @@
       ]
     },
     {
+      "slug": "va-loan-minimum-property-requirements",
+      "title": "VA Loan Minimum Property Requirements: What the Appraiser Checks",
+      "url": "/blog/va-loan-minimum-property-requirements",
+      "component": "VA Loan Help",
+      "componentSlug": "va-loan-help",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "Real Estate Insights",
+        "VA Loan Help"
+      ],
+      "description": "A plain-English guide to VA Minimum Property Requirements, the 2026 rule updates, common appraisal repair flags, and how PCS buyers can avoid last-minute surprises.",
+      "publishedAt": "2026-11-24T09:00:00.000Z",
+      "updatedAt": "2026-11-29T00:00:00.000Z",
+      "primaryKeyword": "va loan minimum property requirements",
+      "secondaryKeywords": [
+        "va appraisal repairs",
+        "va appraisal vs home inspection",
+        "va loan property requirements 2026",
+        "va mpr checklist",
+        "what fails a va appraisal"
+      ],
+      "h2Outline": [
+        "What Are VA Loan Minimum Property Requirements?",
+        "What Changed for VA Property Requirements in 2026",
+        "The VA MPR Checklist: What the Appraiser Checks",
+        "What Fails a VA Appraisal? Common Repair Flags",
+        "Who Pays for VA Appraisal Repairs?",
+        "VA Appraisal vs. Home Inspection",
+        "Tips for PCS Buyers",
+        "Get Help With Your VA Loan and Next Home",
+        "Frequently Asked Questions"
+      ]
+    },
+    {
       "slug": "va-loan-national-guard-reserve-eligibility",
       "title": "VA Loan for National Guard and Reserve: Who Qualifies",
       "url": "/blog/va-loan-national-guard-reserve-eligibility",
@@ -13467,7 +13621,7 @@
       ],
       "description": "Arkansas is home to over 300,000 veterans, around 5,000 active-duty service members, and over 13,000 National Guard and reserve members. The state's military bases contribute significantly to the local economy, supporting over 20,000 job...",
       "publishedAt": "2023-10-02T21:14:24.000Z",
-      "updatedAt": "2026-05-02T00:00:00.000Z",
+      "updatedAt": "2026-11-29T00:00:00.000Z",
       "primaryKeyword": "arkansas army base",
       "secondaryKeywords": [
         "arkansas army base",
@@ -13483,6 +13637,7 @@
         "3. Fort Chaffee",
         "4. Little Rock Air Force Base",
         "5. Pine Bluff Arsenal",
+        "PCS to Arkansas: Housing Pay, Taxes, and Weather",
         "Moving to Arkansas? We Can Help!"
       ]
     },
@@ -13591,7 +13746,7 @@
       ],
       "description": "Delaware has a long and distinguished military history, playing a crucial role in every major U.S. conflict from the American Revolution to today. The state was the site of key battles such as the Battle of Cooch’s Bridge and the Battle ...",
       "publishedAt": "2023-11-20T21:51:40.000Z",
-      "updatedAt": "2026-05-02T00:00:00.000Z",
+      "updatedAt": "2026-11-29T00:00:00.000Z",
       "primaryKeyword": "military bases in delaware",
       "secondaryKeywords": [
         "army base delaware",
@@ -13601,6 +13756,7 @@
       ],
       "h2Outline": [
         "Active Military Bases in Delaware",
+        "PCS to Delaware: Housing Pay, Taxes, Schools, and Healthcare",
         "Moving to Delaware? We Can Help!"
       ]
     },
