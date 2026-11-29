@@ -63,7 +63,7 @@ public without sharing class WebdevWorkingHoursSmsBacklog implements Queueable {
 
         Assert.areEqual(1, AsyncInfo.getCurrentQueueableStackDepth());
         preflight(runId, expiresAt);
-        System.enqueueJob(new WebdevWorkingHoursSmsBacklog(runId, expiresAt, opening, true));
+        Id childId = System.enqueueJob(new WebdevWorkingHoursSmsBacklog(runId, expiresAt, opening, true));
         Integer occupiedSlots = Limits.getQueueableJobs();
         Assert.areEqual(Limits.getLimitQueueableJobs(), occupiedSlots, 'The real child must occupy the only async slot.');
         Id customerType = Lead.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName()
@@ -86,10 +86,11 @@ public without sharing class WebdevWorkingHoursSmsBacklog implements Queueable {
         }
         Assert.areEqual(occupiedSlots, Limits.getQueueableJobs(), 'The producer cannot add a wake.');
         verifyQueued(findLeads(runId), opening, phone);
+        System.debug(LoggingLevel.WARN, 'VPCS_SMS_OCCUPIED_CHILD ' + runId + ' ' + context.getJobId() + ' ' + childId);
         System.debug(LoggingLevel.WARN, 'VPCS SMS producer enrolled 11 linked rows. Await the normal recovery schedule.');
     }
 
-    public static void verify(String runId, Datetime expiresAt, Id producerId, Boolean closeFixtures) {
+    public static void verify(String runId, Datetime expiresAt, Id producerId, Id childId, Boolean closeFixtures) {
         VpcsReferralHours.Calendar calendar = verifyContainment(runId, expiresAt);
         String phone = fixturePhone();
         List<Lead> leads = findLeads(runId);
@@ -125,25 +126,41 @@ public without sharing class WebdevWorkingHoursSmsBacklog implements Queueable {
             Assert.areEqual(1, capture.Item_Count__c);
             Assert.isTrue(capture.CreatedDate >= opening && capture.CreatedDate < expiresAt);
         }
-        verifyJobs(producerId, opening, rowsPerClaim.keySet());
+        verifyJobs(producerId, childId, opening, rowsPerClaim.keySet(), calendar);
         System.debug(LoggingLevel.WARN, 'VPCS native SMS recovery verified: 11 captured rows, two regional senders, ' +
             rowsPerClaim.size() + ' bounded native Queueables, and zero provider receipts.');
         if (closeFixtures == true) closeVerifiedLeads(leads);
     }
 
-    private static void verifyJobs(Id producerId, Datetime opening, Set<Id> workerIds) {
-        Assert.isNotNull(producerId, 'Supply the exact Seed Queueable ID.');
-        List<AsyncApexJob> probeJobs = [
-            SELECT Id, ParentJobId, Status, NumberOfErrors, CompletedDate FROM AsyncApexJob
-            WHERE (Id = :producerId OR ParentJobId = :producerId) AND JobType = 'Queueable'
-                AND ApexClass.Name = 'WebdevWorkingHoursSmsBacklog' WITH SYSTEM_MODE
-        ];
-        Assert.areEqual(2, probeJobs.size(), 'Require the exact producer and its sole occupied-slot child.');
-        for (AsyncApexJob probe : probeJobs) {
-            Assert.areEqual('Completed', probe.Status);
-            Assert.areEqual(0, probe.NumberOfErrors);
-            Assert.isTrue(probe.CompletedDate < opening);
+    private static void verifyJobs(Id producerId, Id childId, Datetime opening, Set<Id> workerIds,
+        VpcsReferralHours.Calendar calendar) {
+        Assert.isTrue(producerId != null && childId != null && producerId != childId &&
+            producerId.getSObjectType() == AsyncApexJob.SObjectType && childId.getSObjectType() == AsyncApexJob.SObjectType,
+            'Supply the exact Seed Queueable and separately observed child IDs.');
+        Date priorDate = Date.valueOf(opening.format('yyyy-MM-dd', 'America/Los_Angeles')).addDays(-1);
+        Datetime priorMorning = Datetime.newInstanceGmt(priorDate, Time.newInstance(12, 0, 0, 0));
+        Datetime closedAt = calendar.nextOpening(priorMorning).addHours(8);
+        Assert.isTrue(closedAt.format('HH:mm:ss', 'America/Los_Angeles') == '17:00:00' &&
+            closedAt < opening && calendar.nextOpening(closedAt) == opening, 'Use the exact prior Pacific closed window.');
+        Map<Id, AsyncApexJob> probeJobs = new Map<Id, AsyncApexJob>([
+            SELECT Id, ParentJobId, CreatedById, Status, NumberOfErrors, CreatedDate, CompletedDate FROM AsyncApexJob
+            WHERE CreatedDate >= :closedAt AND CreatedDate < :opening AND JobType = 'Queueable'
+                AND ApexClass.Name = 'WebdevWorkingHoursSmsBacklog' WITH SYSTEM_MODE LIMIT 3
+        ]);
+        Assert.areEqual(new Set<Id>{producerId, childId}, probeJobs.keySet(),
+            'Require the exact two jobs in the full closed-hours helper census.');
+        for (AsyncApexJob probe : probeJobs.values()) {
+            Assert.isTrue(probe.CreatedById == TECH && probe.Status == 'Completed' && probe.NumberOfErrors == 0 &&
+                probe.CompletedDate != null && probe.CompletedDate >= probe.CreatedDate && probe.CompletedDate < opening,
+                'Both exact jobs must complete successfully under the pinned Tech actor before opening.');
         }
+        AsyncApexJob producer = probeJobs.get(producerId);
+        AsyncApexJob child = probeJobs.get(childId);
+        Assert.isTrue(producer.ParentJobId == null && (child.ParentJobId == null || child.ParentJobId == producerId) &&
+            child.CreatedDate >= producer.CreatedDate && child.CreatedDate <= producer.CompletedDate &&
+            child.CompletedDate >= producer.CompletedDate,
+            'The complete native chronology and any returned parent relationship must agree with the seed.');
+        System.debug(LoggingLevel.WARN, 'VPCS_SMS_PRODUCER_JOBS ' + JSON.serialize(probeJobs.values()));
         Assert.isTrue(workerIds.size() >= 2);
         Assert.areEqual(workerIds.size(), [
             SELECT COUNT() FROM AsyncApexJob WHERE Id IN :workerIds AND JobType = 'Queueable'

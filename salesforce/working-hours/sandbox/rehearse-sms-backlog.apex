@@ -6,6 +6,7 @@ String action = 'PREFLIGHT';
 String runId = '';
 Datetime expiresAt = null;
 Id producerId = null;
+Id childId = null;
 
 switch on action {
     when 'PREFLIGHT' {
@@ -17,7 +18,7 @@ switch on action {
         System.debug(LoggingLevel.WARN, 'VPCS SMS producer job ' + job);
     }
     when 'VERIFY', 'CLEANUP' {
-        WebdevWorkingHoursSmsBacklog.verify(runId, expiresAt, producerId, action == 'CLEANUP');
+        WebdevWorkingHoursSmsBacklog.verify(runId, expiresAt, producerId, childId, action == 'CLEANUP');
     }
     when else {
         Assert.fail('Use PREFLIGHT, SEED, VERIFY, or CLEANUP.');

@@ -38,7 +38,22 @@ Run the offline generator tests with `python3 salesforce/working-hours/sandbox/t
 
 Use `rehearse-sms-backlog.apex` separately from the 500-email backlog. Deploy the temporary `WebdevWorkingHoursSmsBacklog` helper only to verified WebDev and remove it after reviewing the receipts. Confirm default outbound capture, System Email Only, and that both controlled-delivery policies are inactive. Use a fresh `wh-sms-…` capture label and a UTC expiration less than 24 hours away that allows recovery after the next 9 a.m. Pacific opening. The helper checks the exact WebDev identity, existing synthetic Agent and reserved fiction number. A failed check leaves the Account as found.
 
-Run `PREFLIGHT` and `SEED` while the Pacific calendar is closed, then save the producer job ID. The producer occupies its sole child slot and enrolls 11 SMS through the real status producer. The depth-two child verifies that the rows are still unclaimed and uncaptured before the opening. Let the existing schedule recover the rows at the next real opening. `VERIFY` checks 11 linked captured receipts, both regional senders, completed native worker claims of at most 10 rows, and a completed recovery batch. Run `CLEANUP` with the same inputs within that approved window to close only the 11 verified synthetic Leads and keep the receipts. Reconcile any partial run before starting another.
+Run `PREFLIGHT` and `SEED` while the Pacific calendar is closed. Save the successful native SEED receipt and the exact producer job ID it returns. The producer enqueues its sole child before enrolling 11 SMS through the real status producer. The child must run at native stack depth two and verify the 11 linked unclaimed rows before opening.
+
+Before opening, export the complete native job census for the exact sandbox closed window, using the prior 5 p.m. and next 9 a.m. Pacific times converted to UTC for that date. Use the explicit `vpcs-webdev` target with this SOQL after supplying the real UTC boundaries.
+
+```sql
+SELECT Id, ParentJobId, CreatedById, ApexClassId, ApexClass.Name, JobType, Status,
+       NumberOfErrors, CreatedDate, CompletedDate
+FROM AsyncApexJob
+WHERE ApexClass.Name = 'WebdevWorkingHoursSmsBacklog' AND JobType = 'Queueable'
+AND CreatedDate >= <prior-close-UTC> AND CreatedDate < <next-opening-UTC>
+ORDER BY CreatedDate, Id
+```
+
+The complete census must contain exactly two successful jobs under the Tech operator. Use the original SEED ID for `producerId` and the separately observed sole companion for `childId`. When native Apex logging is available, save the producer's `VPCS_SMS_OCCUPIED_CHILD` line and reconcile both job IDs to the same census. In the November 29 WebDev run, both Queueable `ParentJobId` values were null. The seed receipt, complete job census, unchanged private one-child code path and completion of its native depth-two checks establish the correlation. The saved native job records supply no direct parent link. Any populated native relationship must agree with the seed. Preserve any difference or extra job and reconcile before proceeding. [Salesforce AsyncApexJob field reference](https://developer.salesforce.com/docs/platform/object-reference/references/standard-objects/object-asyncapexjob.html) · [Salesforce Queueable Apex](https://developer.salesforce.com/docs/platform/apex-dev/references/apex-dev/apex-queueing-jobs.html)
+
+Let the existing schedule recover the rows at the next real opening. `VERIFY` checks 11 linked captured receipts, both regional senders, completed native worker claims of at most 10 rows, and a completed recovery batch. Run `CLEANUP` with the same exact job IDs and scope within that approved window to close only the 11 verified synthetic Leads and keep the receipts. Reconcile any partial run before starting another.
 
 ## Native overnight reminder clock rehearsal
 
