@@ -5,7 +5,7 @@
                 <lightning-badge lwc:if={state.status} label={state.status}></lightning-badge>
                 <template lwc:if={state.nextAt}>
                     <p class="slds-var-m-top_x-small">
-                        Next eligible time
+                        Next eligible time:&nbsp;
                         <lightning-formatted-date-time
                             value={state.nextAt}
                             month="short"
