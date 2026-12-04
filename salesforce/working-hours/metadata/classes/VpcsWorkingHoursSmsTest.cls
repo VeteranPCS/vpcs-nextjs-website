@@ -207,20 +207,25 @@ private class VpcsWorkingHoursSmsTest {
 
     @IsTest
     static void captureAloneDoesNotReleaseOrAdvanceTheClock() {
-        enabledAt(OPENS.addHours(2));
+        Datetime capturedAt = OPENS.addHours(2);
+        enabledAt(capturedAt);
         VpcsReferralPolicy.testCaptureClock = false;
-        Test.setMock(HttpCalloutMock.class, new Provider('Captured', false));
-        Id rowId = find('Accepted').Id;
-        Test.startTest();
-        VpcsRegionalSmsWorker.settle(CLAIM_18, new Set<Id>{rowId});
-        Test.stopTest();
         SMS_Message_Queue__c row = find('Accepted');
-        System.assertEquals('Captured', row.Status__c);
+        System.assertNotEquals(null, row.Notification_Event__c);
+        Test.startTest();
+        VpcsNotificationEvent.recordCaptured(new Map<Id, Datetime>{row.Notification_Event__c => capturedAt});
+        Test.stopTest();
+        row = find('Accepted');
         System.assertEquals(null, row.Message_Id__c);
         System.assertEquals(null, row.Notification_Event__r.First_Released_At__c);
         System.assertEquals(null, row.Notification_Event__r.First_Captured_At__c);
-        Lead lead = [SELECT Last_Speed_To_Lead_Reminder__c FROM Lead WHERE Id = :row.Related_Lead__c WITH SYSTEM_MODE];
+        Lead lead = [SELECT Referral_Initial_Handoff_At__c, Last_Speed_To_Lead_Reminder__c,
+            Speed_To_Lead_Reminder_Count__c, Referral_Clock_Due_At__c
+            FROM Lead WHERE Id = :row.Related_Lead__c WITH SYSTEM_MODE];
+        System.assertEquals(OPENS, lead.Referral_Initial_Handoff_At__c);
         System.assertEquals(OPENS, lead.Last_Speed_To_Lead_Reminder__c);
+        System.assertEquals(0, VpcsReferralClock.reminderCount(lead));
+        System.assertEquals(OPENS.addHours(1), lead.Referral_Clock_Due_At__c);
     }
 
     @IsTest
