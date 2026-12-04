@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Referral_Hold_Reason_For_Owner__c</fullName>
+    <description>Displays the active notification hold reason to the current Lead owner.</description>
+    <formula>IF(AND(Referral_Held__c, OwnerId = $User.Id), Referral_Hold_Reason__c, "")</formula>
+    <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+    <label>Owner Hold Reason</label>
+    <type>Text</type>
+</CustomField>

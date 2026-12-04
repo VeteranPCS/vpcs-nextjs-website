@@ -305,21 +305,74 @@ def edit(root, output, sandbox=False):
 def write_webdev_capture_test(root, output):
     name = "WebdevOutboundCaptureTest"
     source = (root / "classes" / (name + ".cls")).read_text()
-    source = source.replace("""        Lead reminder = new Lead(LastName = 'Synthetic Reminder', Company = 'Capture Fixture',
-            Agent_Email__c = 'reminder@example.test');""",
-                            """        RecordType partnerType = [
+    fixture_start = """    static void reminderBatchCapturesNativeEmailWithoutSending() {
+        Test.setMock(HttpCalloutMock.class, new NoHttp());
+        WebdevOutboundCapture.testMode = WebdevOutboundCapture.Mode.Capture;
+"""
+    fixture_end = "        insert reminder;\n"
+    if source.count(fixture_start) != 1:
+        raise ValueError("Legacy reminder capture test boundary changed.")
+    before, _, remainder = source.partition(fixture_start)
+    fixture, match, tail = remainder.partition(fixture_end)
+    raw_fixture = """        Lead reminder = new Lead(LastName = 'Synthetic Reminder', Company = 'Capture Fixture',
+            Agent_Email__c = 'reminder@example.test');
+"""
+    legacy_type = """        Id legacyType = Lead.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName()
+            .get('Agent').getRecordTypeId();
+"""
+    maintained_fixture = legacy_type + """        Lead reminder = new Lead(RecordTypeId = legacyType, LastName = 'Synthetic Reminder',
+            Company = 'Capture Fixture', Agent_Email__c = 'reminder@example.test');
+"""
+    partner_fixture = """        RecordType partnerType = [
             SELECT Id FROM RecordType WHERE SObjectType = 'Account'
                 AND DeveloperName = 'PersonAccountAgent' AND IsPersonType = true LIMIT 1
         ];
         Account partner = new Account(RecordTypeId = partnerType.Id, FirstName = 'Synthetic',
             LastName = 'Regional Capture Partner', PersonMobilePhone = '+12025550103');
         insert partner;
-        Id customerType = Lead.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('Customer').getRecordTypeId();
-        Lead reminder = new Lead(RecordTypeId=customerType, LastName = 'Synthetic Reminder', Company = 'Capture Fixture',
-            Agent__c = partner.Id, Agent_Email__c = 'reminder@example.test', Destination_State__c = 'CO');""")
-    source = source.replace("SELECT Id, Name, Agent_Email__c, Agent__c, Last_Speed_To_Lead_Reminder__c,",
-                            """SELECT Id, Name, Agent_Email__c, Agent__c, Last_Speed_To_Lead_Reminder__c,
-                   RecordTypeId, Destination_State__c, Description, Additional_Comments__c,""")
+"""
+    assigned_fixture = """        Lead reminder = new Lead(RecordTypeId=legacyType, LastName = 'Synthetic Reminder', Company = 'Capture Fixture',
+            Agent__c = partner.Id, Agent_Email__c = 'reminder@example.test', Destination_State__c = 'CO');
+"""
+    historical_fixture = partner_fixture + (
+        "        Id customerType = Lead.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('Customer').getRecordTypeId();\n"
+        + assigned_fixture.replace("RecordTypeId=legacyType", "RecordTypeId=customerType")
+    )
+    prior_legacy_fixture = partner_fixture + (
+        "        Id legacyType = Lead.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('Agent').getRecordTypeId();\n"
+        + assigned_fixture
+    )
+    canonical_fixture = partner_fixture + legacy_type + assigned_fixture
+    if not match or fixture not in (raw_fixture, maintained_fixture, historical_fixture,
+                                    prior_legacy_fixture, canonical_fixture):
+        raise ValueError("Legacy reminder capture fixture changed.")
+
+    query_prefix = """        Integer sendCount = Limits.getEmailInvocations();
+        new AgentPortalReminderBatch().execute(null, [
+"""
+    fields = "            SELECT Id, Name, Agent_Email__c, Agent__c, Last_Speed_To_Lead_Reminder__c,\n"
+    regional_fields = fields + "                   RecordTypeId, Destination_State__c, Description, Additional_Comments__c,\n"
+    known_fields = {
+        raw_fixture: fields,
+        maintained_fixture: fields.replace("Name, ", "Name, RecordTypeId, ", 1),
+        historical_fixture: regional_fields,
+        prior_legacy_fixture: regional_fields,
+        canonical_fixture: regional_fields,
+    }
+    query_end = """                   Speed_To_Lead_Reminder_Count__c, Agent__r.PersonMobilePhone, Agent__r.Phone
+            FROM Lead WHERE Id = :reminder.Id
+        ]);
+"""
+    query_anchor = query_prefix + known_fields[fixture] + query_end
+    if not tail.startswith("\n" + query_anchor):
+        raise ValueError("Legacy reminder capture scope query changed.")
+    if fixture == canonical_fixture:
+        for suffix in (".cls", ".cls-meta.xml"):
+            path = Path("classes") / (name + suffix)
+            (output / path).write_bytes((root / path).read_bytes())
+        return
+    tail = tail.replace(query_anchor, query_prefix + regional_fields + query_end, 1)
+    source = before + fixture_start + canonical_fixture + fixture_end + tail
     write_class(root, output, name, source)
 
 

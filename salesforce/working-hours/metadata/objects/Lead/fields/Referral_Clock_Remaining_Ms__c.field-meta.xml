@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Referral_Clock_Remaining_Ms__c</fullName>
+    <description>Working milliseconds remaining when the referral clock was paused. Zero indicates a reminder was already due.</description>
+    <label>Referral Clock Remaining Ms</label>
+    <precision>7</precision>
+    <scale>0</scale>
+    <type>Number</type>
+</CustomField>

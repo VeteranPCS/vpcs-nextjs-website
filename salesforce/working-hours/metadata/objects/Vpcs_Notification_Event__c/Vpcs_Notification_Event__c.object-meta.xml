@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>Identity and first successful handoff of a governed Customer notification across channels.</description>
+    <enableActivities>false</enableActivities>
+    <enableReports>true</enableReports>
+    <externalSharingModel>Private</externalSharingModel>
+    <label>VPCS Notification Event</label>
+    <nameField>
+        <displayFormat>VNE-{000000}</displayFormat>
+        <label>VPCS Notification Event Number</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <pluralLabel>VPCS Notification Events</pluralLabel>
+    <sharingModel>Private</sharingModel>
+</CustomObject>

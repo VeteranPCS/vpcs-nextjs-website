@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <defaultValue>false</defaultValue>
+    <fullName>Reconciliation_Required__c</fullName>
+    <label>Reconciliation Required</label>
+    <type>Checkbox</type>
+</CustomField>
