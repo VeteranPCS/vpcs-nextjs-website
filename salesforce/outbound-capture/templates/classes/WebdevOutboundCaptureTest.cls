@@ -138,17 +138,20 @@ private class WebdevOutboundCaptureTest {
         System.assertEquals(0, [SELECT COUNT() FROM Webdev_Outbound_Capture__c]);
     }
 
+    // The Agent fixture exercises direct native reminder capture even when Customer working hours are active.
     @IsTest
     static void reminderBatchCapturesNativeEmailWithoutSending() {
         Test.setMock(HttpCalloutMock.class, new NoHttp());
         WebdevOutboundCapture.testMode = WebdevOutboundCapture.Mode.Capture;
-        Lead reminder = new Lead(LastName = 'Synthetic Reminder', Company = 'Capture Fixture',
-            Agent_Email__c = 'reminder@example.test');
+        Id legacyType = Lead.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName()
+            .get('Agent').getRecordTypeId();
+        Lead reminder = new Lead(RecordTypeId = legacyType, LastName = 'Synthetic Reminder',
+            Company = 'Capture Fixture', Agent_Email__c = 'reminder@example.test');
         insert reminder;
 
         Integer sendCount = Limits.getEmailInvocations();
         new AgentPortalReminderBatch().execute(null, [
-            SELECT Id, Name, Agent_Email__c, Agent__c, Last_Speed_To_Lead_Reminder__c,
+            SELECT Id, Name, RecordTypeId, Agent_Email__c, Agent__c, Last_Speed_To_Lead_Reminder__c,
                    Speed_To_Lead_Reminder_Count__c, Agent__r.PersonMobilePhone, Agent__r.Phone
             FROM Lead WHERE Id = :reminder.Id
         ]);
