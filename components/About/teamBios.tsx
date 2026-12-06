@@ -88,21 +88,6 @@ export const TEAM_BIOS: Record<string, ReactNode> = {
       navigate this venture.
     </p>
   ),
-  // Tara Gould, Administrative Manager
-  'b74566ba-d758-4acc-acce-800dc4093461': (
-    <p className={bioParagraph}>
-      I have worn many hats as a teacher, sound engineer, homeschool mom/coordinator,
-      commissary stocker, and Air Force CDC trainer. Most importantly, however, I am a wife and
-      mother, and those jobs have taken me far and wide with my husband serving in the Air
-      Force since 2010. I enjoy spending time with my husband and teenage sons, who faithfully
-      ensure that we are never bored. I enjoy spending time outdoors, at the lake, hiking,
-      hunting, fishing, or sometimes watching said activities while reading a good book. I grew
-      up in Texas, content to stay put and have a quiet life, but now enjoy the adventure that
-      awaits at each new duty station. I understand the struggle of reinventing my career,
-      family routine, and putting down roots. Helping others find the start of their next
-      chapter or close out the last one with VeteranPCS is an honor.
-    </p>
-  ),
   // Jessica Brown, Administrative Manager
   'c7530906-a861-4dee-b0bb-5eb9366b9eea': (
     <p className={bioParagraph}>
