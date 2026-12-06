@@ -1,6 +1,6 @@
 {
-  "contentHash": "753a3c0af9e1ac4deae93d2935de9190e7bc559a6503df57948e867f65f29ee3",
-  "totalPosts": 430,
+  "contentHash": "3e056022f82432d2050875917ee500e6858424f9e9cdb1cc49279b13b43c8d7b",
+  "totalPosts": 434,
   "byComponent": {
     "Financial Guidance": [
       "2026-bah-rates-what-changed-and-how-to-check-yours",
@@ -12,6 +12,7 @@
       "colorado-veteran-property-tax-exemptions-2026",
       "connecticut-veteran-property-tax-exemptions-2026",
       "delaware-veteran-property-tax-exemptions-2026",
+      "dual-military-bah",
       "florida-cost-of-living-military-bases-bah",
       "florida-veteran-property-tax-exemptions-2026",
       "fort-bragg-bah-2026-buy-vs-rent",
@@ -106,6 +107,7 @@
       "dislocation-allowance-dla-pcs-guide",
       "excellence-in-education-castle-rock-s-premier-school-system",
       "florida-schools-military-children-guide",
+      "geographic-bachelor-bah",
       "greater-phoenix-valley-a-guide-for-military-veterans",
       "house-hunting-leave-pcs-guide",
       "how-expensive-is-castle-rock",
@@ -391,6 +393,7 @@
     ],
     "VA Loan Help": [
       "2026-va-loan-limits-explained-for-military-homebuyers",
+      "2027-va-loan-limits",
       "buying-a-duplex-with-a-va-loan",
       "can-you-buy-a-manufactured-home-with-a-va-loan",
       "can-you-use-the-va-loan-more-than-once",
@@ -435,6 +438,7 @@
       "va-loan-huntsville-madison-county-2026",
       "va-loan-minimum-property-requirements",
       "va-loan-national-guard-reserve-eligibility",
+      "va-loan-new-construction",
       "va-loan-occupancy-requirements-pcs",
       "va-loan-refinance-pro-tip-how-to-lock-in-a-lower-rate-before-it-s-too-late",
       "va-loan-residual-income-requirements",
@@ -458,6 +462,7 @@
       "colorado-veteran-property-tax-exemptions-2026",
       "connecticut-veteran-property-tax-exemptions-2026",
       "delaware-veteran-property-tax-exemptions-2026",
+      "dual-military-bah",
       "florida-cost-of-living-military-bases-bah",
       "florida-veteran-property-tax-exemptions-2026",
       "fort-bragg-bah-2026-buy-vs-rent",
@@ -552,6 +557,7 @@
       "dislocation-allowance-dla-pcs-guide",
       "excellence-in-education-castle-rock-s-premier-school-system",
       "florida-schools-military-children-guide",
+      "geographic-bachelor-bah",
       "greater-phoenix-valley-a-guide-for-military-veterans",
       "house-hunting-leave-pcs-guide",
       "how-expensive-is-castle-rock",
@@ -837,6 +843,7 @@
     ],
     "va-loan-help": [
       "2026-va-loan-limits-explained-for-military-homebuyers",
+      "2027-va-loan-limits",
       "buying-a-duplex-with-a-va-loan",
       "can-you-buy-a-manufactured-home-with-a-va-loan",
       "can-you-use-the-va-loan-more-than-once",
@@ -881,6 +888,7 @@
       "va-loan-huntsville-madison-county-2026",
       "va-loan-minimum-property-requirements",
       "va-loan-national-guard-reserve-eligibility",
+      "va-loan-new-construction",
       "va-loan-occupancy-requirements-pcs",
       "va-loan-refinance-pro-tip-how-to-lock-in-a-lower-rate-before-it-s-too-late",
       "va-loan-residual-income-requirements",
@@ -1295,8 +1303,10 @@
       "buying-a-home-sight-unseen-during-a-pcs-move",
       "choosing-the-best-relocation-method-for-your-pcs",
       "dislocation-allowance-dla-pcs-guide",
+      "dual-military-bah",
       "florida-cost-of-living-military-bases-bah",
       "fun-family-and-date-night-activities-near-tinker-afb",
+      "geographic-bachelor-bah",
       "house-hunting-leave-pcs-guide",
       "how-much-house-can-you-afford-on-bah",
       "how-to-choose-the-right-real-estate-agent-for-your-military-pcs-move",
@@ -1461,7 +1471,7 @@
       ],
       "description": "A plain-language look at 2026 VA loan limits, who they affect, and why most veterans with full entitlement can borrow with no cap at all.",
       "publishedAt": "2026-06-23T09:00:00.000Z",
-      "updatedAt": "2026-06-18T12:00:00.000Z",
+      "updatedAt": "2026-12-06T00:00:00.000Z",
       "primaryKeyword": "2026 va loan limits",
       "secondaryKeywords": [
         "conforming loan limit 2026",
@@ -1479,6 +1489,40 @@
         "What This Means for Your 2026 Home Search",
         "Frequently Asked Questions",
         "Ready to Map Out Your Buying Power?"
+      ]
+    },
+    {
+      "slug": "2027-va-loan-limits",
+      "title": "2027 VA Loan Limits: What the New $855,400 Limit Means for You",
+      "url": "/blog/2027-va-loan-limits",
+      "component": "VA Loan Help",
+      "componentSlug": "va-loan-help",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "Financial Guidance",
+        "VA Loan Help"
+      ],
+      "description": "Most buyers with full entitlement have no VA loan limit at all. Here is who the new 2027 county limits do affect, and how to run the numbers.",
+      "publishedAt": "2026-11-29T09:00:00.000Z",
+      "updatedAt": "2026-12-06T00:00:00.000Z",
+      "primaryKeyword": "2027 va loan limits",
+      "secondaryKeywords": [
+        "conforming loan limit 2027",
+        "does the va loan have a limit",
+        "va loan limit 2027",
+        "va loan limits by county",
+        "va loan partial entitlement 2027"
+      ],
+      "h2Outline": [
+        "What Changed for 2027",
+        "Does the VA Loan Have a Limit?",
+        "Who the 2027 VA Loan Limits Do Affect",
+        "How the 25% Guaranty Math Works",
+        "Why Higher Limits Can Help Partial-Entitlement Buyers",
+        "Other Limits That Still Apply",
+        "Frequently Asked Questions",
+        "Your Next Step"
       ]
     },
     {
@@ -3782,6 +3826,37 @@
       ]
     },
     {
+      "slug": "dual-military-bah",
+      "title": "Dual Military BAH: How Housing Pay Works for Mil-to-Mil Couples",
+      "url": "/blog/dual-military-bah",
+      "component": "Financial Guidance",
+      "componentSlug": "financial-guidance",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "Financial Guidance",
+        "VA Loan Help"
+      ],
+      "description": "Married to another service member? Here is who gets which BAH rate, when you can lose it, and how to think about two housing allowances when you buy a home with a VA loan.",
+      "publishedAt": "2026-12-03T09:00:00.000Z",
+      "updatedAt": "2026-12-06T00:00:00.000Z",
+      "primaryKeyword": "dual military bah",
+      "secondaryKeywords": [
+        "bah for married military couples",
+        "dual military bah with dependents",
+        "dual military couple buying a house",
+        "mil-to-mil bah",
+        "va loan for dual military couples"
+      ],
+      "h2Outline": [
+        "How Dual Military BAH Works",
+        "When Dual Military BAH Changes",
+        "Buying a Home as a Dual Military Couple",
+        "Frequently Asked Questions",
+        "Your Next Step"
+      ]
+    },
+    {
       "slug": "excellence-in-education-castle-rock-s-premier-school-system",
       "title": "Excellence in Education: Castle Rock's Premier School System",
       "url": "/blog/excellence-in-education-castle-rock-s-premier-school-system",
@@ -4075,6 +4150,40 @@
         "Outdoor Activities and Recreation",
         "Exploring the Local Food Scene",
         "Making Oklahoma City Home"
+      ]
+    },
+    {
+      "slug": "geographic-bachelor-bah",
+      "title": "Geographic Bachelor BAH: What You Get When Your Family Stays Behind",
+      "url": "/blog/geographic-bachelor-bah",
+      "component": "PCS Help",
+      "componentSlug": "pcs-help",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "Financial Guidance",
+        "PCS Help"
+      ],
+      "description": "Thinking about moving to your new duty station alone so your family can stay put? Here is how housing pay usually works for geo bachelors and what to ask before you decide.",
+      "publishedAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-06T00:00:00.000Z",
+      "primaryKeyword": "geographic bachelor bah",
+      "secondaryKeywords": [
+        "bah when family stays behind",
+        "geo bachelor bah rate",
+        "geo bachelor pcs",
+        "geo baching military",
+        "voluntary separation bah"
+      ],
+      "h2Outline": [
+        "What Is a Geographic Bachelor?",
+        "Geographic Bachelor BAH: Which Rate Do You Get?",
+        "A 2026 Example: E-5 Moving From Fort Bragg to San Diego",
+        "Can You Live in the Barracks and Still Get BAH?",
+        "Does Family Separation Allowance Apply?",
+        "Weighing the Decision",
+        "Frequently Asked Questions",
+        "Plan Your Next Move With Confidence"
       ]
     },
     {
@@ -13041,6 +13150,40 @@
       ]
     },
     {
+      "slug": "va-loan-new-construction",
+      "title": "VA Loan New Construction: How to Buy or Build a New Home",
+      "url": "/blog/va-loan-new-construction",
+      "component": "VA Loan Help",
+      "componentSlug": "va-loan-help",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "Real Estate Insights",
+        "VA Loan Help"
+      ],
+      "description": "A plain-language look at using your VA home loan benefit on a brand-new or to-be-built home, from picking a builder to closing before your report date.",
+      "publishedAt": "2026-12-05T09:00:00.000Z",
+      "updatedAt": "2026-12-06T00:00:00.000Z",
+      "primaryKeyword": "va loan new construction",
+      "secondaryKeywords": [
+        "buying a new build with a va loan",
+        "can you use a va loan to build a house",
+        "va builder id",
+        "va construction loan",
+        "va one-time close construction loan"
+      ],
+      "h2Outline": [
+        "Can You Use a VA Loan to Build a House?",
+        "Big Change: The VA Builder ID Is Gone",
+        "What VA Requires for New Construction",
+        "Builder Incentives, Concessions, and Choosing Your Lender",
+        "Completed Home vs. Building: Which Fits Your PCS?",
+        "How to Protect Your PCS Timeline on a New Build",
+        "Frequently Asked Questions",
+        "Ready to Start Your New Home Search?"
+      ]
+    },
+    {
       "slug": "va-loan-occupancy-requirements-pcs",
       "title": "VA Loan Occupancy Requirements: The PCS Rules to Know",
       "url": "/blog/va-loan-occupancy-requirements-pcs",
@@ -14717,7 +14860,7 @@
       ],
       "description": "Texas has one of the largest military footprints in the country. The state is home to eleven major active installations, supporting the Army, Air Force, and Navy, plus reserve and joint units that train alongside them. Whether you are PC...",
       "publishedAt": "2026-06-22T09:00:00.000Z",
-      "updatedAt": "2026-11-15T00:00:00.000Z",
+      "updatedAt": "2026-12-06T00:00:00.000Z",
       "primaryKeyword": "military bases in texas",
       "secondaryKeywords": [
         "air force bases in texas",
