@@ -1461,23 +1461,6 @@
       "width": 750
     },
     {
-      "alt": "Tara Gould",
-      "assetId": "image-8cf09181ce2239df7a8be3b194ce33d601325ae6-360x360-webp",
-      "bytes": 142214,
-      "docId": "b74566ba-d758-4acc-acce-800dc4093461",
-      "fieldPath": "image",
-      "height": 360,
-      "localPath": "/images/content/member-info/tara-gould.webp",
-      "mime": "image/webp",
-      "sha1": "8cf09181ce2239df7a8be3b194ce33d601325ae6",
-      "sha1Verified": true,
-      "sha1hash": "8cf09181ce2239df7a8be3b194ce33d601325ae6",
-      "sha256": "6be768aae0ceb9e7e746537da74498aad012bff2c6096bc6ca5ed9ba7706e2f5",
-      "size": 142214,
-      "sourceUrl": "https://cdn.sanity.io/images/1y9pm0mb/production/8cf09181ce2239df7a8be3b194ce33d601325ae6-360x360.webp",
-      "width": 360
-    },
-    {
       "alt": "user 5 image",
       "assetId": "image-b74d66a6fbecc7616cd96aa86b2db5cd186a235e-400x400-png",
       "bytes": 135936,
@@ -2365,7 +2348,7 @@
   "report": {
     "errors": [],
     "imageValidation": {
-      "checked": 136,
+      "checked": 135,
       "failed": 0
     },
     "perTypeCounts": {
@@ -2381,7 +2364,7 @@
       "internship_offer": 1,
       "life_resources": 6,
       "media_account": 4,
-      "member_info": 8,
+      "member_info": 7,
       "military_spouse_approved": 1,
       "military_spouse_employment": 3,
       "moveInBonus": 1,
@@ -2518,18 +2501,17 @@
       "sha256": "525bf5d31b2517314ec1717b7a6f3e9ad70408a7dedd3e9a25897cbe16e045aa"
     },
     "member_info": {
-      "count": 8,
+      "count": 7,
       "ids": {
         "041a0c49-ae79-47a4-9d74-e8c5651df4fd": "CsJhS699U5wscrFy7SgYYX",
         "25ae4344-896d-439f-8322-8463b231d547": "pjc0gZ7zw0jnhEKOMyhLkG",
         "4ac79db6-8e04-4026-9f74-bf0ba94cec6b": "UPIPX87Xr8dUQrGWEMqIJ1",
         "77e967ba-ca00-461d-bf88-3d5c88d902db": "pjc0gZ7zw0jnhEKOMyjQRk",
         "98453e9f-54dd-483f-b7cd-9af047b10f60": "lbpMA3MBWy0eIji4xi7l7u",
-        "b74566ba-d758-4acc-acce-800dc4093461": "nJjEtDV7fGYfBdvyRTDrJp",
         "c7530906-a861-4dee-b0bb-5eb9366b9eea": "CTM4OOyGF5ygbudaW54xQ2",
         "f5d054e5-6011-4e04-a564-680fa94c1552": "lbpMA3MBWy0eIji4xi7gj0"
       },
-      "sha256": "5c9f5e7dbbdf151df0d6bcc002335d970122e12d2fc09b149017612b3bc4d820"
+      "sha256": "0f161f1b767f4fac8312ecb11038fc1f8f986363e95221b19293c5c9548bcc32"
     },
     "military_spouse_approved": {
       "count": 1,

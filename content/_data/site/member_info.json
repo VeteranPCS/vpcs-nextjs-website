@@ -173,38 +173,6 @@
     "roles": "administration"
   },
   {
-    "_id": "b74566ba-d758-4acc-acce-800dc4093461",
-    "_type": "member_info",
-    "_createdAt": "2025-12-11T04:28:59Z",
-    "_updatedAt": "2025-12-11T04:35:15Z",
-    "description": [
-      {
-        "_key": "156c7b539ea3",
-        "_type": "block",
-        "children": [
-          {
-            "_key": "2ca990802cdc",
-            "_type": "span",
-            "marks": [],
-            "text": "I have worn many hats as a teacher, sound engineer, homeschool mom/coordinator, commissary stocker, and Air Force CDC trainer. Most importantly, however, I am a wife and mother, and those jobs have taken me far and wide with my husband serving in the Air Force since 2010. I enjoy spending time with my husband and teenage sons, who faithfully ensure that we are never bored. I enjoy spending time outdoors, at the lake, hiking, hunting, fishing, or sometimes watching said activities while reading a good book. I grew up in Texas, content to stay put and have a quiet life, but now enjoy the adventure that awaits at each new duty station. I understand the struggle of reinventing my career, family routine, and putting down roots. Helping others find the start of their next chapter or close out the last one with VeteranPCS is an honor."
-          }
-        ],
-        "markDefs": [],
-        "style": "normal"
-      }
-    ],
-    "designation": "Administrative Manager",
-    "image": {
-      "_sanityAssetId": "image-8cf09181ce2239df7a8be3b194ce33d601325ae6-360x360-webp",
-      "alt": "Tara Gould",
-      "height": 360,
-      "path": "/images/content/member-info/tara-gould.webp",
-      "width": 360
-    },
-    "name": "Tara Gould",
-    "roles": "administration"
-  },
-  {
     "_id": "c7530906-a861-4dee-b0bb-5eb9366b9eea",
     "_type": "member_info",
     "_createdAt": "2024-12-10T06:19:09Z",

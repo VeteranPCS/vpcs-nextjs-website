@@ -32,7 +32,7 @@ const AdminTeam = async () => {
 
     // Sort team members by specific order (unknown names appear at the end)
     if (DigitalAdminDetails) {
-      const nameOrder = ['Beth Soldner', 'Stephanie Guree', 'Jessica Brown', 'Tara Gould'];
+      const nameOrder = ['Beth Soldner', 'Stephanie Guree', 'Jessica Brown'];
       DigitalAdminDetails.sort((a, b) => {
         const aIndex = nameOrder.indexOf(a.name);
         const bIndex = nameOrder.indexOf(b.name);
