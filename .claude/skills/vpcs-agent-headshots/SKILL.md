@@ -9,12 +9,14 @@ Process one Linear ticket as an ordered transaction. Keep Google Drive source fi
 
 The default workflow finishes with the PR merged into `main`, the production images verified, the task branches removed locally and remotely, and local `main` synchronized with `origin/main`. An open PR alone is not completion. Honor an explicit user request to stop earlier, and report the remaining steps.
 
+Verify agent uploads against **production Salesforce**, using read-only access. WebDev is for development and may not contain the production Account IDs supplied with uploads; a WebDev 404 does not establish that an agent is missing. Leave all Salesforce flags, including `Active_on_Website__pc`, and area assignments unchanged. Do not activate inactive agents or ask to activate them merely to verify a headshot. A verified deployed headshot can complete intake while its agent remains inactive; report that the live card is intentionally hidden.
+
 ## Prerequisites
 
 - Read `CLAUDE.md` before acting.
 - Use the Linear and Google Drive skills for connector operations.
 - Use `vpcs-verify` for rendered verification and the available Vercel deployment tooling to track the exact production commit. Confirm GitHub and Vercel access during preflight as well; an authenticated CLI fallback is acceptable when a connector cannot access the intended team/project.
-- **Preflight, before mutating anything:** confirm the Linear and Google Drive connectors actually respond, and that the Salesforce variables in `.env.local` are present. Linear is an MCP server and can fail to connect at session start; if any connector is unavailable, stop and report that rather than beginning a transaction you cannot close.
+- **Preflight, before mutating anything:** confirm the Linear and Google Drive connectors actually respond and that an authenticated, read-only production Salesforce lookup is available. Use an existing production browser session or a separately authenticated production API/CLI connection; verify its production destination before reading records. Local `.env.local` is sandbox-only and is not a prerequisite for production agent verification. If the required access is unavailable, report the specific missing access before beginning a transaction you cannot close.
 - Work from the repository root. Preserve unrelated worktree changes and stage files by exact path.
 
 ## Why a branch, not `main`
@@ -38,13 +40,11 @@ The real safety invariant was never "the commit is on `main`" — it is **"the r
    ```
 
    Require one unique Salesforce Account ID per filename, readable image metadata, and no unsupported or animated images. Review every reported collision as `new`, `identical`, or `replacement`.
-8. Verify every extracted ID against Salesforce before installation:
-
-   ```sh
-   node --env-file=.env.local scripts/classify-headshot-ids.mjs <id> [<id> ...]
-   ```
-
-   Continue only when every record classifies as `agent`. Stop on `lender`, `OTHER`, missing records, or authentication failure; do not guess a destination.
+8. Verify every extracted ID against **production Salesforce** before installation:
+   - Prefer an available authenticated production connector/API/CLI. For API/CLI access, verify the production Organization ID against `config/salesforce/production.json` and require `IsSandbox=false` before querying the exact Account IDs. Read `Id`, `Name`, `IsPersonAccount`, `isAgent__pc`, `isLender__pc`, `Active_on_Website__pc`, licensed states and area assignments.
+   - An existing authenticated production browser session at `https://veteranpcs.lightning.force.com` is a supported fallback. Open each exact Account ID and verify the displayed ID, name, agent classification, website activity and state/area assignments. Record the verification method and evidence; do not describe a UI record-type check as an API boolean-field read.
+   - Do not use `node --env-file=.env.local scripts/classify-headshot-ids.mjs` for this workflow: that script deliberately targets WebDev. Do not change it to query production, restore production credentials to local dotenv, or bypass the website's Salesforce environment guards. The headshot workflow's production reads are separate from local development and build configuration.
+   - Continue only when every production record is verified as an agent. Stop on a lender, another role, an unresolved classification, a record missing in production, or unavailable production authentication; do not guess a destination. Read each agent's website activity and state/area assignments to determine which rendered checks apply. Inactive or unassigned agents do not block headshot installation or completion; preserve their Salesforce state and use the deployed-image verification below.
 9. Install the validated batch. Add `--allow-replacements` only after confirming each replacement is intended by the ticket:
 
    ```sh
@@ -62,17 +62,21 @@ The real safety invariant was never "the commit is on `main`" — it is **"the r
 17. Wait for the production deployment of that merge commit to become `READY` and confirm the intended production domains are assigned to it. Wait for post-merge `main` CI to pass as well. Use the repo's linked Vercel team/project rather than CLI defaults; do not treat the preview deployment as proof that production is live.
 18. Verify every installed headshot on the production domain:
     - Fetch `/images/agents/{15-character-id}.webp`; require HTTP 200, WebP content type, readable dimensions, and a SHA-256 hash identical to the installed, committed file.
-    - Ground the affected state/area pages in Salesforce website activity and assignments. Inspect each portrait on its actual agent card at desktop and narrow mobile widths, using screenshots you actually review. Check the browser's optimized image source too; a correct raw file can coexist with a stale displayed portrait. Never submit a live lead form.
-    - If a portrait is stale, inspect the optimizer response and browser cache, refresh/revalidate as appropriate, and verify the normal card again. A cache-busting test URL alone is not evidence that normal visitors get the replacement. Do not declare success until the normal image path and card show the new portrait. Report inactive or unassigned accounts that cannot be verified on a live card.
+    - For every agent, verify the normal Next.js optimized image URL at desktop and mobile image sizes supported by the app. Require HTTP 200 and successful browser decoding; visually inspect screenshots of the optimized portrait at desktop and narrow mobile widths. Use the canonical production hostname after redirects to avoid cross-origin/CSP errors in a standalone image viewer. Do not use cache-busting URLs as the only evidence.
+    - For active agents with website assignments, inspect each portrait on its actual state/area agent card at desktop and narrow mobile widths, using screenshots you actually review. Check the browser's actual optimized image source too; a correct raw file can coexist with a stale displayed portrait.
+    - For inactive agents, confirm their names and portraits remain absent from the normal assigned state/area pages. For unassigned agents, record that no live card is available. Verify their raw and optimized deployed images as above without changing flags or assignments. Clearly distinguish standalone portrait verification from live-card verification; an unavailable card due to inactivity or missing assignments is an expected limitation, not a reason to block completion.
+    - If a portrait is stale, inspect the optimizer response and browser cache, refresh/revalidate as appropriate, and verify the normal image path again (and the actual card when applicable). Do not declare image verification successful until these checks show the new portrait. Never submit a live lead form.
 19. After production verification and post-merge checks pass, fetch `origin`, switch to `main`, and fast-forward it from `origin/main`. Delete only this task's remote branch and local branch, using safe deletion (`git branch -d`), then fetch with pruning and fast-forward local `main` again. If GitHub already deleted the remote branch, verify its absence rather than treating that as a failure. Confirm the task branch is absent locally and remotely, `HEAD` equals `origin/main`, and unrelated files remain intact. Never force-delete a branch, reset local work, or remove unrelated branches to finish cleanup.
-20. Add a Linear completion comment containing agent names/IDs, destination paths, task and merge commit hashes, PR URL, local and remote check results, production deployment and live-image evidence, Drive archival confirmation, branch removal, and local main sync. Mark the issue `Done` only after all previous steps pass. Remove task-created temporary artifacts and close verification tabs/servers.
+20. Add a Linear completion comment containing agent names/IDs, destination paths, task and merge commit hashes, PR URL, local and remote check results, production deployment and live-image evidence, Drive archival confirmation, branch removal, and local main sync. Record unchanged Salesforce activity/assignment state, which cards were verified, and which cards remain unavailable because their agents are inactive or unassigned. Mark the issue `Done` only after all applicable checks above pass; a documented unavailable card does not block completion when its raw and optimized deployed headshots pass verification. Remove task-created temporary artifacts and close verification tabs/servers.
 
 ## Failure boundaries
 
 - Never archive Drive files before the task branch is successfully pushed to `origin`.
 - Never commit or push directly to `main`. `git-guard.sh` blocks it, and an aborted push here strands a half-processed Drive batch.
 - Never merge while any applicable PR check or preview deployment is pending or unsuccessful; never bypass branch protections.
-- Never mark the Linear issue `Done` while any file, check, merge, production deployment, live image/card verification, Drive verification, branch cleanup, or local main sync is incomplete.
+- Never write Salesforce flags or assignments as part of headshot intake. Inactivity is not an error to repair or a reason to request activation.
+- Never substitute WebDev lookup results for production verification or change local sandbox configuration to obtain production access.
+- Never mark the Linear issue `Done` while any file, check, merge, production deployment, deployed-image verification, applicable live-card verification, Drive verification, branch cleanup, or local main sync is incomplete. For inactive or unassigned agents, documented card unavailability plus successful raw and optimized image verification satisfies the rendered-verification requirement.
 - Never route a headshot by filename or ticket wording alone; Salesforce classification is authoritative.
 - Never replace an existing repo asset silently. Report the collision and require the ticket to support an update/replacement.
 - Retry connector authentication once after the user completes reauthentication. Re-read metadata before retrying a parent change.
@@ -80,4 +84,4 @@ The real safety invariant was never "the commit is on `main`" — it is **"the r
 
 ## Completion report
 
-Report the Linear issue, agent names and IDs, installed paths, task and merge commit hashes, PR URL, checks and production deployment status, live hash and rendered-card verification, verified Drive destination, local/remote task branch removal, and local main synchronization. Mention preserved unrelated worktree files when present.
+Report the Linear issue, agent names and IDs, installed paths, task and merge commit hashes, PR URL, checks and production deployment status, live hashes and optimized-portrait verification, applicable rendered-card verification or documented card unavailability, verified Drive destination, local/remote task branch removal, and local main synchronization. Confirm Salesforce flags and assignments were unchanged. Mention preserved unrelated worktree files when present.
