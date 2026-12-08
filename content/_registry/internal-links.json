@@ -1,5 +1,5 @@
 {
-  "contentHash": "298a1af87d7026b1c213e6a79ab56dc0ec4a1194be4e1a4883bc570049e44712",
+  "contentHash": "1e50f612f7c86141123a9a6596a970545044d36b21eb106701d163ef7fe32bc2",
   "totalPosts": 434,
   "byComponent": {
     "Financial Guidance": [
@@ -10864,7 +10864,7 @@
     },
     {
       "slug": "prepare-to-pcs-understanding-your-pcs-entitlements-and-benefits",
-      "title": "Prepare to PCS: Understanding Your PCS Entitlements and Benefits",
+      "title": "PCS Moving Benefits and the VeteranPCS Relocation Grant",
       "url": "/blog/prepare-to-pcs-understanding-your-pcs-entitlements-and-benefits",
       "component": "PCS Help",
       "componentSlug": "pcs-help",
@@ -10873,9 +10873,9 @@
       "categories": [
         "PCS Help"
       ],
-      "description": "What is a PCS?",
+      "description": "Find out which costs your orders may cover and when a VeteranPCS bonus or relocation grant may apply to a home purchase or sale.",
       "publishedAt": "2024-02-27T17:25:51.000Z",
-      "updatedAt": "2026-06-19T00:00:00.000Z",
+      "updatedAt": "2026-12-07T00:00:00.000Z",
       "primaryKeyword": "pcs benefits",
       "secondaryKeywords": [
         "dislocation allowance",
@@ -10885,6 +10885,7 @@
         "temporary lodging expense"
       ],
       "h2Outline": [
+        "Which PCS expenses can I count on before closing?",
         "Eligibility and Application Process for PCS Entitlements",
         "Types of PCS Entitlements and Benefits",
         "Educational and Career Support for PCS Relocations",
@@ -12998,9 +12999,9 @@
       "categories": [
         "VA Loan Help"
       ],
-      "description": "Homeownership is a significant milestone, and for military personnel and veterans, the VA loan program provides a unique opportunity to achieve this goal. With competitive interest rates, no down payment requirements, and a simplified ap...",
+      "description": "Find out who can confirm your service eligibility, who makes the lending decision, and how to ask for an introduction.",
       "publishedAt": "2023-11-29T16:04:09.000Z",
-      "updatedAt": "2026-06-19T00:00:00.000Z",
+      "updatedAt": "2026-12-07T00:00:00.000Z",
       "primaryKeyword": "how to qualify for a va loan",
       "secondaryKeywords": [
         "certificate of eligibility",
@@ -13010,9 +13011,9 @@
         "va loan reserve requirements"
       ],
       "h2Outline": [
-        "Eligibility Requirements for VA Home Loans",
-        "Certificate of Eligibility (COE)",
-        "Steps for Getting a VA Direct or VA-Backed Home Loan",
+        "Does my service qualify me for a VA loan?",
+        "Who can help me get my Certificate of Eligibility?",
+        "Steps for buying with a VA-backed loan",
         "Understanding VA Loan Entitlement",
         "Maximizing Your VA Loan Entitlement",
         "Summary",

@@ -16,3 +16,9 @@
 @media(max-width:767px) { .submitRow { grid-template-columns:1fr; gap:20px; } .submitRow>button { width:100%; min-width:0; } }
 
 @media(min-width:1200px) { .contactPanel { padding:24px; } .contactPanel h2 { margin-bottom:20px; } .questionForm { margin-top:12px; } .questionForm textarea { min-height:68px; height:68px; } .fields { margin-block:12px; } .questionForm .privacy { padding-top:8px; } }
+
+.eligibility { scroll-margin-top: calc(var(--site-header-height, 150px) + 20px); }
+.matchingRoles { display: grid; gap: 1rem; margin: 1.25rem 0; }
+.matchingRoles dt { font-weight: 700; }
+.matchingRoles dd { margin: .25rem 0 0; line-height: 1.5; }
+.matchingRoles a { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
