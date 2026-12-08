@@ -8,7 +8,7 @@ import MovingBonusCalculator from '@/components/PcsResources/MovingBonusCalculat
 import type { ResolvedAuthor } from '@/lib/blog/types';
 import type { TocHeading } from '@/lib/blog/mdx';
 import TrackedCtaLink from '@/components/common/TrackedCtaLink';
-import { blogContactTracking, internalBlogHref } from '@/lib/blog/contact-link';
+import { blogContactTracking, blogGuideTracking, internalBlogHref } from '@/lib/blog/contact-link';
 import { isProductionSalesforceRuntime } from '@/lib/salesforce/environment.mjs';
 
 function isExternal(href: string): boolean {
@@ -161,7 +161,7 @@ export function createBlogMdxComponents({
     ...mdxComponents,
     a: ({ href, children, ...rest }) => {
       const target = internalBlogHref(href ?? '', isProductionSalesforceRuntime()) ?? href ?? '#';
-      const cta = blogContactTracking(target, contentSlug);
+      const cta = blogContactTracking(target, contentSlug) ?? blogGuideTracking(target, contentSlug);
       if (cta) {
         return (
           <TrackedCtaLink {...rest} href={target} cta={cta} target="_self" className="text-[#A81F23] underline hover:text-[#871B1C]">

@@ -6,7 +6,7 @@ test('VA landing keeps qualified benefits, routes and responsive form usable',as
  const sourceImages=['va-hero-photo-region','va-resource-guide','va-resource-calculator','va-resource-moving','va-resource-family'];
  for(const name of sourceImages)await expect(page.locator(`main img[src*="${name}"]`)).toHaveCount(1);
  await expect(page.getByRole('link',{name:'Get Pre-Approved Today'})).toHaveAttribute('href','/contact-lender');
- await expect(page.getByRole('link',{name:'Check Your Eligibility'})).toHaveAttribute('href','/contact-lender');
+ await expect(page.getByRole('link',{name:'Request a VA loan expert introduction'})).toHaveAttribute('href','/contact-lender');
  await expect(page.getByRole('link',{name:'Try Our VA Loan Calculator'})).toHaveAttribute('href','/va-loan-calculator');
  await expect(page.getByRole('link',{name:'Request a Call Connect with a VA loan expert.'})).toHaveAttribute('href','/contact');
  const hero=await page.getByTestId('va-hero-visual').boundingBox(),invite=await page.getByTestId('va-calculator-invitation').boundingBox();

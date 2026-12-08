@@ -50,3 +50,25 @@ export function blogContactTracking(href: string, contentSlug?: string): CtaTrac
     stateCode: normalizeStateCode(stateSlug),
   };
 }
+
+const guideTargets = new Map([
+  ['/va-loan-help#va-expert-matching', 'blog_va_expert_matching'],
+  ['/how-it-works#how-the-veteranpcs-bonus-works', 'blog_relocation_grant_terms'],
+]);
+
+/** Editorial handoffs with a distinct destination section in the weekly funnel. */
+export function blogGuideTracking(href: string, contentSlug?: string): CtaTrackingInput | null {
+  if (!contentSlug) return null;
+  const ctaId = guideTargets.get(href);
+  if (!ctaId) return null;
+  return {
+    ctaId,
+    ctaIntent: 'content_navigation',
+    ctaPosition: 'mdx_body',
+    ctaComponent: 'blog_mdx_guide_link',
+    destination: href,
+    pageType: 'blog_post',
+    contentType: 'blog_post',
+    contentSlug,
+  };
+}

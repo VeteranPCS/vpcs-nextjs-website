@@ -172,3 +172,32 @@
  .finalCta { padding:28px 18px; }
  .finalCta h2 { font-size:26px; }
 }
+
+/* Keep each funding source and its next step together on narrow screens. */
+.body [data-pcs-benefits-comparison] table {
+  scroll-margin-top: calc(var(--site-header-height, 150px) + 16px);
+}
+@media (max-width: 640px) {
+  .body [data-pcs-benefits-comparison] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .body [data-pcs-benefits-comparison] tbody { display: grid; gap: 1rem; }
+  .body [data-pcs-benefits-comparison] tbody tr {
+    display: grid;
+    gap: .6rem;
+    border: 1px solid #d8d8de;
+    border-radius: .5rem;
+    padding: 1rem;
+  }
+  .body [data-pcs-benefits-comparison] td { padding: 0; font-size: 1rem; line-height: 1.5; }
+  .body [data-pcs-benefits-comparison] td:first-child { font-weight: 700; color: #292f6c; }
+  .body [data-pcs-benefits-comparison] td:last-child::before {
+    content: "Where to start";
+    display: block;
+    font-weight: 700;
+  }
+}

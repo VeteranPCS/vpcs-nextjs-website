@@ -35,7 +35,25 @@ export default function VALoanLanding() {
       </div>
     </section>
     <section className={`steph-container ${styles.benefitSection}`} aria-labelledby="va-benefits-title"><header className="steph-heading"><h2 id="va-benefits-title">Why Choose a VA Loan?</h2><p>Understand the benefits available to eligible borrowers.</p></header><div className={styles.benefitGrid}>{benefits.map(([icon,title,copy])=><article key={title}><div className={styles.iconCircle}>{icon.includes('.')?<Image src={`/icon/${icon}`} width={54} height={54} alt=""/>:<LoanIcon kind={icon}/>}</div><h3>{title}</h3><p>{copy}</p></article>)}</div><p className={styles.benefitSource}>VA and lender credit, income, entitlement, and occupancy requirements apply. <a href="https://www.va.gov/housing-assistance/home-loans/loan-types/purchase-loan/">Review VA purchase loan benefits</a>.</p></section>
-    <section className={styles.processSection}><div className={`steph-container ${styles.processLayout}`}><div><h2>VA Loan in 4 Simple Steps</h2><p>We handle the details so you can focus on your next move.</p><ol className={styles.steps}>{steps.map(([icon,title,copy],index)=><li key={title}><div className={styles.iconCircle}><LoanIcon kind={icon}/></div><span className={styles.stepNumber}>{index+1}</span><h3>{title}</h3><p>{copy}</p></li>)}</ol></div><aside className={styles.eligibility} aria-labelledby="va-eligibility-title"><h2 id="va-eligibility-title">VA Loan Eligibility</h2><ul><li>Confirm your Certificate of Eligibility (COE)</li><li>Meet qualifying service requirements</li><li>Meet VA and lender credit and income standards</li><li>Plan to use the home as your primary residence</li></ul><VALoanCta href="/contact-lender" id="va_eligibility" className={styles.whiteButton}>Check Your Eligibility <span aria-hidden="true">›</span></VALoanCta></aside></div></section>
+    <section className={styles.processSection}><div className={`steph-container ${styles.processLayout}`}><div><h2>VA Loan in 4 Simple Steps</h2><p>We handle the details so you can focus on your next move.</p><ol className={styles.steps}>{steps.map(([icon,title,copy],index)=><li key={title}><div className={styles.iconCircle}><LoanIcon kind={icon}/></div><span className={styles.stepNumber}>{index+1}</span><h3>{title}</h3><p>{copy}</p></li>)}</ol></div>
+      <aside id="va-expert-matching" className={styles.eligibility} aria-labelledby="va-eligibility-title">
+        <h2 id="va-eligibility-title">Who can help with VA loan eligibility?</h2>
+        <dl className={styles.matchingRoles}>
+          <div>
+            <dt>The VA confirms your service eligibility</dt>
+            <dd>Your Certificate of Eligibility (COE) shows the lender that you qualify for the benefit. You can <a href="https://www.va.gov/housing-assistance/home-loans/how-to-request-coe/">request it from the VA</a> or ask a lender to help.</dd>
+          </div>
+          <div>
+            <dt>A loan officer reviews your finances</dt>
+            <dd>A lender checks your credit, income and planned use of the home before deciding on a loan. Ask what documents to bring and how your reporting date affects the closing timeline.</dd>
+          </div>
+          <div>
+            <dt>VeteranPCS introduces you to a loan officer</dt>
+            <dd>Participating officers must hold a license in good standing, have a qualifying military or spouse connection, and agree to waive the 1% origination fee. You can compare offers and choose your lender.</dd>
+          </div>
+        </dl>
+        <VALoanCta href="/contact-lender" id="va_eligibility" className={styles.whiteButton}>Request a VA loan expert introduction</VALoanCta>
+      </aside></div></section>
     <section className={`steph-container ${styles.resources}`} aria-labelledby="va-resources-title"><header className="steph-heading"><h2 id="va-resources-title">VA Loan Resources</h2><p>Helpful guides and tools to make informed decisions.</p></header><div className={styles.resourceGrid}>
       <article><div className={styles.cardImage}><Image src="/images/redesign/va-resource-guide.png" fill sizes="(max-width:767px) 90vw, 25vw" alt="Paperwork for a home purchase"/><span>GUIDE</span></div><div className={styles.cardCopy}><h3>VA Loan Guide</h3><p>Learn how your VA loan benefit can work for you.</p><LeadCaptureDialog kind="va-guide" triggerLabel="Get Your Free Guide" className={styles.cardLink}/></div></article>
       <article><div className={styles.cardImage}><Image src="/images/redesign/va-resource-calculator.png" fill sizes="(max-width:767px) 90vw, 25vw" alt="Planning a home loan payment"/><span>CALCULATOR</span></div><div className={styles.cardCopy}><h3>VA Loan Calculator</h3><p>Estimate payments and explore what you can afford.</p><VALoanCta href="/va-loan-calculator" id="va_resource_calculator" intent="calculator_navigation" className={styles.cardLink}>Calculate Now <span aria-hidden="true">›</span></VALoanCta></div></article>

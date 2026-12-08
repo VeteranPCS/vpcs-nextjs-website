@@ -758,3 +758,14 @@ Before changing telemetry:
 ### Generated anonymous identifiers
 
 Anonymous `distinct_id`, device/window IDs, and `vpcs_visitor_id` retain their validated UUID or generated visitor-ID formats even when they contain ten consecutive digits. The generic phone-number filter must not remove these IDs: PostHog rejects events missing `distinct_id`. Contact fields and phone/email values remain filtered. The regression suite includes the digit-heavy UUID discovered during the October 10, 2026 production download verification.
+
+### Blog guide handoffs
+
+On the blog landing page, select `cta_clicked` with `cta_id=blog_landing_start_here` and the article’s destination path. Confirm the next article pageview and its `content_viewed` event in the same session. For these two articles, continue with:
+
+| Article body click ID | Next pageview | Next visitor action |
+|---|---|---|
+| `blog_va_expert_matching` | `/va-loan-help` | `va_eligibility` opens `/contact-lender`; measure the form arrival separately from a form start or accepted lead. |
+| `blog_relocation_grant_terms` | `/how-it-works` | The terms section is the destination. This click records interest, not a grant application. |
+
+The body event carries the originating article’s `content_slug`. The CTA ID identifies the section. Destination paths omit fragments and query strings. The eligibility button retains its historical ID. For weekly funnel reporting, count distinct visitor sessions with ordered click/destination-pageview pairs; exclude QA sessions.
