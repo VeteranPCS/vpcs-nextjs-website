@@ -107,6 +107,7 @@ Copy this file into the site repo as `docs/analytics-context.md`. It summarises 
 - **Reserved new event names.** Don't invent others without noting them here.
   - `cta_clicked` with CTA id `blog_state_hub_cta` (Task C) and `contact_agent_header_scroll` (Task B).
   - Feature flag keys: `desktop-contact-agent-v2` (Task B) and `blog-state-hub-cta` (Task C).
+  - Desktop return-visit tracking repair: `contact_agent_experiment_viewed` records each eligible rendered contact view independently of the native flag-call event, using the same visitor and view IDs as `contact_agent_experiment_form_started`. Deduplicate exposure sources by visitor/view and retain the first-view decision metric. See `docs/analytics/telemetry-taxonomy.md`; this repair does not change PostHog experiment settings.
   - Added by Task C: `cta_clicked` properties `placement` (`inline`, `end`) and `state_source` (`post`, `picker`) on `blog_state_hub_cta`. Details are in `docs/analytics/telemetry-taxonomy.md`, "Blog State Hub CTA Experiment".
   - Added by Task C: `lib/analytics/useFeatureFlagVariant.ts`, a generic client hook for reading a PostHog flag. Task B can reuse it instead of adding its own.
 - All three tasks may touch the PostHog provider/init module. Keep edits there minimal and isolated to reduce merge conflicts.

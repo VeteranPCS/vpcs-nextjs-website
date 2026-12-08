@@ -1,4 +1,5 @@
 import posthog from 'posthog-js';
+import { captureAnalyticsEvent } from '@/lib/analytics/client';
 
 export const DESKTOP_CONTACT_AGENT_FLAG = 'desktop-contact-agent-v2';
 export const CONTACT_AGENT_VARIANT_ATTRIBUTE = 'data-contact-agent-variant';
@@ -37,7 +38,18 @@ export function resolveContactAgentExperiment(client: FlagClient = posthog): Con
 }
 
 export function recordContactAgentExposure(experiment: ContactAgentExperiment): void {
+  // Flag-call events alone have not retained every return view in production.
+  // Keep an independent, per-render record on the same capture path as form starts.
+  // The hook invokes this once per eligible view, never on focus or query changes.
+  captureAnalyticsEvent('contact_agent_experiment_viewed', {
+    form_id: 'contact_agent',
+    $feature_flag: DESKTOP_CONTACT_AGENT_FLAG,
+    $feature_flag_response: experiment.variant,
+    [`$feature/${DESKTOP_CONTACT_AGENT_FLAG}`]: experiment.variant,
+    contact_agent_experiment_view_id: experiment.viewId,
+  });
   try {
+    // Preserve the running experiment's existing exposure criteria and assignment.
     posthog.capture('$feature_flag_called', {
       $feature_flag: DESKTOP_CONTACT_AGENT_FLAG,
       $feature_flag_response: experiment.variant,

@@ -381,32 +381,41 @@ On `/contact-agent`, generic header, menu, and footer links that point back at t
 
 ### `desktop-contact-agent-v2` (2026-11)
 
-Test whether the two-column desktop contact-agent layout increases first form interaction. Use a 50/50 visitor-level PostHog split between `control` and `test`. Keep the flag off until the experiment is ready to launch.
+Test whether the two-column desktop contact-agent layout increases first form interaction. The running experiment uses a 50/50 visitor-level PostHog split between `control` and `test`, launched November 21, 2026, with a target of 113 visitors per arm. Tracking repairs must not change its assignment, exposure criteria, metric, or settings.
 
 - Eligible entries are in-site navigations to `/contact-agent` on a device matching `(min-width: 1024px) and (hover: hover) and (pointer: fine)` with a confirmed `control` or `test` assignment before the contact page paints.
 - Hard loads, mobile and touch-only devices, and visits with missing, blocked or failed flag evaluation see control without exposure. A later eligible in-site entry can enroll the visitor.
-- A rendered exposure sends `$feature_flag_called` with `$feature_flag = 'desktop-contact-agent-v2'`, `$feature_flag_response`, and `contact_agent_experiment_view_id`. Changes to the agent or viewport within that visit do not create another exposure.
+- A rendered exposure sends `contact_agent_experiment_viewed` through the same analytics path as form starts, with `form_id = 'contact_agent'`, `$feature_flag = 'desktop-contact-agent-v2'`, `$feature_flag_response`, `$feature/desktop-contact-agent-v2`, and `contact_agent_experiment_view_id`. It also keeps the existing `$feature_flag_called` event for the running PostHog experiment. Both arms record the view before any form interaction. Changes to the agent or viewport within that visit do not create another exposure; leaving and returning creates a new view ID.
 - The primary outcome is the share of unique exposed visitors who move focus into the contact form on their first exposed view, by arm. Use `contact_agent_experiment_form_started` with the same `contact_agent_experiment_view_id`. Both variants use the same event. The ordinary `form_started` event keeps its document-level deduplication.
 - Monitor accepted agent leads as a separate directional guardrail, joined to exposed visitors by `vpcs_visitor_id`. The test-only header-scroll click is diagnostic. Its focus target is outside the form.
 - Apply the bot and automation exclusions in `docs/analytics-context.md` to both arms. Record the start and end times before analyzing results. Estimate the required exposed sample from the current eligible traffic and contact-start baseline before launch. Unexposed direct loads and mobile visits are outside the population measured by this experiment.
 
-Use this query with the experiment's real start and end parameters:
+The December 8 audit found four return-view starts with no matching flag-call exposure. Real-SDK local production-mode navigation emitted repeated flag calls, so the precise historical loss mechanism is unconfirmed. The explicit rendered-view event removes visit-level monitoring's dependence on that reserved event stream. It does not reset the experiment or reconstruct missing historical events. Record the deployment time before evaluating post-fix coverage. The native 30-minute PostHog funnel remains a monitoring view; the first-exposed-view query below remains the decision metric.
+
+Use this query with the experiment's real start and end parameters and the documented bot/automation exclusions. Deduplicate all exposure sources by visitor and view before choosing each visitor's first view. Preserve historical exposure records so a returning visitor cannot be promoted to a new first-view conversion.
 
 ```sql
-WITH first_exposure AS (
+WITH rendered_views AS (
   SELECT
     properties.vpcs_visitor_id AS visitor_id,
     argMin(properties.$feature_flag_response, timestamp) AS variant,
-    argMin(properties.contact_agent_experiment_view_id, timestamp) AS view_id,
+    properties.contact_agent_experiment_view_id AS view_id,
     min(timestamp) AS exposed_at
   FROM events
-  WHERE event = '$feature_flag_called'
+  WHERE event IN ('contact_agent_experiment_viewed', '$feature_flag_called', '$experiment_exposure')
     AND properties.$feature_flag = 'desktop-contact-agent-v2'
     AND properties.$feature_flag_response IN ('control', 'test')
     AND notEmpty(properties.vpcs_visitor_id)
     AND notEmpty(properties.contact_agent_experiment_view_id)
     AND timestamp >= {start}
     AND timestamp < {end}
+  GROUP BY visitor_id, view_id
+), first_exposure AS (
+  SELECT visitor_id,
+    argMin(variant, exposed_at) AS variant,
+    argMin(view_id, exposed_at) AS view_id,
+    min(exposed_at) AS exposed_at
+  FROM rendered_views
   GROUP BY visitor_id
 ), starts AS (
   SELECT
@@ -421,7 +430,7 @@ WITH first_exposure AS (
   GROUP BY visitor_id, view_id
 )
 SELECT exposure.variant, count() AS visitors,
-       countIf(starts.started_at >= exposure.exposed_at) AS visitors_who_started
+       countIf(notEmpty(starts.view_id) AND starts.started_at >= exposure.exposed_at) AS visitors_who_started
 FROM first_exposure AS exposure
 LEFT JOIN starts ON starts.visitor_id = exposure.visitor_id AND starts.view_id = exposure.view_id
 GROUP BY exposure.variant

@@ -6,6 +6,11 @@ if (origin.protocol !== 'http:' || !loopbackHosts.has(origin.hostname) || origin
     throw new Error('Fixture server requires a loopback HTTP origin.');
 }
 
-process.exitCode = await runNext('dev', 'mock', [
+const productionBuild = process.env.E2E_PRODUCTION_BUILD === '1';
+if (productionBuild) {
+    const buildStatus = await runNext('build', 'mock', [], { fixture: true });
+    if (buildStatus !== 0) process.exit(buildStatus);
+}
+process.exitCode = await runNext(productionBuild ? 'start' : 'dev', 'mock', [
     '--hostname', origin.hostname, '--port', origin.port || '80',
 ], { fixture: true });
