@@ -49,7 +49,7 @@ describe('desktop-contact-agent-v2 on the contact page', () => {
     expect(view.container.querySelector('[data-selected-agent-panel]')).toBeNull();
     // The link keeps its default behaviour: nobody handles the same-page click.
     expect(headerClick().defaultPrevented).toBe(false);
-    expect(captureAnalyticsEvent).not.toHaveBeenCalled();
+    expect(vi.mocked(captureAnalyticsEvent).mock.calls.filter(([event]) => event !== 'contact_agent_experiment_viewed')).toEqual([]);
   });
 
   it('names the chosen agent and shows their listing details in the test variant', () => {
@@ -75,6 +75,7 @@ describe('desktop-contact-agent-v2 on the contact page', () => {
   it('reveals the form on a header click without registering a form start', () => {
     const start = '/contact-agent?form=agent&fn=Test&id=partner&state=texas';
     open(start, 'test');
+    vi.mocked(captureAnalyticsEvent).mockClear();
     const event = headerClick();
     expect(event.defaultPrevented).toBe(true);
     const region = document.getElementById('contact-agent-form')!;
@@ -102,6 +103,7 @@ describe('desktop-contact-agent-v2 on the contact page', () => {
 
   it('leaves footer links and non-desktop devices on the default behaviour', () => {
     open('/contact-agent?form=agent&fn=Test&id=partner&state=texas', 'test');
+    vi.mocked(captureAnalyticsEvent).mockClear();
     expect(headerClick('footer_explore_find_an_agent').defaultPrevented).toBe(false);
     desktop = false;
     expect(headerClick().defaultPrevented).toBe(false);
@@ -117,5 +119,22 @@ describe('desktop-contact-agent-v2 on the contact page', () => {
     cleanup();
     desktop = true; open('/contact-agent', undefined);
     expect(sdk.capture).not.toHaveBeenCalled();
+  });
+
+  it.each(['control', 'test'])('records one %s view per mount, without a form interaction', (variant) => {
+    const view = open('/contact-agent', variant);
+    view.rerender(<Page />);
+    expect(captureAnalyticsEvent).toHaveBeenCalledTimes(1);
+    expect(captureAnalyticsEvent).toHaveBeenCalledWith('contact_agent_experiment_viewed', expect.objectContaining({
+      $feature_flag_response: variant,
+      contact_agent_experiment_view_id: expect.any(String),
+    }));
+    const firstView = vi.mocked(captureAnalyticsEvent).mock.calls[0]![1]?.contact_agent_experiment_view_id;
+    cleanup();
+    open('/contact-agent?state=texas', variant);
+    expect(captureAnalyticsEvent).toHaveBeenCalledTimes(2);
+    // The two asserted calls are one rendered record for each eligible mount.
+    expect(vi.mocked(captureAnalyticsEvent).mock.calls[1]![1]?.contact_agent_experiment_view_id).not.toBe(firstView);
+    expect(trackFormStarted).not.toHaveBeenCalled();
   });
 });

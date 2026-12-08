@@ -64,6 +64,26 @@ describe('desktop contact experiment', () => {
       $feature_flag_response: 'test',
       contact_agent_experiment_view_id: viewId,
     }, { send_instantly: true });
+    expect(sdk.capture).toHaveBeenCalledWith('contact_agent_experiment_viewed', expect.objectContaining({
+      form_id: 'contact_agent',
+      $feature_flag: FLAG,
+      $feature_flag_response: 'test',
+      [`$feature/${FLAG}`]: 'test',
+      contact_agent_experiment_view_id: viewId,
+      vpcs_visitor_id: expect.any(String),
+    }));
+  });
+
+  it('keeps the rendered-view record when the native flag capture fails', () => {
+    sdk.capture.mockImplementation((event) => {
+      if (event === '$feature_flag_called') throw new Error('native capture failed');
+    });
+    expect(() => recordContactAgentExposure({
+      variant: 'control', viewId: '01994000-0000-7000-8000-123456789012',
+    })).not.toThrow();
+    expect(sdk.capture).toHaveBeenNthCalledWith(1, 'contact_agent_experiment_viewed', expect.objectContaining({
+      $feature_flag_response: 'control',
+    }));
   });
 });
 

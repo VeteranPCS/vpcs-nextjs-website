@@ -119,6 +119,25 @@ describe('Content-Security-Policy (enforced)', () => {
 describe('non-production integrations', () => {
   const orgId = '00DTESTORG00001';
 
+  it.each([
+    ['development', '1', '1', 'phc_e2e_local_capture_only', '1'],
+    ['production', '1', '1', 'phc_e2e_local_capture_only', '1'],
+    ['development', undefined, '1', 'phc_e2e_local_capture_only', '0'],
+    ['development', '1', undefined, 'phc_e2e_local_capture_only', '0'],
+    ['development', '1', '1', 'phc_real_project_not_allowed', '0'],
+  ])('isolates fixture analytics for mode=%s fixture=%s capture=%s token=%s', async (mode, fixture, capture, token, expected) => {
+    const config = await loadConfig({
+      NODE_ENV: mode, VERCEL: undefined, VERCEL_ENV: undefined, VPCS_SALESFORCE_PROFILE: 'mock',
+      VPCS_BROWSER_FIXTURE: fixture, NEXT_PUBLIC_POSTHOG_ENABLE_LOCAL_CAPTURE: capture,
+      NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: token,
+    });
+    expect(config.env?.NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED).toBe(expected);
+    expect(await config.rewrites?.()).toEqual([]);
+    const siteRule = (await config.headers?.())?.find(header => header.source === '/(.*)');
+    if (!siteRule) throw new Error('No site security header rule');
+    expect(value(siteRule, 'Content-Security-Policy')).toContain("connect-src 'self';");
+  });
+
   it.each(['mock', 'webdev'] as const)('uses isolated CSP and disables ingestion in the %s profile', async profile => {
     const config = await loadConfig({
       VERCEL: undefined, VERCEL_ENV: undefined, VERCEL_GIT_COMMIT_REF: undefined,

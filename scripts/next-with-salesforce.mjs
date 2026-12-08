@@ -97,10 +97,15 @@ export async function runNext(command, requestedProfile, args, { fixture = false
     if (command === 'start') verifyBuildStamp(distPath, config, localSiteOrigin);
     if (config.profile !== 'mock') await authenticateSalesforce(config, env);
     if (fixture) {
-        if (config.profile !== 'mock' || command !== 'dev') throw new Error('Browser fixtures require mock development.');
+        if (config.profile !== 'mock') throw new Error('Browser fixtures require the isolated mock profile.');
         env.LEAD_DRY_RUN = '1';
         env.VPCS_BROWSER_FIXTURE = '1';
         env.NEXT_PUBLIC_CONCIERGE_ENABLED = '1';
+        if (process.env.E2E_POSTHOG_LOCAL_CAPTURE === '1') {
+            // The browser suite intercepts ingestion; never use a real project token.
+            env.NEXT_PUBLIC_POSTHOG_ENABLE_LOCAL_CAPTURE = '1';
+            env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = 'phc_e2e_local_capture_only';
+        }
     }
 
     if (command === 'start' && config.profile !== 'mock') verifyBuildStamp(distPath, config, localSiteOrigin);

@@ -7,6 +7,9 @@ const productionTelemetry = isProductionSalesforceRuntime();
 const salesforceImageOrigin = salesforceEnvironment.profile === 'mock' ? '' : salesforceEnvironment.restOrigin;
 const conciergeFixture = salesforceEnvironment.profile === 'mock' && process.env.VPCS_BROWSER_FIXTURE === '1'
   && process.env.NODE_ENV === 'development' && process.env.VERCEL !== '1';
+const localAnalyticsCapture = salesforceEnvironment.profile === 'mock' && process.env.VPCS_BROWSER_FIXTURE === '1'
+  && process.env.VERCEL !== '1' && process.env.NEXT_PUBLIC_POSTHOG_ENABLE_LOCAL_CAPTURE === '1'
+  && process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN === 'phc_e2e_local_capture_only';
 const videoFrameOrigin = salesforceEnvironment.profile === 'mock' ? '' : ' https://www.youtube-nocookie.com';
 const captchaScripts = salesforceEnvironment.profile === 'mock' ? '' : ' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/';
 const captchaFrames = salesforceEnvironment.profile === 'mock' ? '' : ' https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/';
@@ -73,7 +76,7 @@ const nextConfig = {
   },
   env: {
     VPCS_BLOG_HEADSHOT_PATHS: partnerHeadshotPaths,
-    NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED: productionTelemetry ? '1' : '0',
+    NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED: productionTelemetry || localAnalyticsCapture ? '1' : '0',
     ...(productionTelemetry ? {} : { NEXT_PUBLIC_CONCIERGE_ENABLED: conciergeFixture ? '1' : '0' }),
   },
   async headers() {
