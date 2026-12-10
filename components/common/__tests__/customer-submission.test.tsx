@@ -141,6 +141,46 @@ describe.each([['agent', AgentForm], ['lender', LenderForm]] as const)('%s custo
     expect(correctedId).not.toBe(id);
   });
 
+  it('recovers a reference retained by an older tab without allocating a new one', async () => {
+    const key = 'vpcs:lead-pending:v1:contact_' + _kind;
+    const reference = crypto.randomUUID();
+    sessionStorage.setItem(key, reference);
+    const submit = vi.fn()
+      .mockResolvedValueOnce({ success: false, outcome: 'unconfirmed' })
+      .mockResolvedValueOnce({ success: false, outcome: 'validation_error', fieldErrors: { destinationBase: 'Check the original destination.' } })
+      .mockResolvedValueOnce({ success: true, outcome: 'accepted', redirectUrl: '/thank-you' });
+    render(<Form onSubmit={submit} derivedStateCode="CO" />); fill();
+    const recover = () => screen.getByRole('button', { name: 'Check and submit with this reference' });
+    expect(submit).not.toHaveBeenCalled();
+    expect((screen.getByRole('button', { name: 'Submit' }) as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(recover());
+    await waitFor(() => expect(sessionStorage.getItem(key)).toBe(reference));
+    await userEvent.click(recover());
+    await screen.findAllByText('Check the original destination.');
+    expect(sessionStorage.getItem(key)).toBe(reference);
+    fireEvent.change(input('destinationBase'), { target: { value: 'Original destination' } });
+    await userEvent.click(recover());
+    await waitFor(() => expect(navigateCustomerSuccess).toHaveBeenCalledTimes(1));
+    expect(submit.mock.calls.map(([data]) => data.submission_attempt_id)).toEqual([reference, reference, reference]);
+    expect(sessionStorage.getItem(key)).toBeNull();
+  });
+
+  it.each(['rejected', 'review_required'] as const)('keeps a terminal %s reference locked after recovery and reload', async outcome => {
+    const key = 'vpcs:lead-pending:v1:contact_' + _kind;
+    const reference = crypto.randomUUID();
+    sessionStorage.setItem(key, reference);
+    const submit = vi.fn().mockResolvedValue({ success: false, outcome });
+    const first = render(<Form onSubmit={submit} derivedStateCode="CO" />); fill();
+    await userEvent.click(screen.getByRole('button', { name: 'Check and submit with this reference' }));
+    await waitFor(() => expect(sessionStorage.getItem(key)).toBe(outcome + ':' + reference));
+    first.unmount();
+    render(<Form onSubmit={submit} derivedStateCode="CO" />);
+    expect(screen.queryByRole('button', { name: 'Check and submit with this reference' })).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain(reference);
+    expect((screen.getByRole('button', { name: 'Submit' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
   it('locks synchronously across repeated submissions before React rerenders', async () => {
     let resolve!: (value: CustomerSubmitResponse) => void;
     const submit = vi.fn(() => new Promise<CustomerSubmitResponse>((done) => { resolve = done; }));

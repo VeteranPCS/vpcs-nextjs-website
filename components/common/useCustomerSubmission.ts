@@ -21,8 +21,8 @@ export function useCustomerSubmission<T extends FieldValues>({ formId, form, onS
   const [focusRequest, setFocusRequest] = useState(0);
   const [resolverFailed, setResolverFailed] = useState(false);
 
-  async function attempt() {
-    if (busy.current || submission.blocked) return;
+  async function attempt(recoveryReference?: string) {
+    if (busy.current || (submission.blocked && !recoveryReference)) return;
     busy.current = true;
     setIsSubmitting(true);
     submission.clearFailure();
@@ -38,6 +38,7 @@ export function useCustomerSubmission<T extends FieldValues>({ formId, form, onS
           { ...data, ...getSpamFields() },
           async payload => onSubmit(payload),
           { ...data, query: window.location.search },
+          recoveryReference,
         );
         if (!response) return;
         if (response.outcome === 'accepted') {
@@ -79,6 +80,9 @@ export function useCustomerSubmission<T extends FieldValues>({ formId, form, onS
   return {
     captcha: submission.captcha, isSubmitting, focusRequest, blocked: submission.blocked, failure, showValidationFeedback,
     submitLabel: isSubmitting ? 'Submitting...' : 'Submit',
+    recoverRequest: submission.unknownReference
+      ? () => { void attempt(submission.unknownReference); }
+      : undefined,
     onFormSubmit: (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void attempt(); },
   };
 }
