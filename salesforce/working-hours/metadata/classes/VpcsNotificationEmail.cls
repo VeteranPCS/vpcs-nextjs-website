@@ -688,8 +688,11 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
     }
 
     private static Boolean introductionLinkReadable(Lead lead) {
-        if (Test.isRunningTest() && testIntroductionLinkReadable != null) return testIntroductionLinkReadable;
-        if (lead == null || lead.Agent__c == null) return false;
+        // The Apex preview can resolve a field in system context that the native alert masks.
+        Boolean fieldsReadable = Test.isRunningTest() && testIntroductionLinkReadable != null
+            ? testIntroductionLinkReadable : Schema.sObjectType.Lead.fields.AgentId__c.isAccessible() &&
+                Schema.sObjectType.Lead.fields.Referral_Offer_Link_Revision__c.isAccessible();
+        if (!fieldsReadable || lead == null || lead.Agent__c == null) return false;
         try {
             if (introductionTemplateId == null) {
                 introductionTemplateId = [SELECT Id FROM EmailTemplate WHERE DeveloperName='New_Lead_Alert_to_Assigned_Agent_V2'

@@ -443,6 +443,7 @@ private class VpcsWorkingHoursSmsTest {
     }
 
     private static void enabledAt(Datetime at) {
+        VpcsNotificationEmail.testIntroductionLinkReadable = true;
         VpcsReferralPolicy.testEnabled = true;
         VpcsRegionalDispatchControl.testBindings = new Map<String,Boolean>{'BETH'=>true, 'STEPHANIE'=>true};
         VpcsReferralHours.useTestCalendar = true;

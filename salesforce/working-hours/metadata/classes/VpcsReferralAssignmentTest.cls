@@ -5,6 +5,7 @@ private class VpcsReferralAssignmentTest {
     }
 
     private static void configure() {
+        VpcsNotificationEmail.testIntroductionLinkReadable = true;
         VpcsReferralPolicy.testEnabled = true;
         VpcsNotificationEmail.suppressWake = true;
         VpcsRegionalDispatchControl.testBindings = new Map<String, Boolean>{'BETH'=>false, 'STEPHANIE'=>false};
@@ -113,7 +114,7 @@ private class VpcsReferralAssignmentTest {
         Assert.isNull(pending.Captured_At__c);
         Assert.areEqual(due, pending.Next_Eligible_At__c);
         Assert.isTrue(pending.Result_Reason__c.contains('scheduled email recovery'));
-        VpcsNotificationEmail.testIntroductionLinkReadable = null;
+        VpcsNotificationEmail.testIntroductionLinkReadable = true;
         update as system new Vpcs_Notification_Email__c(Id=emailId, Status__c='Processing', Claim_Job_Id__c=String.valueOf(job));
         VpcsNotificationEmail.settle(job, new Set<Id>{emailId});
         Test.stopTest();

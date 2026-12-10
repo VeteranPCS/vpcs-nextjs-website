@@ -1119,6 +1119,7 @@ private class VpcsNotificationEmailTest {
     }
 
     private static void useClock(Datetime at) {
+        VpcsNotificationEmail.testIntroductionLinkReadable = true;
         VpcsReferralPolicy.testEnabled = true;
         VpcsReferralPolicy.testCaptureClock = false;
         VpcsRegionalDispatchControl.testBindings = new Map<String, Boolean>{'BETH'=>true, 'STEPHANIE'=>true};
