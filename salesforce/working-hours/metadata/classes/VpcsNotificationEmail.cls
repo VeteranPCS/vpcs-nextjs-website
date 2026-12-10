@@ -23,6 +23,10 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         'Form__c.New_Closing_Disclosure_Form_Created_Alert' => 'Closing_Disclosure'
     };
     @TestVisible private static Boolean suppressWake = false;
+    @TestVisible private static Boolean testIntroductionLinkReadable;
+    private static Id introductionTemplateId;
+    private static final Pattern INTRO_LINK = Pattern.compile(
+        'agentId=([A-Za-z0-9]{15,18})&referralId=([A-Za-z0-9]{15,18})&assignment=([0-9]+)');
     @TestVisible private static Map<Id, String> testOutcomes;
     @TestVisible private static Map<Id, String> testRefreshedPartnerEmails;
     @TestVisible private static Map<String, String> testSummaryOutcomes;
@@ -672,7 +676,38 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
                 return false;
             }
         }
+        if (row.Action_Name__c == 'Lead.New_Lead_Alert_to_Agent_V2' &&
+            item.Kind__c == VpcsNotificationEvent.INITIAL_AGENT && !introductionLinkReadable(lead)) {
+            // The native scheduler can claim the same row immediately under its own rendering context.
+            // Updating a Pending row does not enqueue a new dispatcher or change its original due.
+            defer(row, row.Next_Eligible_At__c);
+            row.Result_Reason__c = 'The introduction link is unavailable to this sender. Awaiting scheduled email recovery.';
+            return false;
+        }
         return true;
+    }
+
+    private static Boolean introductionLinkReadable(Lead lead) {
+        if (Test.isRunningTest() && testIntroductionLinkReadable != null) return testIntroductionLinkReadable;
+        if (lead == null || lead.Agent__c == null) return false;
+        try {
+            if (introductionTemplateId == null) {
+                introductionTemplateId = [SELECT Id FROM EmailTemplate WHERE DeveloperName='New_Lead_Alert_to_Assigned_Agent_V2'
+                    AND Folder.DeveloperName='Leads' WITH SYSTEM_MODE LIMIT 1].Id;
+            }
+            Messaging.SingleEmailMessage preview = Messaging.renderStoredEmailTemplate(
+                introductionTemplateId, null, lead.Id, Messaging.AttachmentRetrievalOption.NONE, false);
+            String epoch = String.valueOf(VpcsReferralAssignment.revision(lead));
+            for (String body : new List<String>{preview.getHtmlBody(), preview.getPlainTextBody()}) {
+                if (String.isBlank(body)) return false;
+                Matcher link = INTRO_LINK.matcher(body.replace('&amp;', '&'));
+                if (!link.find() || Id.valueOf(link.group(1)) != lead.Agent__c ||
+                    Id.valueOf(link.group(2)) != lead.Id || link.group(3) != epoch) return false;
+            }
+            return true;
+        } catch (Exception inaccessible) {
+            return false;
+        }
     }
 
     private static Boolean actionEligible(String action, Lead lead, Opportunity opportunity) {

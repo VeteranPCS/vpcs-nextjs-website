@@ -96,11 +96,27 @@ private class VpcsReferralAssignmentTest {
         Id job = '707000000000001AAA';
         VpcsRegionalDispatchControl.testBindings = new Map<String, Boolean>{'BETH'=>true, 'STEPHANIE'=>true};
         VpcsNotificationEmail.testOutcomes = new Map<Id,String>{email.Id=>'Captured'};
-        update as system new Vpcs_Notification_Email__c(Id=email.Id, Status__c='Processing', Claim_Job_Id__c=String.valueOf(job));
-        Test.startTest();
-        VpcsNotificationEmail.settle(job, new Set<Id>{email.Id});
-        Test.stopTest();
         Id emailId = email.Id;
+        Datetime due = [SELECT Next_Eligible_At__c FROM Vpcs_Notification_Email__c WHERE Id=:emailId WITH SYSTEM_MODE].Next_Eligible_At__c;
+        Test.startTest();
+        VpcsNotificationEmail.testIntroductionLinkReadable = false;
+        Integer beforeJobs = Limits.getQueueableJobs();
+        VpcsNotificationEmail.claim(new Set<Id>{emailId});
+        Assert.areEqual(beforeJobs, Limits.getQueueableJobs(), 'An incapable worker must leave pickup to the scheduler.');
+        update as system new Vpcs_Notification_Email__c(Id=emailId, Status__c='Processing', Claim_Job_Id__c=String.valueOf(job));
+        VpcsNotificationEmail.settle(job, new Set<Id>{emailId});
+        Vpcs_Notification_Email__c pending = [SELECT Status__c, Claim_Job_Id__c, Result_Reason__c, Next_Eligible_At__c,
+            Captured_At__c, Released_At__c FROM Vpcs_Notification_Email__c WHERE Id=:emailId WITH SYSTEM_MODE];
+        Assert.areEqual('Pending', pending.Status__c);
+        Assert.isNull(pending.Claim_Job_Id__c);
+        Assert.isNull(pending.Released_At__c);
+        Assert.isNull(pending.Captured_At__c);
+        Assert.areEqual(due, pending.Next_Eligible_At__c);
+        Assert.isTrue(pending.Result_Reason__c.contains('scheduled email recovery'));
+        VpcsNotificationEmail.testIntroductionLinkReadable = null;
+        update as system new Vpcs_Notification_Email__c(Id=emailId, Status__c='Processing', Claim_Job_Id__c=String.valueOf(job));
+        VpcsNotificationEmail.settle(job, new Set<Id>{emailId});
+        Test.stopTest();
         Assert.areEqual('Captured', [SELECT Status__c FROM Vpcs_Notification_Email__c WHERE Id=:emailId WITH SYSTEM_MODE].Status__c);
     }
 
