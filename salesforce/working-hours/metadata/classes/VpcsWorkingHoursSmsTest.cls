@@ -433,6 +433,59 @@ private class VpcsWorkingHoursSmsTest {
         System.assertEquals(0, VpcsReferralClock.reminderCount(lead));
     }
 
+    @IsTest
+    static void bothCommittedClaimsKeepTheirOwnerAcrossAdmissionRollbackAndForward() {
+        Datetime claimedAt=OPENS.addHours(1);
+        enabledAt(claimedAt);
+        VpcsReferralDeliveryPolicy.testPacificAdmission=false;
+        VpcsNotificationEmail.suppressWake=true;
+        SMS_Message_Queue__c sms=find('Initial');
+        Id sourceId=sms.Related_Lead__c;
+        VpcsNotificationEmail.Request request=new VpcsNotificationEmail.Request();
+        request.recordId=String.valueOf(sourceId);
+        request.actionName='Lead.New_Lead_Alert_to_Agent_V2';
+        request.recipientRole='AGENT';
+        request.purpose='INITIAL_AGENT';
+        request.eventKey='INITIAL_AGENT';
+        VpcsNotificationEmail.enqueueRequests(new List<VpcsNotificationEmail.Request>{request});
+        Vpcs_Notification_Email__c mail=[SELECT Id FROM Vpcs_Notification_Email__c
+            WHERE Notification_Event__c=:sms.Notification_Event__c AND Action_Name__c=:request.actionName WITH SYSTEM_MODE LIMIT 1];
+        Id mailJob='707000000000003AAA', wrong='707000000000009AAA';
+        update as system new SMS_Message_Queue__c(Id=sms.Id, Last_Attempt_At__c=claimedAt);
+        update as system new Vpcs_Notification_Email__c(Id=mail.Id,Status__c='Processing',Claim_Job_Id__c=String.valueOf(mailJob),Last_Attempt_At__c=claimedAt);
+        VpcsNotificationEmail.testOutcomes=new Map<Id,String>{mail.Id=>'Accepted'};
+        Test.setMock(HttpCalloutMock.class,new Provider('queued',false));
+        Test.startTest();
+        for (Boolean admission : new List<Boolean>{true,false}) {
+            VpcsReferralDeliveryPolicy.testPacificAdmission=admission;
+            VpcsRegionalSmsWorker.settle(wrong,new Set<Id>{sms.Id});
+            VpcsNotificationEmail.settle(wrong,new Set<Id>{mail.Id});
+            SMS_Message_Queue__c currentSms=[SELECT Status__c,Claim_Job_Id__c,Last_Attempt_At__c FROM SMS_Message_Queue__c WHERE Id=:sms.Id WITH SYSTEM_MODE];
+            Vpcs_Notification_Email__c currentMail=[SELECT Status__c,Claim_Job_Id__c,Last_Attempt_At__c FROM Vpcs_Notification_Email__c WHERE Id=:mail.Id WITH SYSTEM_MODE];
+            Assert.areEqual('Processing',currentSms.Status__c);
+            Assert.areEqual('Processing',currentMail.Status__c);
+            Assert.areEqual(CLAIM_18,(Id)currentSms.Claim_Job_Id__c);
+            Assert.areEqual(mailJob,(Id)currentMail.Claim_Job_Id__c);
+            Assert.areEqual(claimedAt,currentSms.Last_Attempt_At__c);
+            Assert.areEqual(claimedAt,currentMail.Last_Attempt_At__c);
+        }
+        Assert.areEqual(0,Limits.getCallouts());
+        VpcsRegionalSmsWorker.settle(CLAIM_18,new Set<Id>{sms.Id});
+        VpcsNotificationEmail.settle(mailJob,new Set<Id>{mail.Id});
+        VpcsReferralHours.testNow=claimedAt.addMinutes(3);
+        VpcsRegionalSmsWorker.settle(CLAIM_18,new Set<Id>{sms.Id});
+        VpcsNotificationEmail.settle(mailJob,new Set<Id>{mail.Id});
+        VpcsRegionalSmsWorker.claim(new Set<Id>{sms.Id});
+        VpcsNotificationEmail.claim(new Set<Id>{mail.Id});
+        Assert.areEqual(1,Limits.getCallouts());
+        Assert.areEqual('Sent',find('Initial').Status__c);
+        Vpcs_Notification_Email__c finalMail=[SELECT Status__c,Released_At__c FROM Vpcs_Notification_Email__c WHERE Id=:mail.Id WITH SYSTEM_MODE];
+        Assert.areEqual('Accepted',finalMail.Status__c);
+        Assert.areEqual(claimedAt,finalMail.Released_At__c);
+        Assert.areEqual(claimedAt,[SELECT Referral_Initial_Handoff_At__c FROM Lead WHERE Id=:sourceId WITH SYSTEM_MODE].Referral_Initial_Handoff_At__c);
+        Test.stopTest();
+    }
+
     private static SMS_Message_Queue__c find(String marker) {
         String surname = 'Hours SMS ' + marker;
         return [SELECT Id, Status__c, Related_Lead__c, Error_Message__c, Retry_Count__c, Eligible_At__c, Notification_Event__c,

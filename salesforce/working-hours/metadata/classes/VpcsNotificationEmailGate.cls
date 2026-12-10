@@ -7,8 +7,10 @@ public without sharing class VpcsNotificationEmailGate {
         private final String actionName;
         private final String recordId;
         private final String relatedRecordId;
+        private final Boolean pacific;
 
-        private Permit(Id deliveryId, String actionName, String recordId, String relatedRecordId) {
+        private Permit(Id deliveryId, String actionName, String recordId, String relatedRecordId, Boolean pacific) {
+            this.pacific = pacific;
             this.deliveryId = String.valueOf(deliveryId);
             this.actionName = actionName;
             this.recordId = recordId;
@@ -38,11 +40,15 @@ public without sharing class VpcsNotificationEmailGate {
     // The outbox calls this after matching the running job's committed claim and rechecking its current context.
     // No Flow action, Aura method or REST endpoint can arm a capability.
     public static String arm(Id deliveryId, String actionName, String recordId, String relatedRecordId) {
+        return arm(deliveryId, actionName, recordId, relatedRecordId, false);
+    }
+
+    public static String arm(Id deliveryId, String actionName, String recordId, String relatedRecordId, Boolean pacific) {
         if (deliveryId == null || String.isBlank(actionName) || String.isBlank(recordId)) {
             throw new VpcsNotificationEvent.WriteException('A native email capability requires a delivery, action, and source.');
         }
         String capability = EncodingUtil.convertToHex(Crypto.generateAesKey(256));
-        armed.put(capability, new Permit(deliveryId, actionName, recordId, relatedRecordId));
+        armed.put(capability, new Permit(deliveryId, actionName, recordId, relatedRecordId, pacific));
         return capability;
     }
 
@@ -59,7 +65,7 @@ public without sharing class VpcsNotificationEmailGate {
             if (request == null || String.isBlank(request.dispatchCapability)) continue;
             Permit permit = armed.remove(request.dispatchCapability);
             if (permit == null || !permit.matches(request)) continue;
-            result.allowed = VpcsNotificationEmail.dispatchEnabled();
+            result.allowed = VpcsNotificationEmail.dispatchEnabled() && VpcsReferralDeliveryPolicy.emailOpen(permit.pacific, VpcsReferralHours.now());
             result.deferred = !result.allowed;
         }
         return results;

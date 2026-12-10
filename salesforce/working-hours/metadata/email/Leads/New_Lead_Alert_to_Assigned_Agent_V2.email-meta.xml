@@ -12,7 +12,7 @@ Congratulations! You have a new lead from VeteranPCS. Please click the link belo
 
 Here is your unique VeteranPCS portal link: https://veteranpcs.my.site.com/s/agent-portal?agentId={!Lead.AgentId__c}&amp;referralId={!Lead.Id}&amp;assignment={!Lead.Referral_Offer_Link_Revision__c}
 
-Note: We send up to four reminders while this referral is unanswered. Each reminder is due after one hour counted between 6 a.m. and 8 p.m. in the destination time zone.
+Note: We send up to four reminders while this referral is unanswered. Each reminder is due after one working hour under the schedule for this referral.
 
 {!$Label.Signature_Block_Admin}</textOnly>
     <type>custom</type>

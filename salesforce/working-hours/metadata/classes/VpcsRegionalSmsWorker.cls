@@ -52,7 +52,8 @@ public without sharing class VpcsRegionalSmsWorker implements Queueable, Databas
             row.Error_Message__c = 'Provider outcome requires reconciliation before any resend.';
             Lead lead = findLead(row.Related_Lead__c);
             Opportunity opportunity = findOpportunity(row.Related_Opportunity__c);
-            VpcsReferralHours.Calendar calendar = governed ? VpcsReferralHours.forDestination(
+            Vpcs_Notification_Event__c enrolled = governed ? findEvent(row.Notification_Event__c) : null;
+            VpcsReferralHours.Calendar calendar = governed ? VpcsReferralDeliveryPolicy.eventCalendar(enrolled,
                 lead == null ? opportunity?.Destination_State__c : lead.Destination_State__c) : null;
             if (governed && obsoleteAcceptance(row, lead)) continue;
             if (!isCurrent(row, lead, opportunity, governed)) {
@@ -78,7 +79,7 @@ public without sharing class VpcsRegionalSmsWorker implements Queueable, Databas
             VpcsCustomerRouting.Route currentRoute = lead == null
                 ? VpcsCustomerRouting.forOpportunity(opportunity) : VpcsCustomerRouting.forLead(lead);
             String event = row.Event_Key__c.split(':')[1];
-            if (governed && !ready(row, findEvent(row.Notification_Event__c), lead, opportunity,
+            if (governed && !ready(row, enrolled, lead, opportunity,
                 calendar, VpcsReferralHours.now(), true)) {
                 if (row.Status__c == 'Held') {
                     issues.add(new VpcsRegionalRoutingExceptions.Issue(customerId, currentRoute, holdReason(row)));
@@ -113,8 +114,10 @@ public without sharing class VpcsRegionalSmsWorker implements Queueable, Databas
                         VpcsRegionalRoutingExceptions.Reason.STALE_SMS_CONTEXT));
                     continue;
                 }
-                calendar = VpcsReferralHours.forDestination(lead == null ? opportunity.Destination_State__c : lead.Destination_State__c);
-                if (!ready(row, findEvent(row.Notification_Event__c), lead, opportunity,
+                enrolled = findEvent(row.Notification_Event__c);
+                calendar = VpcsReferralDeliveryPolicy.eventCalendar(enrolled,
+                    lead == null ? opportunity?.Destination_State__c : lead.Destination_State__c);
+                if (!ready(row, enrolled, lead, opportunity,
                     calendar, VpcsReferralHours.now(), true)) {
                     if (row.Status__c == 'Held') {
                         issues.add(new VpcsRegionalRoutingExceptions.Issue(customerId, null, holdReason(row)));
@@ -336,7 +339,7 @@ public without sharing class VpcsRegionalSmsWorker implements Queueable, Databas
             row.Error_Message__c = 'Working-hours event link requires reconciliation before dispatch.';
             return false;
         }
-        if (event.Kind__c == 'INITIAL_AGENT' && lead != null && lead.Status != 'New:_Not_Contacted') {
+        if (event.Kind__c == 'INITIAL_AGENT' && lead != null && lead.Status != 'New:_Not_Contacted' && !VpcsReferralDeliveryPolicy.pacificEvent(event)) {
             row.Status__c = 'Canceled';
             row.Error_Message__c = 'Acceptance is no longer needed.';
             return false;
@@ -400,7 +403,7 @@ public without sharing class VpcsRegionalSmsWorker implements Queueable, Databas
         List<String> parts = row.Event_Key__c.split(':');
         if (parts.size() < 3 || !VpcsNotificationEvent.concernsReminderClock(parts[1])) return false;
         Boolean superseded = String.isNotBlank(lead.Referral_Offer_Response__c) || row.Related_Partner__c != lead.Agent__c ||
-            (parts[1] == 'INITIAL_AGENT' && lead.Status != 'New:_Not_Contacted') ||
+            (parts[1] == 'INITIAL_AGENT' && lead.Status != 'New:_Not_Contacted' && !VpcsReferralDeliveryPolicy.pacific(lead, null)) ||
             (parts[1] == 'PORTAL_REMINDER' && lead.Status != 'New:_Not_Contacted' && lead.Status != 'Urgent');
         if (!superseded) return false;
         row.Status__c = 'Canceled';
@@ -422,7 +425,7 @@ public without sharing class VpcsRegionalSmsWorker implements Queueable, Databas
             return new Map<Id, Vpcs_Notification_Event__c>();
         }
         return new Map<Id, Vpcs_Notification_Event__c>([
-            SELECT Id, Event_Key__c, Source_Record_Id__c, Partner_Record_Id__c, Kind__c,
+            SELECT Id, Event_Key__c, Source_Record_Id__c, Partner_Record_Id__c, Kind__c, Referral_Delivery_Policy__c,
                    Expected_Status__c, Expected_Next_Contact__c, Status_Sequence__c, Assignment_Version__c,
                    Eligible_At__c, First_Released_At__c, First_Captured_At__c, Reconciliation_Required__c
             FROM Vpcs_Notification_Event__c WHERE Id IN :eventIds WITH SYSTEM_MODE
@@ -436,7 +439,7 @@ public without sharing class VpcsRegionalSmsWorker implements Queueable, Databas
             return VpcsRegionalLeadIntake.lenderIntroduction(lead);
         }
         if (event == 'INITIAL_AGENT' || event == 'PORTAL_REMINDER') {
-            return VpcsRegionalLeadIntake.agentPortalSms(VpcsReferralAssignment.portalLink(lead, route.portalLink(row.Related_Partner__c)));
+            return VpcsRegionalLeadIntake.agentPortalSms(VpcsReferralAssignment.portalLink(lead, route.portalLink(row.Related_Partner__c)), VpcsReferralDeliveryPolicy.pacific(lead, null));
         }
         return VpcsRegionalStatusMessages.render(lead == null ? row.Related_Opportunity__c : lead.Id, lead != null);
     }
@@ -446,7 +449,7 @@ public without sharing class VpcsRegionalSmsWorker implements Queueable, Databas
             return null;
         }
         List<Lead> matches = [
-            SELECT Id, OwnerId, RecordTypeId, IsConverted, Status, Destination_State__c, Referral_Validated_Agent_Id__c, Referral_Offer_Response__c, Referral_Assignment_Sequence__c, Additional_Comments__c, Description,
+            SELECT Id, OwnerId, RecordTypeId, IsConverted, Status, Referral_Delivery_Policy__c, Destination_State__c, Referral_Validated_Agent_Id__c, Referral_Offer_Response__c, Referral_Assignment_Sequence__c, Additional_Comments__c, Description,
                    Agent__c, Agent__r.PersonMobilePhone, Agent__r.Phone, Agent__r.Active_on_Website__pc,
                    Lender__c, Lender__r.PersonMobilePhone, Lender__r.Phone,
                    WebToLead__c, WebFormURL__c, LeadSource, Routing_Status_Sequence__c, Next_Contact_Date__c,
@@ -464,7 +467,7 @@ public without sharing class VpcsRegionalSmsWorker implements Queueable, Databas
             return null;
         }
         List<Opportunity> matches = [
-            SELECT Id, OwnerId, RecordTypeId, Destination_State__c, Routing_Status_Sequence__c, StageName, IsClosed, Referral_Held__c, Referral_Validated_Agent_Id__c, Next_Contact_Date__c,
+            SELECT Id, OwnerId, RecordTypeId, Referral_Delivery_Policy__c, Destination_State__c, Routing_Status_Sequence__c, StageName, IsClosed, Referral_Held__c, Referral_Validated_Agent_Id__c, Next_Contact_Date__c,
                    Agent__c, Lender__c, Agent__r.PersonMobilePhone, Agent__r.Phone, Agent__r.Active_on_Website__pc
             FROM Opportunity WHERE Id = :recordId WITH SYSTEM_MODE
         ];
@@ -569,7 +572,7 @@ public without sharing class VpcsRegionalSmsWorker implements Queueable, Databas
         }
         List<SMS_Message_Queue__c> candidates = [
             SELECT Id, Status__c, Event_Key__c, Claim_Job_Id__c, Eligible_At__c, Notification_Event__c,
-                   Related_Lead__c, Related_Opportunity__c, Related_Opportunity__r.Destination_State__c, Related_Opportunity__r.Referral_Held__c, Related_Partner__c,
+                   Related_Lead__c, Related_Opportunity__c, Related_Opportunity__r.Referral_Delivery_Policy__c, Related_Opportunity__r.Destination_State__c, Related_Opportunity__r.Referral_Held__c, Related_Partner__c,
                    Error_Message__c, Retry_Count__c, Last_Attempt_At__c
             FROM SMS_Message_Queue__c
             WHERE Id IN :candidateIds AND Event_Key__c != null AND Status__c = 'New' AND Claim_Job_Id__c = null
@@ -597,7 +600,7 @@ public without sharing class VpcsRegionalSmsWorker implements Queueable, Databas
                     continue;
                 }
                 Lead source = leads.get(row.Related_Lead__c);
-                VpcsReferralHours.Calendar calendar = VpcsReferralHours.forDestination(
+                VpcsReferralHours.Calendar calendar = VpcsReferralDeliveryPolicy.eventCalendar(events.get(row.Notification_Event__c),
                     source == null ? row.Related_Opportunity__r?.Destination_State__c : source.Destination_State__c);
                 if (!ready(row, events.get(row.Notification_Event__c), leads.get(row.Related_Lead__c), null,
                     calendar, now, false)) {

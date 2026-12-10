@@ -111,7 +111,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         if (opportunityIds.isEmpty()) {
             return new Map<Id, Opportunity>();
         }
-        String query = 'SELECT Id, RecordTypeId, OwnerId, Destination_State__c, Agent__c, Lender__c,' +
+        String query = 'SELECT Id, RecordTypeId, OwnerId, Referral_Delivery_Policy__c, Destination_State__c, Agent__c, Lender__c,' +
             ' Agent__r.PersonEmail, Lender__r.PersonEmail, Agent__r.FirstName, Agent__r.Active_on_Website__pc, Referral_Validated_Agent_Id__c,' +
             ' Name, StageName, IsClosed, Referral_Held__c,' +
             ' Related_Agent_Email__c, Related_Lender_Email__c, Next_Contact_Date__c, Routing_Status_Sequence__c,' +
@@ -231,6 +231,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
                     countSummaryIntent(summaryIntents, request.summaryGroup + ':' + SHARED_AUDIENCE, item.Event_Key__c);
                 }
             }
+            item.Referral_Delivery_Policy__c = VpcsReferralDeliveryPolicy.forNewEvent(lead, opportunity);
             events.add(item);
             accepted.add(request);
         }
@@ -257,7 +258,8 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
                 Related_Record_Id__c = request.relatedRecordId,
                 Status__c = 'Pending',
                 Original_Due_At__c = due,
-                Next_Eligible_At__c = due,
+                Next_Eligible_At__c = VpcsReferralDeliveryPolicy.pacificEvent(events[index])
+                    ? VpcsReferralHours.current()?.nextOpening(due) ?? due : due,
                 Payload__c = request.actionName == ROUTING_EXCEPTION ? null : JSON.serialize(payload(request))
             );
             deliveries.put(key, delivery);
@@ -509,7 +511,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         return [
             SELECT Id, Notification_Event__c, Action_Name__c, Action_Record_Id__c, Related_Record_Id__c, Payload__c, Status__c,
                    Claim_Job_Id__c, Last_Attempt_At__c, Original_Due_At__c, Next_Eligible_At__c, Summary_Group__c, Result_Reason__c,
-                   Notification_Event__r.Event_Key__c, Notification_Event__r.Source_Record_Id__c,
+                   Notification_Event__r.Event_Key__c, Notification_Event__r.Referral_Delivery_Policy__c, Notification_Event__r.Source_Record_Id__c,
                    Notification_Event__r.Partner_Record_Id__c, Notification_Event__r.Kind__c,
                    Notification_Event__r.Recipient_Role__c, Notification_Event__r.Expected_Status__c,
                    Notification_Event__r.Expected_Next_Contact__c, Notification_Event__r.Status_Sequence__c,
@@ -622,6 +624,10 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         Lead lead = sources.leads.get(source);
         Opportunity opportunity = sources.opportunities.get(source);
         String role = item.Recipient_Role__c;
+        if (VpcsReferralDeliveryPolicy.pacificEvent(item) && !VpcsReferralDeliveryPolicy.emailOpen(true, now)) {
+            defer(row, VpcsReferralHours.current()?.nextOpening(now) ?? now.addMinutes(5));
+            return false;
+        }
         if (source == null || VpcsNotificationEvent.recordId(row.Action_Record_Id__c) != source ||
             !currentRelatedRecord(row, sources, source, item.Kind__c)) {
             cancel(row);
@@ -793,7 +799,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
             try {
                 outcome = testOutcomes != null ? testOutcomes.get(row.Id) :
                     VpcsReferralProducers.dispatchEmail(row.Action_Name__c, sources.leads.get(sourceId),
-                        sources.opportunities.get(sourceId), row.Payload__c);
+                        sources.opportunities.get(sourceId), row.Payload__c, VpcsReferralDeliveryPolicy.pacificEvent(row.Notification_Event__r));
             } catch (Exception uncertain) {
                 // The send boundary may have accepted before returning a failure.
             }
@@ -821,6 +827,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         String recipient = audience == SHARED_AUDIENCE ? SHARED_INBOX : null;
         loadRelatedRoutingTasks(sources, rows);
         Map<Id, Task> tasksById = new Map<Id, Task>();
+        Boolean includesPacific = false;
         List<Vpcs_Notification_Email__c> included = new List<Vpcs_Notification_Email__c>();
         for (Vpcs_Notification_Email__c row : rows) {
             Id source = VpcsNotificationEvent.recordId(row.Action_Record_Id__c);
@@ -839,6 +846,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
             Task current = sources.routingTasks.get(VpcsNotificationEvent.recordId(row.Related_Record_Id__c));
             tasksById.put(current.Id, current);
             included.add(row);
+            includesPacific = includesPacific || VpcsReferralDeliveryPolicy.pacificEvent(row.Notification_Event__r);
         }
         if (included.isEmpty()) {
             return;
@@ -859,7 +867,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
                 } else if (Test.isRunningTest() && testOutcomes != null) {
                     outcome = testOutcomes.get(included[0].Id);
                 } else {
-                    outcome = VpcsReferralProducers.dispatchRoutingSummary(recipient, orderedTasks);
+                    outcome = VpcsReferralProducers.dispatchRoutingSummary(recipient, orderedTasks, includesPacific);
                 }
             } catch (Exception uncertain) {
                 // Hold only this recipient's included intents when the summary outcome is uncertain.
@@ -998,7 +1006,8 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
             for (Integer index = 0; index < readyRows.size(); index++) {
                 Vpcs_Notification_Email__c row = readyRows[index];
                 String capability = VpcsNotificationEmailGate.arm(row.Id, row.Action_Name__c,
-                    row.Action_Record_Id__c, row.Related_Record_Id__c);
+                    row.Action_Record_Id__c, row.Related_Record_Id__c,
+                    VpcsReferralDeliveryPolicy.pacificEvent(row.Notification_Event__r));
                 capabilities.add(capability);
                 inputs[index].put('deliveryId', String.valueOf(row.Id));
                 inputs[index].put('dispatchCapability', capability);

@@ -16,6 +16,8 @@
         <members>VpcsQuoReceiptTest</members>
         <members>VpcsReferralAssignment</members>
         <members>VpcsReferralAssignmentTest</members>
+        <members>VpcsReferralDeliveryPolicy</members>
+        <members>VpcsReferralDeliveryPolicyTest</members>
         <members>VpcsReferralClock</members>
         <members>VpcsReferralClockTest</members>
         <members>VpcsReferralClosingFlowsTest</members>
@@ -47,6 +49,10 @@
         <name>ApexTrigger</name>
     </types>
     <types>
+        <members>Lead.Referral_Delivery_Policy__c</members>
+        <members>Opportunity.Referral_Delivery_Policy__c</members>
+        <members>Vpcs_Notification_Event__c.Referral_Delivery_Policy__c</members>
+        <members>Vpcs_Referral_Policy__mdt.Use_Pacific_For_New_Work__c</members>
         <members>Lead.Referral_Assignment_Sequence__c</members>
         <members>Lead.Referral_Offer_Link_Revision__c</members>
         <members>Lead.Referral_Offer_Response__c</members>

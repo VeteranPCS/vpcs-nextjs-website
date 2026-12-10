@@ -137,7 +137,7 @@ public without sharing class VpcsRegionalLeadIntake {
             return;
         }
         String body = role == 'Agent'
-            ? agentPortalSms(portalLink)
+            ? agentPortalSms(portalLink, VpcsReferralDeliveryPolicy.pacific(item, null))
             : lenderIntroduction(item);
         String event = 'INITIAL_' + role.toUpperCase();
         if (role == 'Agent' && VpcsReferralPolicy.enabled()) event = VpcsReferralAssignment.token(event, item);
@@ -148,6 +148,12 @@ public without sharing class VpcsRegionalLeadIntake {
     }
 
     public static String agentPortalSms(String portalLink) {
+        return agentPortalSms(portalLink, false);
+    }
+
+    public static String agentPortalSms(String portalLink, Boolean pacific) {
+        if (pacific) return String.isBlank(portalLink) ? null : AGENT_BODY + portalLink +
+            '\n\nNote: reminders run every working hour, 9 a.m.-5 p.m. Pacific daily, until the lead is accepted or declined.';
         return String.isBlank(portalLink) ? null : AGENT_BODY + portalLink +
             (VpcsReferralPolicy.enabled()
                 ? '\n\nNote: text reminders run during referral hours, 6 a.m. to 8 p.m. in the destination time zone, until the lead is accepted or declined.'

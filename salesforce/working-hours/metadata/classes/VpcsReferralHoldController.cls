@@ -19,7 +19,7 @@ public with sharing class VpcsReferralHoldController {
         }
         VpcsReferralPortalStatus result;
         if (VpcsReferralPortalStatus.isPending(record)) {
-            VpcsReferralHours.Calendar calendar = VpcsReferralHours.forDestination(record.Destination_State__c);
+            VpcsReferralHours.Calendar calendar = VpcsReferralDeliveryPolicy.calendar(record, null);
             VpcsReferralNotificationEvidence.PendingChannels initialEligible = calendar == null ? null :
                 VpcsReferralPortalStatus.queuedInitialEligibility(new List<Lead>{record}).get(record.Id);
             result = VpcsReferralPortalStatus.forLead(record, calendar, VpcsReferralHours.now(), initialEligible,
@@ -81,7 +81,7 @@ public with sharing class VpcsReferralHoldController {
             record.Referral_Clock_Due_At__c = null;
             record.Referral_Clock_Remaining_Ms__c = null;
         } else {
-            VpcsReferralHours.Calendar calendar = VpcsReferralHours.forDestination(record.Destination_State__c);
+            VpcsReferralHours.Calendar calendar = VpcsReferralDeliveryPolicy.calendar(record, null);
             Datetime at = VpcsReferralHours.now();
             Boolean changed = held
                 ? VpcsReferralClock.hold(record, calendar, at, reason)
@@ -104,7 +104,7 @@ public with sharing class VpcsReferralHoldController {
     private static Opportunity readOpportunity(Id id, Boolean lockRecord) {
         Id owner = UserInfo.getUserId();
         String query = 'SELECT Id, OwnerId, SystemModstamp, RecordTypeId, StageName, IsClosed, Agent__c, Lender__c,' +
-            ' Destination_State__c, Referral_Held__c, Referral_Hold_Reason__c FROM Opportunity' +
+            ' Referral_Delivery_Policy__c, Destination_State__c, Referral_Held__c, Referral_Hold_Reason__c FROM Opportunity' +
             ' WHERE Id = :id AND OwnerId = :owner' + (lockRecord ? ' FOR UPDATE' : '');
         List<Opportunity> rows = Database.queryWithBinds(query,
             new Map<String,Object>{'id'=>id, 'owner'=>owner}, AccessLevel.SYSTEM_MODE);
@@ -155,7 +155,7 @@ public with sharing class VpcsReferralHoldController {
         Id ownerId = UserInfo.getUserId();
         List<Lead> leads = [
             SELECT Id, OwnerId, SystemModstamp, RecordTypeId, Status, IsConverted, Agent__c,
-                   Lender__c, Description, Additional_Comments__c, Destination_State__c,
+                   Lender__c, Description, Additional_Comments__c, Referral_Delivery_Policy__c, Destination_State__c,
                    Referral_Offer_Response__c, Referral_Assignment_Sequence__c, Routing_Status_Sequence__c, Next_Contact_Date__c,
                    Referral_Held__c, Referral_Held_At__c, Referral_Hold_Reason__c,
                    Referral_Clock_Due_At__c, Referral_Clock_Remaining_Ms__c,

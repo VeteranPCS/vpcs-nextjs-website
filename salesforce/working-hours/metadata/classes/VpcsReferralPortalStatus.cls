@@ -30,6 +30,7 @@ public inherited sharing class VpcsReferralPortalStatus {
         Lead record, VpcsReferralHours.Calendar calendar, Datetime at, VpcsReferralNotificationEvidence.PendingChannels pending, Boolean dispatchEnabled
     ) {
         VpcsReferralPortalStatus result = new VpcsReferralPortalStatus();
+        Boolean pacific = VpcsReferralDeliveryPolicy.pacific(record, null);
         if (record.Referral_Held__c == true) {
             result.status = 'Paused';
         } else if (String.isNotBlank(record.Referral_Clock_Issue__c) || calendar == null) {
@@ -39,20 +40,22 @@ public inherited sharing class VpcsReferralPortalStatus {
             Datetime emailAt = pending?.emailAt;
             Datetime smsAt = pending?.smsAt == null ? null : calendar.nextOpening(pending.smsAt);
             Boolean open = calendar.isWithin(at);
-            Boolean emailLate = emailAt != null && at.getTime() - emailAt.getTime() > PICKUP_LIMIT_MS;
+            if (pacific && emailAt != null) emailAt = calendar.nextOpening(emailAt);
+            Boolean emailLate = emailAt != null && (pacific
+                ? open && emailAt < at && calendar.workingBetween(emailAt, at) > PICKUP_LIMIT_MS
+                : at.getTime() - emailAt.getTime() > PICKUP_LIMIT_MS);
             Boolean smsLate = open && smsAt != null && smsAt < at && calendar.workingBetween(smsAt, at) > PICKUP_LIMIT_MS;
             if (dispatchEnabled && (emailLate || smsLate)) {
                 result.status = 'Delivery issue';
             } else {
+                if (pacific && !open && emailAt != null && emailAt < at) emailAt = calendar.nextOpening(at);
                 if (!open && smsAt != null && smsAt < at) smsAt = calendar.nextOpening(at);
                 result.nextAt = emailAt == null || (smsAt != null && smsAt < emailAt) ? smsAt : emailAt;
             }
         } else {
             Datetime due = record.Referral_Clock_Due_At__c;
-            result.status = calendar.isWithin(at) || (due != null && due <= at) ? 'Active' : 'Paused';
-            // The response deadline can land exactly at closing. Email can act on it then;
-            // only the SMS queue projects its own eligibility forward to the next opening.
-            result.nextAt = due;
+            result.status = calendar.isWithin(at) || (!pacific && due != null && due <= at) ? 'Active' : 'Paused';
+            result.nextAt = pacific && due != null ? calendar.nextOpening(due < at ? at : due) : due;
         }
         return result;
     }

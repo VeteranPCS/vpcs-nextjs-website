@@ -90,6 +90,40 @@ private class VpcsQuoReceiptTest {
         Assert.areEqual(0, Limits.getCallouts());
     }
     @IsTest
+    static void authorizedRestCallbackRetriedAfterRollbackSettlesOnlyOnce() {
+        User receiver = new User(Alias='qorecv', LastName='Synthetic receipt integration', Email='receipt@example.test',
+            Username='receipt.'+String.valueOf(Crypto.getRandomLong())+'@example.test', ProfileId=UserInfo.getProfileId(),
+            TimeZoneSidKey='America/Los_Angeles', LocaleSidKey='en_US', EmailEncodingKey='UTF-8', LanguageLocaleKey='en_US');
+        insert receiver;
+        Id permission = [SELECT Id FROM PermissionSet WHERE Name='VPCS_Quo_Receipt_Integration' LIMIT 1].Id;
+        insert new PermissionSetAssignment(AssigneeId=receiver.Id, PermissionSetId=permission);
+        System.runAs(receiver) {
+            RestContext.request = new RestRequest();
+            RestContext.request.httpMethod = 'POST';
+            RestContext.request.requestUri = '/services/apexrest/vpcs/quo/receipt';
+            RestContext.request.requestBody = Blob.valueOf(JSON.serialize(new Map<String,String>{'messageId'=>KEY}));
+            RestContext.response = new RestResponse();
+            Test.setMock(HttpCalloutMock.class, new Readback(KEY, 'delivered'));
+            Test.startTest();
+            VpcsQuoReceipt.testEnabled = false;
+            VpcsQuoReceipt.notifyReceipt();
+            Assert.areEqual(503, RestContext.response.statusCode);
+            Assert.areEqual(0, Limits.getCallouts());
+            VpcsQuoReceipt.testEnabled = true;
+            VpcsQuoReceipt.notifyReceipt();
+            Assert.areEqual(204, RestContext.response.statusCode);
+            VpcsQuoReceipt.notifyReceipt();
+            Assert.areEqual(204, RestContext.response.statusCode);
+            Assert.areEqual(1, Limits.getCallouts());
+            SMS_Message_Queue__c row = [SELECT Status__c, Provider_Status__c FROM SMS_Message_Queue__c
+                WHERE Message_Id__c=:KEY WITH SYSTEM_MODE];
+            Assert.areEqual('Sent', row.Status__c);
+            Assert.areEqual('delivered', row.Provider_Status__c);
+            Test.stopTest();
+        }
+    }
+
+    @IsTest
     static void delayedInitialFailureCancelsOnlyUnclaimedRemindersForThatEpoch() {
         VpcsQuoReceipt.testEnabled = true;
         VpcsReferralPolicy.testEnabled = false;

@@ -46,17 +46,19 @@ public without sharing class VpcsNotificationEvent {
             }
         }
         Map<String, Id> ids = new Map<String, Id>();
+        Map<String,String> persistedPolicies = new Map<String,String>();
         if (requested.isEmpty()) {
             return ids;
         }
 
         Set<String> keys = requested.keySet();
         for (Vpcs_Notification_Event__c existing : [
-            SELECT Id, Event_Key__c, Kind__c, Source_Record_Id__c, Partner_Record_Id__c, Recipient_Role__c
+            SELECT Id, Event_Key__c, Kind__c, Source_Record_Id__c, Partner_Record_Id__c, Recipient_Role__c, Referral_Delivery_Policy__c
             FROM Vpcs_Notification_Event__c WHERE Event_Key__c IN :keys WITH SYSTEM_MODE
         ]) {
             verifyIdentity(requested.get(existing.Event_Key__c), existing);
             ids.put(existing.Event_Key__c, existing.Id);
+            persistedPolicies.put(existing.Event_Key__c, existing.Referral_Delivery_Policy__c);
         }
 
         List<Vpcs_Notification_Event__c> missing = new List<Vpcs_Notification_Event__c>();
@@ -81,15 +83,19 @@ public without sharing class VpcsNotificationEvent {
         }
         if (!duplicates.isEmpty()) {
             for (Vpcs_Notification_Event__c existing : [
-                SELECT Id, Event_Key__c, Kind__c, Source_Record_Id__c, Partner_Record_Id__c, Recipient_Role__c
+                SELECT Id, Event_Key__c, Kind__c, Source_Record_Id__c, Partner_Record_Id__c, Recipient_Role__c, Referral_Delivery_Policy__c
                 FROM Vpcs_Notification_Event__c WHERE Event_Key__c IN :duplicates WITH SYSTEM_MODE
             ]) {
                 verifyIdentity(requested.get(existing.Event_Key__c), existing);
                 ids.put(existing.Event_Key__c, existing.Id);
+                persistedPolicies.put(existing.Event_Key__c, existing.Referral_Delivery_Policy__c);
             }
         }
         if (ids.size() != requested.size()) {
             throw new WriteException('A previously registered notification event could not be reconciled.');
+        }
+        for (Vpcs_Notification_Event__c event : events) {
+            if (persistedPolicies.containsKey(event.Event_Key__c)) event.Referral_Delivery_Policy__c = persistedPolicies.get(event.Event_Key__c);
         }
         return ids;
     }
@@ -135,7 +141,7 @@ public without sharing class VpcsNotificationEvent {
         if (leadIds.isEmpty()) {
             return new Map<Id, Lead>();
         }
-        String query = 'SELECT Id, RecordTypeId, IsConverted, Status, OwnerId, Referral_Validated_Agent_Id__c, Referral_Offer_Response__c, Referral_Assignment_Sequence__c, Destination_State__c,' +
+        String query = 'SELECT Id, RecordTypeId, IsConverted, Status, OwnerId, Referral_Validated_Agent_Id__c, Referral_Offer_Response__c, Referral_Assignment_Sequence__c, Referral_Delivery_Policy__c, Destination_State__c,' +
             ' Agent__c, Lender__c, Agent_Email__c, Lender_Email__c, Agent__r.PersonEmail, Lender__r.PersonEmail,' +
             ' Agent__r.FirstName, Agent__r.PersonMobilePhone, Agent__r.Phone, Agent__r.Active_on_Website__pc,' +
             ' Name, FirstName, LastName, Email, Description, Additional_Comments__c,' +
@@ -323,7 +329,7 @@ public without sharing class VpcsNotificationEvent {
         List<Vpcs_Notification_Event__c> changed = new List<Vpcs_Notification_Event__c>();
         Map<Id, Lead> leadChanges = new Map<Id, Lead>();
         for (Vpcs_Notification_Event__c item : [
-            SELECT Id, Event_Key__c, Source_Record_Id__c, Partner_Record_Id__c, Kind__c, Expected_Status__c,
+            SELECT Id, Event_Key__c, Source_Record_Id__c, Partner_Record_Id__c, Kind__c, Referral_Delivery_Policy__c, Expected_Status__c,
                    Recipient_Role__c, Expected_Next_Contact__c, Status_Sequence__c, Assignment_Version__c,
                    First_Released_At__c, First_Captured_At__c, Delivery_Issue__c
             FROM Vpcs_Notification_Event__c WHERE Id IN :ids WITH SYSTEM_MODE FOR UPDATE
@@ -366,7 +372,7 @@ public without sharing class VpcsNotificationEvent {
         List<Lead> escalated = new List<Lead>();
         List<Vpcs_Notification_Event__c> changed = new List<Vpcs_Notification_Event__c>();
         for (Vpcs_Notification_Event__c item : [
-            SELECT Id, Event_Key__c, Source_Record_Id__c, Partner_Record_Id__c, Kind__c, Expected_Status__c,
+            SELECT Id, Event_Key__c, Source_Record_Id__c, Partner_Record_Id__c, Kind__c, Referral_Delivery_Policy__c, Expected_Status__c,
                    Recipient_Role__c, Expected_Next_Contact__c, Status_Sequence__c, Assignment_Version__c,
                    First_Released_At__c, First_Captured_At__c, Simulated__c, Reconciliation_Required__c
             FROM Vpcs_Notification_Event__c WHERE Id IN :ids WITH SYSTEM_MODE FOR UPDATE
@@ -374,7 +380,7 @@ public without sharing class VpcsNotificationEvent {
             Lead current = leads.get(recordId(item.Source_Record_Id__c));
             // A textable introduction is anchored by the actual text. A missing/invalid phone
             // has no text to wait for. An existing uncertain/rejected text has its own recovery.
-            if (email && item.Kind__c == INITIAL_AGENT && (initialTexts.contains(item.Id) ||
+            if (email && item.Kind__c == INITIAL_AGENT && !VpcsReferralDeliveryPolicy.pacificEvent(item) && (initialTexts.contains(item.Id) ||
                 current == null || VpcsRegionalSms.phone(current.Agent__r?.PersonMobilePhone, current.Agent__r?.Phone) != null))
                 continue;
             Datetime released = handoffs.get(item.Id);
@@ -398,7 +404,7 @@ public without sharing class VpcsNotificationEvent {
             if ((item.Kind__c == INITIAL_AGENT || previous == null) && !isCurrentClockEvent(item, current)) {
                 continue;
             }
-            VpcsReferralHours.Calendar calendar = VpcsReferralHours.forDestination(current.Destination_State__c);
+            VpcsReferralHours.Calendar calendar = VpcsReferralDeliveryPolicy.eventCalendar(item, current.Destination_State__c);
             if (previous == null) {
                 if (calendar == null || (!email && !captured && item.Kind__c == PORTAL_REMINDER && !calendar.isWithin(released))) {
                     reconcile(item, current, updates);

@@ -34,9 +34,9 @@ public without sharing class VpcsReferralHoursAdoption {
         }
         Map<Id, Lead> leads = new Map<Id, Lead>([SELECT Id, RecordTypeId, IsConverted, OwnerId, Status,
             Description, Additional_Comments__c, Agent__c, Agent__r.Active_on_Website__pc, Referral_Validated_Agent_Id__c,
-            Destination_State__c, SystemModstamp FROM Lead WHERE Id IN :ids WITH SYSTEM_MODE FOR UPDATE]);
+            Referral_Delivery_Policy__c, Destination_State__c, SystemModstamp FROM Lead WHERE Id IN :ids WITH SYSTEM_MODE FOR UPDATE]);
         Map<Id, Opportunity> deals = new Map<Id, Opportunity>([SELECT Id, RecordTypeId, OwnerId, StageName, IsClosed,
-            Agent__c, Agent__r.Active_on_Website__pc, Referral_Validated_Agent_Id__c, Destination_State__c, SystemModstamp
+            Agent__c, Agent__r.Active_on_Website__pc, Referral_Validated_Agent_Id__c, Referral_Delivery_Policy__c, Destination_State__c, SystemModstamp
             FROM Opportunity WHERE Id IN :ids WITH SYSTEM_MODE FOR UPDATE]);
         List<Result> results = new List<Result>();
         List<Lead> leadChanges = new List<Lead>();
@@ -116,7 +116,7 @@ public without sharing class VpcsReferralHoursAdoption {
             FROM SMS_Message_Queue__c WHERE Id IN :receipts WITH SYSTEM_MODE
         ]);
         Map<Id,Lead> leads = new Map<Id,Lead>([
-            SELECT Id, CreatedDate, SystemModstamp, RecordTypeId, IsConverted, Status, Agent__c, Destination_State__c, Description, Additional_Comments__c,
+            SELECT Id, CreatedDate, SystemModstamp, RecordTypeId, IsConverted, Status, Agent__c, Referral_Delivery_Policy__c, Destination_State__c, Description, Additional_Comments__c,
                 Speed_To_Lead_Reminder_Count__c, Last_Speed_To_Lead_Reminder__c, Referral_Held__c,
                 Referral_Initial_Handoff_At__c, Referral_Clock_Adopted_At__c, Referral_Clock_Due_At__c
             FROM Lead WHERE Id IN :ids WITH SYSTEM_MODE FOR UPDATE
@@ -156,7 +156,7 @@ public without sharing class VpcsReferralHoursAdoption {
             }
             Boolean unverifiedAnchor = !hasLatest && !(hasInitial && count == 0);
             Datetime anchor = hasLatest ? latest.Sent_At__c : (unverifiedAnchor ? activation : initial.Sent_At__c);
-            Datetime dueAt = VpcsReferralHours.forDestination(record.Destination_State__c)?.addWorking(anchor, VpcsReferralClock.REMINDER_INTERVAL_MS);
+            Datetime dueAt = VpcsReferralDeliveryPolicy.calendar(record, null)?.addWorking(anchor, VpcsReferralClock.REMINDER_INTERVAL_MS);
             if (dueAt == null) {
                 results.add(new Result(record.Id, 'The referral calendar could not calculate a due time; no update'));
                 continue;

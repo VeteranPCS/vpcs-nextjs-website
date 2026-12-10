@@ -3,6 +3,21 @@
     <description>Read-only referral clock and delivery evidence for operators. Existing record sharing applies.</description>
     <fieldPermissions>
         <editable>false</editable>
+        <field>Lead.Referral_Delivery_Policy__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Opportunity.Referral_Delivery_Policy__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Vpcs_Notification_Event__c.Referral_Delivery_Policy__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
         <field>Lead.Referral_Validated_Agent_Id__c</field>
         <readable>true</readable>
     </fieldPermissions>

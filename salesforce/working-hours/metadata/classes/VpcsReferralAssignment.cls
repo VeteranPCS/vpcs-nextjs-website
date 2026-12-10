@@ -34,6 +34,7 @@ public without sharing class VpcsReferralAssignment {
 
     public static void beforeLeads(List<Lead> records, Map<Id, Lead> previous) {
         if (!VpcsReferralPolicy.enabled()) return;
+        VpcsReferralDeliveryPolicy.classifyLeads(records, previous);
         guardPendingHandoffs(records, previous);
         Set<Id> candidates = new Set<Id>();
         List<Lead> assignments = new List<Lead>();
@@ -128,7 +129,9 @@ public without sharing class VpcsReferralAssignment {
 
     public static void beforeOpportunities(List<Opportunity> records, Map<Id, Opportunity> previous) {
         if (!VpcsReferralPolicy.enabled()) return;
-        Map<Id, Id> inherited = carryOnCustomerTypeChange(records, previous);
+        Map<Id, String> converted = carriedPolicies.clone();
+        Map<Id, Id> inherited = carryOnCustomerTypeChange(records, previous, converted);
+        VpcsReferralDeliveryPolicy.classifyOpportunities(records, previous, converted);
         Set<Id> candidates = new Set<Id>();
         List<Opportunity> assignments = new List<Opportunity>();
         for (Opportunity deal : records) {
@@ -161,7 +164,7 @@ public without sharing class VpcsReferralAssignment {
 
     // The converting user's default Opportunity type may differ from Customer. Use the
     // immutable platform conversion link if staff subsequently selects the Customer type.
-    private static Map<Id, Id> carryOnCustomerTypeChange(List<Opportunity> records, Map<Id, Opportunity> previous) {
+    private static Map<Id, Id> carryOnCustomerTypeChange(List<Opportunity> records, Map<Id, Opportunity> previous, Map<Id,String> converted) {
         Map<Id, Opportunity> changed = new Map<Id, Opportunity>();
         if (previous != null) {
             for (Opportunity deal : records) {
@@ -173,10 +176,11 @@ public without sharing class VpcsReferralAssignment {
         Map<Id, Id> inherited = new Map<Id, Id>();
         if (changed.isEmpty()) return inherited;
         Set<Id> dealIds = changed.keySet();
-        for (Lead lead : [SELECT ConvertedOpportunityId, RecordTypeId, Agent__c, Agent__r.PersonEmail, Referral_Validated_Agent_Id__c, Referral_Held__c, Referral_Hold_Reason__c
+        for (Lead lead : [SELECT ConvertedOpportunityId, Referral_Delivery_Policy__c, RecordTypeId, Agent__c, Agent__r.PersonEmail, Referral_Validated_Agent_Id__c, Referral_Held__c, Referral_Hold_Reason__c
             FROM Lead WHERE IsConverted=true AND ConvertedOpportunityId IN :dealIds WITH SYSTEM_MODE]) {
             if (!VpcsCustomerRouting.isCustomer(lead)) continue;
             Opportunity deal = changed.get(lead.ConvertedOpportunityId);
+            converted.put(deal.Id, lead.Referral_Delivery_Policy__c);
             deal.Referral_Conversion_Adopted__c = true;
             if (deal.Agent__c == null && lead.Agent__c != null) {
                 deal.Agent__c = lead.Agent__c;
@@ -194,6 +198,7 @@ public without sharing class VpcsReferralAssignment {
         return inherited;
     }
 
+    private static Map<Id, String> carriedPolicies = new Map<Id, String>();
     private static Map<Id, Id> carriedAssignments = new Map<Id, Id>();
 
     public static void afterLeads(List<Lead> records, Map<Id, Lead> previous) {
@@ -264,6 +269,7 @@ public without sharing class VpcsReferralAssignment {
             WHERE Id IN :conversionIds WITH SYSTEM_MODE FOR UPDATE]) {
             Lead lead = conversions.get(deal.Id);
             if (!VpcsCustomerRouting.isCustomer(deal)) continue;
+            carriedPolicies.put(deal.Id, lead.Referral_Delivery_Policy__c);
             Opportunity edit = new Opportunity(Id=deal.Id, Referral_Conversion_Adopted__c=true);
             Boolean assignAgent = lead.Agent__c != null && deal.Agent__c == null;
             if (assignAgent) {
@@ -280,7 +286,10 @@ public without sharing class VpcsReferralAssignment {
         try {
             if (!updates.isEmpty()) update as system updates;
         } finally {
-            for (Id opportunityId : conversions.keySet()) carriedAssignments.remove(opportunityId);
+            for (Id opportunityId : conversions.keySet()) {
+                carriedAssignments.remove(opportunityId);
+                carriedPolicies.remove(opportunityId);
+            }
         }
     }
 }

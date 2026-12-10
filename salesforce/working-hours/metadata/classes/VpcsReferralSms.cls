@@ -9,14 +9,15 @@ public without sharing class VpcsReferralSms {
             if (row.Related_Opportunity__c != null) opportunityIds.add(row.Related_Opportunity__c);
         }
         Map<Id, Lead> leads = new Map<Id, Lead>([
-            SELECT Id, OwnerId, Destination_State__c, Agent__c, Lender__c, Status, Routing_Status_Sequence__c
+            SELECT Id, OwnerId, Referral_Delivery_Policy__c, Destination_State__c, Agent__c, Lender__c, Status, Routing_Status_Sequence__c
             FROM Lead WHERE Id IN :leadIds WITH SYSTEM_MODE
         ]);
         Map<Id, Opportunity> opportunities = new Map<Id, Opportunity>([
-            SELECT Id, OwnerId, Destination_State__c, Agent__c, Lender__c, StageName, Routing_Status_Sequence__c
+            SELECT Id, OwnerId, Referral_Delivery_Policy__c, Destination_State__c, Agent__c, Lender__c, StageName, Routing_Status_Sequence__c
             FROM Opportunity WHERE Id IN :opportunityIds WITH SYSTEM_MODE
         ]);
         List<Vpcs_Notification_Event__c> events = new List<Vpcs_Notification_Event__c>();
+        Map<String,Vpcs_Notification_Event__c> byKey = new Map<String,Vpcs_Notification_Event__c>();
         Datetime now = VpcsReferralHours.now();
         for (SMS_Message_Queue__c row : messages) {
             if (row.Event_Key__c == null) continue;
@@ -36,16 +37,21 @@ public without sharing class VpcsReferralSms {
                              : VpcsRegionalStatusSequence.value(lead.Routing_Status_Sequence__c),
                 lead == null ? VpcsNotificationEvent.assignmentVersion(opportunity) : VpcsNotificationEvent.assignmentVersion(lead)
             );
+            item.Referral_Delivery_Policy__c = VpcsReferralDeliveryPolicy.forNewEvent(lead, opportunity);
             events.add(item);
+            byKey.put(item.Event_Key__c, item);
             row.Original_Due_At__c = originalDue;
-            VpcsReferralHours.Calendar calendar = VpcsReferralHours.forDestination(
-                lead == null ? opportunity.Destination_State__c : lead.Destination_State__c);
-            row.Eligible_At__c = calendar?.nextOpening(originalDue);
-            if (calendar == null) row.Error_Message__c = VpcsReferralHours.failureReason();
         }
         Map<String, Id> registered = VpcsNotificationEvent.register(events);
         for (SMS_Message_Queue__c row : messages) {
-            if (row.Event_Key__c != null) row.Notification_Event__c = registered.get(row.Event_Key__c);
+            if (row.Event_Key__c == null) continue;
+            row.Notification_Event__c = registered.get(row.Event_Key__c);
+            Lead lead = leads.get(row.Related_Lead__c);
+            Opportunity deal = opportunities.get(row.Related_Opportunity__c);
+            VpcsReferralHours.Calendar calendar = VpcsReferralDeliveryPolicy.eventCalendar(byKey.get(row.Event_Key__c),
+                lead == null ? deal.Destination_State__c : lead.Destination_State__c);
+            row.Eligible_At__c = calendar?.nextOpening(row.Original_Due_At__c);
+            if (calendar == null) row.Error_Message__c = VpcsReferralHours.failureReason();
         }
     }
 
@@ -75,7 +81,7 @@ public without sharing class VpcsReferralSms {
         }
         Map<Id, Lead> leads = VpcsNotificationEvent.lockLeads(leadIds);
         Map<Id, Vpcs_Notification_Event__c> events = new Map<Id, Vpcs_Notification_Event__c>([
-            SELECT Id, Event_Key__c, Kind__c, Partner_Record_Id__c, Expected_Status__c, Status_Sequence__c,
+            SELECT Id, Event_Key__c, Kind__c, Referral_Delivery_Policy__c, Partner_Record_Id__c, Expected_Status__c, Status_Sequence__c,
                 Assignment_Version__c, Expected_Next_Contact__c, Reconciliation_Required__c,
                 (SELECT Released_At__c, Captured_At__c, Status__c FROM VPCS_Notification_Emails__r
                  WHERE Status__c IN ('Accepted', 'Captured') ORDER BY CreatedDate LIMIT 1)
@@ -100,7 +106,7 @@ public without sharing class VpcsReferralSms {
                     (simulate ? email.Captured_At__c : null);
                 if (emailed == null) continue;
                 Datetime anchor = sms.Last_Attempt_At__c > emailed ? sms.Last_Attempt_At__c : emailed;
-                VpcsReferralHours.Calendar calendar = VpcsReferralHours.forDestination(lead.Destination_State__c);
+                VpcsReferralHours.Calendar calendar = VpcsReferralDeliveryPolicy.eventCalendar(event, lead.Destination_State__c);
                 if (!VpcsReferralClock.recordInitialHandoff(lead, calendar, anchor)) continue;
                 // The initial handoff was the email. Calculate the first deadline from the later
                 // failed attempt without recording that attempt as successful SMS delivery.

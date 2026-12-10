@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Referral_Delivery_Policy__c</fullName>
+    <description>Immutable policy of this enrolled notification. Existing events retain their destination policy.</description>
+    <label>Referral Delivery Policy</label>
+    <length>16</length>
+    <type>Text</type>
+</CustomField>
