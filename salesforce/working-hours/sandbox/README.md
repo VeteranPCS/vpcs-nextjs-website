@@ -16,6 +16,17 @@ python3 salesforce/working-hours/sandbox/prepare.py \
 
 The candidate keeps the existing legacy reminder capture adapter, sets the Custom Metadata `Capture_Clock__c` value, and fails closed at the governed email boundary outside WebDev. Producer Flows and Workflow alerts use the WebDev baseline. An immediate customer email whose source alert had only the Tech CC keeps that source alert. The existing native-email containment still applies to those immediate actions during a controlled delivery window.
 
+## Verify Quo access before CAPTCHA submissions
+
+Before asking the operator to complete any website forms, run a GET-only credential check in the verified WebDev org. Keep System email only, ordinary capture mode, and both permit policies inactive throughout. Save the original OpenPhone metadata and arrange independent restoration of its binding and the exact temporary principal assignment.
+
+1. Verify that the dedicated `VPCS_Webdev_Quo_Test.ControlledTest` principal has the `QuoWebdevRoutingApiKey` parameter and its `Authorization` custom header references that parameter. The Quo header uses the raw API key. Keep the encrypted value in Salesforce. [Quo authentication](https://www.quo.com/docs/mdx/api-reference/authentication)
+2. Prepare the scoped WebDev `OpenPhone` binding with `allowMergeFieldsInHeader=true`, `generateAuthorizationHeader=false`, and the existing `https://api.openphone.com` endpoint. Validate its exact restoration package. Record the new Tech-only provider assignment ID with the independent recovery operator before applying the temporary binding. [Salesforce custom API-key headers](https://developer.salesforce.com/docs/platform/sf-connect-amazon-rds/guide/setup-SF.html)
+3. Run `sf apex run --target-org vpcs-webdev --file salesforce/working-hours/sandbox/verify-provider-senders.apex`. Require HTTP 200 and a unique provider line ID for each regional sender. The script performs one phone-number lookup, logs only fixed error categories, and leaves transport and record state unchanged.
+4. Restore the original binding and revoke the exact temporary grant independently. Read back both inactive permits, capture mode, ordinary Deliverability, the original binding and absence of the grant. Proceed with CAPTCHA submissions after the read-only sender proof and restoration both succeed. An HTTP 401 requires repair of the controlled WebDev authentication and a fresh successful GET.
+
+On December 10, 2026, the controlled credential returned HTTP 401 with header formulas disabled. Enabling header formulas on the same WebDev binding returned HTTP 200 and both regional sender IDs with the existing encrypted key. Both live permit policies were inactive during that confirmation.
+
 ## Controlled transport packages
 
 Omit `--approval` for an inactive package. Generate an active package only from the exact private slot manifest for the reviewed run. The SMS approval keeps the [routing slot format](../../outbound-capture/controlled-delivery/README.md). The email approval uses the same exact org, run marker, and UTC window. Each of its four distinct slots supplies `deliveryId`, `eventId`, `leadId`, `partnerId`, `actionName`, `eventKey`, `scenario`, `lastName`, and `submissionId` from the verified outbox and synthetic Lead. Use one slot per approved Lead and scenario. No package can authorize a live attempt outside the 30-minute window or the referral working hours.
