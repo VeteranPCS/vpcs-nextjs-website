@@ -130,7 +130,7 @@ private class VpcsReferralClockTest {
         System.assertEquals(true, VpcsReferralClock.hold(record, calendar, secondClose, 'Already due'));
         System.assertEquals(0, record.Referral_Clock_Remaining_Ms__c);
         System.assertEquals(true, VpcsReferralClock.release(record, calendar, secondClose));
-        System.assertEquals(opens.addDays(1), record.Referral_Clock_Due_At__c);
+        System.assertEquals(secondClose, record.Referral_Clock_Due_At__c);
         System.assertEquals(false, VpcsReferralClock.isReminderDue(record, calendar, secondClose));
         System.assertEquals(true, VpcsReferralClock.isReminderDue(record, calendar, opens.addDays(1)));
     }

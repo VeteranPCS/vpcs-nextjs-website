@@ -59,9 +59,7 @@ public without sharing class VpcsNotificationEmailGate {
             if (request == null || String.isBlank(request.dispatchCapability)) continue;
             Permit permit = armed.remove(request.dispatchCapability);
             if (permit == null || !permit.matches(request)) continue;
-            VpcsReferralHours.Calendar calendar = VpcsReferralHours.current();
-            result.allowed = VpcsReferralPolicy.enabled() && VpcsRegionalDispatchControl.enabled() &&
-                calendar != null && calendar.isWithin(VpcsReferralHours.now());
+            result.allowed = VpcsNotificationEmail.dispatchEnabled();
             result.deferred = !result.allowed;
         }
         return results;

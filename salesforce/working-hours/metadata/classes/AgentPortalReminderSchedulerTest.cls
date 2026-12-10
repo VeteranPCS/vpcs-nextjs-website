@@ -50,7 +50,7 @@ private class AgentPortalReminderSchedulerTest {
     }
 
     @IsTest
-    static void schedulerStartsNativeBatchForDueSmsOnlyCustomerWhenOpen() {
+    static void schedulerEnrollsDueWorkIndependentlyOfDestinationOpening() {
         VpcsReferralPolicy.testEnabled = true;
         VpcsReferralHours.useTestCalendar = true;
         Datetime opens = Datetime.newInstanceGmt(2026, 11, 28, 17, 0, 0);
@@ -58,7 +58,7 @@ private class AgentPortalReminderSchedulerTest {
         VpcsReferralHours.testCalendar = new FixtureCalendar(opens);
         Id agentType = Account.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName()
             .get('PersonAccountAgent').getRecordTypeId();
-        Account partner = new Account(RecordTypeId=agentType, FirstName='Synthetic', LastName='SMS Only Reminder',
+        Account partner = new Account(RecordTypeId=agentType, FirstName='Synthetic', LastName='SMS Only Reminder', Active_on_Website__pc=true,
             PersonMobilePhone='+17195550100');
         insert as system partner;
         Id customer = Lead.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('Customer').getRecordTypeId();
@@ -70,9 +70,6 @@ private class AgentPortalReminderSchedulerTest {
 
         Test.startTest();
         AgentPortalReminderScheduler scheduler = new AgentPortalReminderScheduler();
-        VpcsReferralHours.testNow = opens.addHours(8);
-        scheduler.execute(null);
-        System.assertEquals(0, submittedBatches(), 'Closing must not enqueue the Customer batch.');
         VpcsReferralHours.testNow = due.addSeconds(-1);
         scheduler.execute(null);
         System.assertEquals(0, submittedBatches(), 'A future clock must not enqueue the Customer batch.');
@@ -81,8 +78,9 @@ private class AgentPortalReminderSchedulerTest {
         scheduler.execute(null);
         System.assertEquals(0, submittedBatches(), 'A held clock must not enqueue the Customer batch.');
         update as system new Lead(Id=lead.Id, Referral_Held__c=false);
+        VpcsReferralHours.testNow = opens.addHours(8);
         scheduler.execute(null);
-        System.assertEquals(1, submittedBatches(), 'The scheduler must submit real batch work without an email channel.');
+        System.assertEquals(1, submittedBatches(), 'The scheduler enrolls overdue work even after closing. The SMS worker enforces the destination window.');
         Test.stopTest();
     }
 

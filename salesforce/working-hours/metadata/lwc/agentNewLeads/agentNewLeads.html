@@ -1,0 +1,43 @@
+<template>
+    <section class="portal-section section-new">
+        <div class="section-header">
+            <h2 class="section-title">New Leads</h2>
+            <template if:true={hasLeads}>
+                <span class="count-badge">{leads.length}</span>
+            </template>
+        </div>
+        <p class="section-description">These leads are waiting for your response. Accept a lead to begin working with the client.</p>
+
+        <div aria-live="polite">{resolutionMessage}</div>
+
+        <template if:true={isLoading}>
+            <p class="loading-text">Loading...</p>
+        </template>
+
+        <template if:true={error}>
+            <p class="error-text">Unable to load new leads. Please refresh the page.</p>
+        </template>
+
+        <template if:false={isLoading}>
+            <template if:true={hasLeads}>
+                <template for:each={leads} for:item="lead">
+                    <c-agent-lead-card
+                        key={lead.id}
+                        lead={lead}
+                        variant="new"
+                        agent-id={agentId}
+                        onleadaccepted={handleLeadAccepted}
+                        onleaddeclined={handleLeadDeclined}
+                    ></c-agent-lead-card>
+                </template>
+            </template>
+            <template if:false={hasLeads}>
+                <template if:false={error}>
+                    <div class="empty-state">
+                        <p>✓ No new leads — you're all caught up!</p>
+                    </div>
+                </template>
+            </template>
+        </template>
+    </section>
+</template>

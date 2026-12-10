@@ -62,6 +62,39 @@ private class VpcsReferralHoldControllerTest {
     }
 
     @IsTest
+    static void opportunityPartnerHoldFollowsRegionalOwnerAndChecksCommittedClaims() {
+        bindClockAndRoutes();
+        User owner = userWithAlias('twhbeth');
+        Opportunity deal = new Opportunity(RecordTypeId=Opportunity.SObjectType.getDescribe()
+            .getRecordTypeInfosByDeveloperName().get('Customer').getRecordTypeId(), Name='Synthetic held deal',
+            OwnerId=owner.Id, Destination_State__c='CO', StageName='Tracking', CloseDate=Date.today().addDays(10));
+        insert as system deal;
+        System.runAs(userWithAlias('twhsteph')) {
+            Assert.isNull(VpcsReferralHoldController.getState(deal.Id));
+            expectDenial(deal.Id, true, 'Synthetic reason', 'stale', 'unavailable');
+        }
+        System.runAs(owner) {
+            VpcsReferralPortalStatus open = VpcsReferralHoldController.getState(deal.Id);
+            VpcsReferralHoldController.setHold(deal.Id, true, 'Synthetic review', open.version);
+            VpcsReferralPortalStatus held = VpcsReferralHoldController.getState(deal.Id);
+            Assert.isTrue(held.held);
+            Assert.areEqual('Synthetic review', held.holdReason);
+            expectDenial(deal.Id, false, null, open.version, 'referral changed');
+            Vpcs_Notification_Event__c event = VpcsNotificationEvent.event(deal.Id, null, 'TEST_DEAL',
+                'AGENT', 'Tracking', null, INITIAL_AT);
+            insert as system event;
+            Vpcs_Notification_Email__c email = new Vpcs_Notification_Email__c(Notification_Event__c=event.Id,
+                Delivery_Key__c=event.Event_Key__c + ':email', Action_Name__c='EMAIL_SIMPLE', Status__c='Processing');
+            insert as system email;
+            expectDenial(deal.Id, false, null, held.version, 'being sent');
+            update as system new Vpcs_Notification_Email__c(Id=email.Id,Status__c='Held');
+            VpcsReferralHoldController.setHold(deal.Id, false, null, held.version);
+            Assert.isFalse(VpcsReferralHoldController.getState(deal.Id).held);
+            Assert.areEqual('Held',[SELECT Status__c FROM Vpcs_Notification_Email__c WHERE Id=:email.Id WITH SYSTEM_MODE].Status__c);
+        }
+    }
+
+    @IsTest
     static void policyAndOwnerRemainRequired() {
         bindClockAndRoutes();
         Lead record = referral('CO');
@@ -273,12 +306,11 @@ private class VpcsReferralHoldControllerTest {
     }
 
     @IsTest
-    static void internalPanelKeepsStoredInitialEligibilityAndFlagsOnlyTenWorkingMinutesLate() {
+    static void internalPanelMeasuresEmailDelayAcrossClosing() {
         bindClockAndRoutes();
         VpcsRegionalDispatchControl.testBindings = new Map<String, Boolean>{'BETH'=>true, 'STEPHANIE'=>true};
         VpcsReferralHours.testCalendar = new OvernightCalendar();
         Datetime closesAt = INITIAL_AT.addHours(8);
-        Datetime nextOpening = INITIAL_AT.addDays(1);
         VpcsReferralHours.testNow = closesAt.addSeconds(-1);
         Lead record = referral('CO');
         update as system new Lead(Id = record.Id, Referral_Initial_Handoff_At__c = null,
@@ -302,10 +334,10 @@ private class VpcsReferralHoldControllerTest {
             VpcsReferralHours.testNow = closesAt.addMinutes(-2);
             assertDisplay(record.Id, 'Queued', storedEligibility);
             VpcsReferralHours.testNow = closesAt;
-            assertDisplay(record.Id, 'Queued', nextOpening);
-            VpcsReferralHours.testNow = nextOpening.addMinutes(6);
             assertDisplay(record.Id, 'Queued', storedEligibility);
-            VpcsReferralHours.testNow = nextOpening.addMinutes(6).addSeconds(1);
+            VpcsReferralHours.testNow = storedEligibility.addMinutes(10);
+            assertDisplay(record.Id, 'Queued', storedEligibility);
+            VpcsReferralHours.testNow = storedEligibility.addMinutes(10).addSeconds(1);
             assertDisplay(record.Id, 'Delivery issue', null);
             VpcsRegionalDispatchControl.testBindings.put('BETH', false);
             assertDisplay(record.Id, 'Queued', storedEligibility);
@@ -384,9 +416,9 @@ private class VpcsReferralHoldControllerTest {
 
     private static Lead referral(String state) {
         Id personType = [
-            SELECT Id FROM RecordType WHERE SObjectType = 'Account' AND IsPersonType = true WITH SYSTEM_MODE LIMIT 1
+            SELECT Id FROM RecordType WHERE SObjectType = 'Account' AND DeveloperName='PersonAccountAgent' AND IsPersonType = true WITH SYSTEM_MODE LIMIT 1
         ].Id;
-        Account partner = new Account(RecordTypeId = personType, FirstName = 'Synthetic', LastName = 'Portal Agent');
+        Account partner = new Account(RecordTypeId = personType, FirstName = 'Synthetic', LastName = 'Portal Agent', Active_on_Website__pc=true);
         insert as system partner;
         Id customerType = Lead.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('Customer').getRecordTypeId();
         Lead record = new Lead(
@@ -395,7 +427,9 @@ private class VpcsReferralHoldControllerTest {
             Referral_Initial_Handoff_At__c = INITIAL_AT, Referral_Clock_Due_At__c = INITIAL_AT.addHours(1),
             Last_Speed_To_Lead_Reminder__c = INITIAL_AT, Speed_To_Lead_Reminder_Count__c = 2
         );
+        VpcsReferralPolicy.testEnabled = false;
         insert as system record;
+        VpcsReferralPolicy.testEnabled = true;
         return record;
     }
 

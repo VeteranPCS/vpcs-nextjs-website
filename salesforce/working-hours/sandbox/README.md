@@ -75,6 +75,6 @@ Use the observed first capture timestamp when comparing the next morning’s due
 
 ## Existing Agent Portal and internal hold verification
 
-Agent-facing notification status and timing are deferred until the assigned Agent can be verified. Use the exact pre-change `agentLeadCard` and `agentNewLeads` bundles to restore WebDev after any trial candidate that included those components. Keep the two bundles out of the canonical Production package. Verify the saved WebDev source against the earlier retrieve.
+The earlier working-hours rehearsal excluded `agentLeadCard` and `agentNewLeads` from its Production package and restored WebDev to the retrieved baseline. The [referral delivery release](../../../docs/referral-delivery-release.md) includes both bundles to bind each response to its assigned Agent, referral and offer revision.
 
 Use a marked fixture in the protected WebDev Agent Portal. Check the baseline New Leads card and payload for the assigned Agent. Verify that a missing or wrong-type Agent ID returns no Leads. Check that the card still redacts contact details before acceptance. Accept the marked referral while held or outside working hours and verify the persisted Lead Update Form, stage change and queued admin notice. Check the authorized regional owner's separate Lead page for notification status and eligibility time. Exercise hold and release there, including denial for a different regional owner.

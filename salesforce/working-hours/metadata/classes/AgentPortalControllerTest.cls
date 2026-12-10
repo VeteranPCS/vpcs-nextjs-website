@@ -13,13 +13,14 @@ private class AgentPortalControllerTest {
         // Agent person account
         RecordType personAccountRT = [
             SELECT Id FROM RecordType
-            WHERE SObjectType = 'Account' AND IsPersonType = true
+            WHERE SObjectType = 'Account' AND DeveloperName = 'PersonAccountAgent' AND IsPersonType = true
             LIMIT 1
         ];
         Account agent = new Account(
             RecordTypeId = personAccountRT.Id,
             FirstName = 'Test',
             LastName = 'Agent',
+            Active_on_Website__pc = true,
             PersonEmail = 'testagent@example.com'
         );
         insert agent;
@@ -168,9 +169,15 @@ private class AgentPortalControllerTest {
     @IsTest
     static void testAcceptLead() {
         configureReferralCapture(OPEN.addMinutes(15));
-        Lead newLead = [SELECT Id FROM Lead WHERE LastName = 'LeadOne' LIMIT 1];
+        Lead newLead = [SELECT Id, Agent__c FROM Lead WHERE LastName = 'LeadOne' LIMIT 1];
         Test.startTest();
-        AgentPortalController.acceptLead(newLead.Id);
+        update as system new Account(Id=newLead.Agent__c, Active_on_Website__pc=false);
+        Assert.areEqual('AcceptLead', AgentPortalController.acceptLead(newLead.Id, newLead.Agent__c, null, null));
+        Assert.areEqual('AcceptLead', AgentPortalController.acceptLead(newLead.Id, newLead.Agent__c, null, null));
+        Assert.areEqual('AcceptLead', AgentPortalController.declineLead(newLead.Id, newLead.Agent__c, null, null));
+        Assert.areEqual('AcceptLead', AgentPortalController.getOfferStatus(newLead.Id, newLead.Agent__c, 1));
+        Assert.areEqual('Superseded', AgentPortalController.getOfferStatus(newLead.Id, newLead.Agent__c, 2));
+        Assert.areEqual('Superseded', AgentPortalController.getOfferStatus(newLead.Id, null, 1));
         Test.stopTest();
         assertAcceptedLead(newLead.Id, OPEN.addMinutes(15));
     }
@@ -201,17 +208,39 @@ private class AgentPortalControllerTest {
         Assert.isNull(publicLead.email);
         Map<String, Object> publicFields = (Map<String, Object>)JSON.deserializeUntyped(JSON.serialize(publicLead));
         Assert.areEqual(new Set<String>{'id', 'name', 'phone', 'email', 'status', 'currentBase', 'destinationBase',
-            'destinationCity', 'destinationState', 'leadNotes', 'additionalComments', 'nextContactDate', 'lastModifiedDate'},
-            publicFields.keySet(), 'Only the legacy public Lead payload may be serialized.');
+            'destinationCity', 'destinationState', 'leadNotes', 'additionalComments', 'nextContactDate', 'lastModifiedDate', 'assignmentRevision'},
+            publicFields.keySet(), 'The portal may return assignment identity, but no internal hold details.');
 
         Test.startTest();
-        AgentPortalController.acceptLead(record.Id);
+        Assert.areEqual('AcceptLead', AgentPortalController.acceptLead(record.Id, agentId, 1, record.Id));
         Test.stopTest();
 
-        assertAcceptedLead(record.Id, NEXT_OPEN);
+        assertAcceptedLead(record.Id, CLOSE);
         for (AgentPortalController.LeadWrapper row : AgentPortalController.getNewLeads(agentId)) {
             Assert.areNotEqual(record.Id, row.id, 'Accepted referrals leave the New Leads section.');
         }
+    }
+
+    @IsTest
+    static void fourthReminderReceiptKeepsOnlyItsOwnUrgentOfferActionable() {
+        configureReferralCapture(OPEN);
+        Lead lead = [SELECT Id, Agent__c, Routing_Status_Sequence__c FROM Lead WHERE LastName='LeadOne' WITH SYSTEM_MODE LIMIT 1];
+        Vpcs_Notification_Event__c fourth = VpcsNotificationEvent.event(lead.Id, lead.Agent__c, 'PORTAL_REMINDER:4', 'AGENT',
+            'New:_Not_Contacted', null, OPEN, lead.Routing_Status_Sequence__c, null);
+        fourth.First_Released_At__c = OPEN;
+        insert as system fourth;
+        update as system new Lead(Id=lead.Id, Status='Urgent', Speed_To_Lead_Reminder_Count__c=4, Last_Speed_To_Lead_Reminder__c=OPEN.addSeconds(1));
+        Assert.areEqual('Closed', AgentPortalController.getOfferStatus(lead.Id, lead.Agent__c, 1));
+        update as system new Lead(Id=lead.Id, Last_Speed_To_Lead_Reminder__c=OPEN);
+        Assert.areEqual('Pending', AgentPortalController.getOfferStatus(lead.Id, lead.Agent__c, 1));
+        Assert.areEqual(lead.Id, AgentPortalController.getNewLeads(lead.Agent__c)[0].id);
+        for (AgentPortalController.LeadWrapper row : AgentPortalController.getNeedsUpdatingLeads(lead.Agent__c)) Assert.areNotEqual(lead.Id, row.id);
+        Assert.areEqual('AcceptLead', AgentPortalController.acceptLead(lead.Id, lead.Agent__c, 1, lead.Id));
+        Assert.areEqual('AcceptLead', AgentPortalController.acceptLead(lead.Id, lead.Agent__c, 1, lead.Id));
+        assertAcceptedLead(lead.Id, OPEN);
+        String source = String.valueOf(lead.Id);
+        Assert.areEqual(1, [SELECT COUNT() FROM Vpcs_Notification_Event__c WHERE Source_Record_Id__c=:source
+            AND Kind__c='PORTAL_REMINDER' WITH SYSTEM_MODE]);
     }
 
     private static Id opportunityFixtureId(Id agentId, Date closeDate) {

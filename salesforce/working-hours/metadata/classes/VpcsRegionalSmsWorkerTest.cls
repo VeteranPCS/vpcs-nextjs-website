@@ -55,6 +55,14 @@ private class VpcsRegionalSmsWorkerTest {
     }
 
     @IsTest
+    static void providerIdCanAccompanyAnExplicitTerminalFailure() {
+        SendMessageResult rejected = SendMessageResult.createSuccess('terminal-receipt','undelivered',System.now());
+        Assert.isTrue(VpcsRegionalSmsWorker.definitiveRejection(rejected));
+        Assert.isFalse(VpcsRegionalSmsWorker.definitiveRejection(SendMessageResult.createSuccess('queued-receipt','queued',System.now())));
+        Assert.isFalse(VpcsRegionalSmsWorker.definitiveRejection(SendMessageResult.createFailure('Unexpected error: timeout')));
+    }
+
+    @IsTest
     static void ambiguousProviderOutcomeIsHeld() {
         VpcsReferralPolicy.testEnabled = false;
         assertClaim(new Ambiguous(), 'Held', null);

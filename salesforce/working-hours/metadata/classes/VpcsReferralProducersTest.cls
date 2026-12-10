@@ -15,9 +15,9 @@ private class VpcsReferralProducersTest {
             .get('PersonAccountAgent').getRecordTypeId();
         Account both = new Account(RecordTypeId=agentType, FirstName='Synthetic', LastName=BOTH_PARTNER,
             PersonEmail=PERSON_EMAIL, PersonMobilePhone='+17195550100', Active_on_Website__pc=true);
-        Account emailOnly = new Account(RecordTypeId=agentType, FirstName='Synthetic', LastName=PREFIX+'Email Agent',
+        Account emailOnly = new Account(RecordTypeId=agentType, FirstName='Synthetic', LastName=PREFIX+'Email Agent', Active_on_Website__pc=true,
             PersonEmail='working-hours-email-only@example.test');
-        Account smsOnly = new Account(RecordTypeId=agentType, FirstName='Synthetic', LastName=PREFIX+'SMS Agent',
+        Account smsOnly = new Account(RecordTypeId=agentType, FirstName='Synthetic', LastName=PREFIX+'SMS Agent', Active_on_Website__pc=true,
             PersonMobilePhone='+17195550101');
         insert as system new List<Account>{both, emailOnly, smsOnly};
         Id customerType = Lead.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('Customer').getRecordTypeId();
@@ -86,25 +86,20 @@ private class VpcsReferralProducersTest {
     }
 
     @IsTest
-    static void closedReminderRunCreatesNoIntents() {
-        useClock(HANDOFF);
+    static void overdueReminderEmailIsDueWhileTextWaitsForOpening() {
+        useClock(OPENS.addHours(8));
         AgentPortalReminderBatch batch = new AgentPortalReminderBatch();
         List<Lead> scope = readScope(batch);
-        Assert.areEqual(200, scope.size(), 'The source batch should see the due leads while open.');
-        VpcsReferralHours.testNow = OPENS.addHours(8);
-        Assert.isTrue(readScope(batch).isEmpty(), 'The batch must not select Customer reminders at closing.');
-        VpcsReferralHours.testNow = HANDOFF;
-        VpcsReferralHours.testCalendar = null;
-        Assert.isTrue(readScope(batch).isEmpty(), 'A missing calendar must also exclude the Customer cohort.');
-        useClock(OPENS.addHours(8));
+        Assert.areEqual(201, scope.size(), 'The later fixture deadline has also passed.');
+        List<Lead> one = new List<Lead>();
+        Id exampleId = named('Both 0').Id;
+        for (Lead lead : scope) if (lead.Id == exampleId) one.add(lead);
         Test.startTest();
-        // A scope selected just before close must also recheck at execution.
-        batch.execute(null, scope);
-        Assert.areEqual(0, Limits.getEmailInvocations());
-        Assert.areEqual(0, Limits.getCallouts());
+        batch.execute(null, one);
         Test.stopTest();
-        Assert.areEqual(0, [SELECT COUNT() FROM Vpcs_Notification_Event__c WHERE Kind__c='PORTAL_REMINDER' WITH SYSTEM_MODE]);
-        Assert.areEqual(0, [SELECT COUNT() FROM SMS_Message_Queue__c WHERE Event_Key__c LIKE '%:PORTAL_REMINDER:%' WITH SYSTEM_MODE]);
+        Vpcs_Notification_Email__c email = reminderEmail(named('Both 0').Id);
+        Assert.areEqual(OPENS.addHours(1), email.Original_Due_At__c);
+        Assert.isTrue(email.Next_Eligible_At__c <= VpcsReferralHours.now());
     }
 
     @IsTest
@@ -202,7 +197,7 @@ private class VpcsReferralProducersTest {
             Assert.areEqual(byEvent.get(queued.Notification_Event__c).Event_Key__c, queued.Notification_Event__r.Event_Key__c);
             Assert.areEqual(String.valueOf(nextContact), queued.Notification_Event__r.Expected_Next_Contact__c);
             Assert.areEqual('Pending', queued.Status__c);
-            Assert.areEqual(OPENS.addDays(1), queued.Next_Eligible_At__c);
+            Assert.areEqual(OPENS.addHours(8), queued.Next_Eligible_At__c);
             Map<String, Object> message = (Map<String, Object>)JSON.deserializeUntyped(queued.Payload__c);
             Assert.areEqual(PERSON_EMAIL, message.get('emailAddresses'));
         }
@@ -216,12 +211,38 @@ private class VpcsReferralProducersTest {
     }
 
     @IsTest
-    static void closingDuringRenderingDefersTheActualEmailHandoff() {
+    static void hourEndingAtLocalCloseEnrollsEmailAndDefersOnlyTheSms() {
+        Datetime closing = Datetime.valueOfGmt('2026-11-29 03:00:00'); // 20:00 in Colorado
+        useClock(closing);
+        VpcsReferralHours.useTestCalendar = false;
+        Id leadId = named('Both 0').Id;
+        VpcsReferralHours.Calendar calendar = VpcsReferralHours.forDestination('CO');
+        Datetime due = calendar.addWorking(closing.addHours(-1), VpcsReferralClock.REMINDER_INTERVAL_MS);
+        update as system new Lead(Id=leadId, Referral_Initial_Handoff_At__c=closing.addHours(-1),
+            Referral_Clock_Due_At__c=due);
+        AgentPortalReminderBatch batch = new AgentPortalReminderBatch();
+        List<Lead> scope = new List<Lead>();
+        for (Lead candidate : readScope(batch)) if (candidate.Id == leadId) scope.add(candidate);
+        Assert.areEqual(1, scope.size(), 'The 20:00 producer includes this exact elapsed hour.');
+        Test.startTest();
+        batch.execute(null, scope);
+        Vpcs_Notification_Email__c email = reminderEmail(leadId);
+        Assert.areEqual(closing, email.Original_Due_At__c);
+        Assert.areEqual(closing, email.Next_Eligible_At__c);
+        SMS_Message_Queue__c text = [SELECT Eligible_At__c FROM SMS_Message_Queue__c
+            WHERE Related_Lead__c=:leadId AND Event_Key__c LIKE '%:PORTAL_REMINDER:%' WITH SYSTEM_MODE LIMIT 1];
+        Assert.areEqual(closing.addHours(10), text.Eligible_At__c);
+        Test.stopTest();
+    }
+
+    @IsTest
+    static void emailHandoffIsIndependentOfClosingDuringRendering() {
         useClock(HANDOFF);
         VpcsReferralHours.testCalendar = new ClosesDuringRendering();
+        VpcsReferralPolicy.testCaptureClock = true;
         Lead source = VpcsNotificationEvent.loadLeads(new Set<Id>{named('Email Only').Id}, false).values()[0];
         Test.startTest();
-        Assert.areEqual('Deferred', VpcsReferralProducers.dispatchEmail('PORTAL_REMINDER', source, null, '{}'));
+        Assert.areEqual('Captured', VpcsReferralProducers.dispatchEmail('PORTAL_REMINDER', source, null, '{}'));
         Assert.areEqual(0, Limits.getEmailInvocations());
         Test.stopTest();
         Assert.areEqual(0, VpcsReferralClock.reminderCount(named('Email Only')));
@@ -269,7 +290,7 @@ private class VpcsReferralProducersTest {
 
     private static Vpcs_Notification_Email__c reminderEmail(Id id) {
         String source = String.valueOf(id);
-        return [SELECT Id, Notification_Event__c, Status__c, Original_Due_At__c,
+        return [SELECT Id, Notification_Event__c, Status__c, Original_Due_At__c, Next_Eligible_At__c,
             Notification_Event__r.First_Captured_At__c, Notification_Event__r.First_Released_At__c
             FROM Vpcs_Notification_Email__c WHERE Action_Record_Id__c=:source AND Action_Name__c='PORTAL_REMINDER'
             WITH SYSTEM_MODE LIMIT 1];

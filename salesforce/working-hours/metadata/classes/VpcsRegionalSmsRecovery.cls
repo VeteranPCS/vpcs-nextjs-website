@@ -16,7 +16,7 @@ public without sharing class VpcsRegionalSmsRecovery implements Schedulable, Dat
     }
 
     public static void launch(Set<Id> requested, Boolean wakeLegacy) {
-        if (regionalWindowOpen(VpcsReferralHours.now())) {
+        if (VpcsRegionalDispatchControl.enabled()) {
             Database.executeBatch(new VpcsRegionalSmsRecovery(requested, wakeLegacy), SCOPE_SIZE);
         } else if (wakeLegacy) {
             SmsMessageQueueBatch.triggerBatchJob();
@@ -41,7 +41,7 @@ public without sharing class VpcsRegionalSmsRecovery implements Schedulable, Dat
             SmsMessageQueueBatch.triggerBatchJob();
         }
         Datetime now = VpcsReferralHours.now();
-        if (!regionalWindowOpen(now) || Database.queryWithBinds(readyRegionalQuery() + ' LIMIT 1',
+        if (!VpcsRegionalDispatchControl.enabled() || Database.queryWithBinds(readyRegionalQuery() + ' LIMIT 1',
             new Map<String, Object>{'now' => now}, AccessLevel.SYSTEM_MODE).isEmpty()) {
             VpcsRegionalSmsWorker.holdExpiredClaims();
             return;
@@ -58,7 +58,7 @@ public without sharing class VpcsRegionalSmsRecovery implements Schedulable, Dat
     public Database.QueryLocator start(Database.BatchableContext context) {
         VpcsRegionalSmsWorker.holdExpiredClaims();
         Datetime now = VpcsReferralHours.now();
-        if (!regionalWindowOpen(now)) {
+        if (!VpcsRegionalDispatchControl.enabled()) {
             return Database.getQueryLocator([SELECT Id FROM SMS_Message_Queue__c WHERE Id = null WITH SYSTEM_MODE]);
         }
         String query = readyRegionalQuery();
@@ -72,7 +72,9 @@ public without sharing class VpcsRegionalSmsRecovery implements Schedulable, Dat
     }
 
     public void execute(Database.BatchableContext context, List<SObject> scope) {
-        VpcsRegionalSmsWorker.claim(new Map<Id,SObject>(scope).keySet());
+        Set<Id> ids = new Map<Id,SObject>(scope).keySet();
+        if (VpcsReferralPolicy.enabled()) VpcsReferralSms.resumeEmailOnly(ids);
+        VpcsRegionalSmsWorker.claim(ids);
     }
 
     public void finish(Database.BatchableContext context) {
@@ -81,18 +83,14 @@ public without sharing class VpcsRegionalSmsRecovery implements Schedulable, Dat
         }
     }
 
-    private static Boolean regionalWindowOpen(Datetime now) {
-        if (!VpcsRegionalDispatchControl.enabled()) {
-            return false;
-        }
-        return !VpcsReferralPolicy.enabled() || VpcsReferralHours.current()?.isWithin(now) == true;
-    }
-
     private static String readyRegionalQuery() {
         if (!VpcsReferralPolicy.enabled()) {
             return READY_REGIONAL_QUERY;
         }
-        return READY_REGIONAL_QUERY + ' AND (Eligible_At__c = null OR Eligible_At__c <= :now)' +
-            ' AND (Notification_Event__c = null OR Related_Lead__c = null OR Related_Lead__r.Referral_Held__c = false)';
+        return 'SELECT Id FROM SMS_Message_Queue__c WHERE Event_Key__c != null' +
+            ' AND ((Status__c = \'New\' AND Claim_Job_Id__c = null AND (Eligible_At__c = null OR Eligible_At__c <= :now))' +
+            ' OR (Status__c = \'Error\' AND Referral_Email_Fallback_Pending__c = true))' +
+            ' AND (Notification_Event__c = null OR Related_Lead__c = null OR Related_Lead__r.Referral_Held__c = false)' +
+            ' AND (Related_Opportunity__c = null OR Related_Opportunity__r.Referral_Held__c = false)';
     }
 }

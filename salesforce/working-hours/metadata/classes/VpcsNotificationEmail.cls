@@ -4,6 +4,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
     private static final Integer SUMMARY_LIMIT = 200;
     private static final Integer SUMMARY_LEAD_READ_SIZE = 20;
     private static final String ROUTING_EXCEPTION = 'ROUTING_EXCEPTION';
+    private static final String PARTNER_HOLD = 'Partner email paused by the regional owner.';
     private static final String SHARED_AUDIENCE = 'SHARED';
     private static final String SHARED_INBOX = 'info@veteranpcs.com';
     private static final String DISPATCH_FLOW = 'Vpcs_Referral_Email_Dispatch';
@@ -97,20 +98,25 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
             }
             leads = summary ? loadSummaryLeads(leadIds, lockRecords) :
                 VpcsNotificationEvent.loadLeads(leadIds, lockRecords);
-            opportunities = new Map<Id, Opportunity>();
-            if (!opportunityIds.isEmpty()) {
-                String query = 'SELECT Id, RecordTypeId, OwnerId, Destination_State__c, Agent__c, Lender__c,' +
-                    ' Agent__r.PersonEmail, Lender__r.PersonEmail, Agent__r.FirstName, Agent__r.Active_on_Website__pc,' +
-                    ' Name, StageName, IsClosed,' +
-                    ' Related_Agent_Email__c, Related_Lender_Email__c, Next_Contact_Date__c, Routing_Status_Sequence__c,' +
-                    ' Closing_Disclosure_Sent_At__c, Closing_Disclosure_Received_At__c,' +
-                    ' Closing_Info_Request_Sent_Timestamp__c, Closing_Info_Request_Received_Timestamp__c' +
-                    ' FROM Opportunity WHERE Id IN :opportunityIds';
-                opportunities = new Map<Id, Opportunity>((List<Opportunity>) Database.queryWithBinds(
-                    query + (lockRecords ? ' FOR UPDATE' : ''),
-                    new Map<String, Object>{ 'opportunityIds' => opportunityIds }, AccessLevel.SYSTEM_MODE));
-            }
+            opportunities = loadOpportunities(opportunityIds, lockRecords);
         }
+    }
+
+    // Run this internal lookup in the service's sharing context, including for site guest submissions.
+    private static Map<Id, Opportunity> loadOpportunities(Set<Id> opportunityIds, Boolean lockRecords) {
+        if (opportunityIds.isEmpty()) {
+            return new Map<Id, Opportunity>();
+        }
+        String query = 'SELECT Id, RecordTypeId, OwnerId, Destination_State__c, Agent__c, Lender__c,' +
+            ' Agent__r.PersonEmail, Lender__r.PersonEmail, Agent__r.FirstName, Agent__r.Active_on_Website__pc, Referral_Validated_Agent_Id__c,' +
+            ' Name, StageName, IsClosed, Referral_Held__c,' +
+            ' Related_Agent_Email__c, Related_Lender_Email__c, Next_Contact_Date__c, Routing_Status_Sequence__c,' +
+            ' Closing_Disclosure_Sent_At__c, Closing_Disclosure_Received_At__c,' +
+            ' Closing_Info_Request_Sent_Timestamp__c, Closing_Info_Request_Received_Timestamp__c' +
+            ' FROM Opportunity WHERE Id IN :opportunityIds';
+        return new Map<Id, Opportunity>((List<Opportunity>) Database.queryWithBinds(
+            query + (lockRecords ? ' FOR UPDATE' : ''),
+            new Map<String, Object>{ 'opportunityIds' => opportunityIds }, AccessLevel.SYSTEM_MODE));
     }
 
     private static Map<Id, Lead> loadSummaryLeads(Set<Id> ids, Boolean lockRecords) {
@@ -132,7 +138,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         return leads;
     }
 
-    @InvocableMethod(label='Queue Customer notification email for referral hours')
+    @InvocableMethod(label='Queue Customer notification email')
     public static List<Result> enqueueRequests(List<Request> requests) {
         List<Result> outputs = new List<Result>();
         if (requests.isEmpty()) {
@@ -207,6 +213,9 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
                     token += ':' + request.relatedRecordId;
                 }
             }
+            if (lead != null && token == VpcsNotificationEvent.INITIAL_AGENT) {
+                token = VpcsReferralAssignment.token(token, lead);
+            }
             String assignment = lead == null
                 ? VpcsNotificationEvent.assignmentVersion(opportunity) : VpcsNotificationEvent.assignmentVersion(lead);
             Vpcs_Notification_Event__c item = VpcsNotificationEvent.event(sourceId, partner, token, role, status,
@@ -226,7 +235,6 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         if (eventIds.isEmpty()) {
             return outputs;
         }
-        VpcsReferralHours.Calendar calendar = VpcsReferralHours.current();
         Map<String, Vpcs_Notification_Email__c> deliveries = new Map<String, Vpcs_Notification_Email__c>();
         Boolean ordinary = false;
         for (Integer index = 0; index < accepted.size(); index++) {
@@ -237,7 +245,6 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
                 continue;
             }
             Datetime due = events[index].Original_Due_At__c;
-            Datetime eligibleAt = events[index].Eligible_At__c == null ? due : events[index].Eligible_At__c;
             Vpcs_Notification_Email__c delivery = new Vpcs_Notification_Email__c(
                 Delivery_Key__c = key,
                 Notification_Event__c = eventId,
@@ -246,7 +253,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
                 Related_Record_Id__c = request.relatedRecordId,
                 Status__c = 'Pending',
                 Original_Due_At__c = due,
-                Next_Eligible_At__c = eligibleAt,
+                Next_Eligible_At__c = due,
                 Payload__c = request.actionName == ROUTING_EXCEPTION ? null : JSON.serialize(payload(request))
             );
             deliveries.put(key, delivery);
@@ -265,7 +272,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         }
         attachDeliveries(deliveries);
         if (ordinary) {
-            requestWake(calendar, now);
+            requestWake();
         }
         return outputs;
     }
@@ -345,8 +352,8 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         return null;
     }
 
-    private static void requestWake(VpcsReferralHours.Calendar calendar, Datetime at) {
-        if (suppressWake || wakeRequested || !windowOpen(calendar, at) || System.isQueueable() ||
+    private static void requestWake() {
+        if (suppressWake || wakeRequested || !dispatchEnabled() || System.isQueueable() ||
             Limits.getQueueableJobs() >= Limits.getLimitQueueableJobs()) {
             return;
         }
@@ -356,11 +363,30 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         wakeRequested = true;
     }
 
+    /** Called by the Lead update path. Terminal receipts and committed claims stay with their worker. */
+    public static void resumePartnerEmails(Set<Id> sourceIds) {
+        if (sourceIds.isEmpty()) return;
+        Set<String> sources = new Set<String>();
+        for (Id sourceId : sourceIds) sources.add(String.valueOf(sourceId));
+        List<Vpcs_Notification_Email__c> rows = [
+            SELECT Original_Due_At__c FROM Vpcs_Notification_Email__c
+            WHERE Notification_Event__r.Source_Record_Id__c IN :sources
+            AND Status__c = 'Pending' AND Claim_Job_Id__c = null AND Result_Reason__c = :PARTNER_HOLD
+            WITH SYSTEM_MODE FOR UPDATE
+        ];
+        for (Vpcs_Notification_Email__c row : rows) {
+            row.Next_Eligible_At__c = row.Original_Due_At__c;
+            row.Result_Reason__c = null;
+        }
+        updateRows(rows);
+        requestWake();
+    }
+
     /** Invoked from the existing five-minute recovery schedules independently of SMS availability. */
     public static void recover() {
         holdExpiredClaims();
         Datetime now = VpcsReferralHours.now();
-        if (!windowOpen(VpcsReferralHours.current(), now)) {
+        if (!dispatchEnabled()) {
             return;
         }
         if (![
@@ -415,8 +441,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
     }
 
     private static void claimRows(Set<Id> ids, Boolean summary) {
-        VpcsReferralHours.Calendar calendar = VpcsReferralHours.current();
-        if (ids.isEmpty() || !windowOpen(calendar, VpcsReferralHours.now()) ||
+        if (ids.isEmpty() || !dispatchEnabled() ||
             Limits.getQueueableJobs() >= Limits.getLimitQueueableJobs()) {
             return;
         }
@@ -428,7 +453,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
             loadRelatedForms(sources, claimedRows);
         }
         Datetime summaryTime = summary ? VpcsReferralHours.now() : null;
-        Boolean summaryOpen = summary && windowOpen(calendar, summaryTime);
+        Boolean enabled = dispatchEnabled();
         Integer claimLimit = summary ? SUMMARY_LIMIT : SCOPE_SIZE;
         List<Vpcs_Notification_Email__c> eligible = new List<Vpcs_Notification_Email__c>();
         List<Vpcs_Notification_Email__c> updates = new List<Vpcs_Notification_Email__c>();
@@ -439,13 +464,13 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
                 (row.Next_Eligible_At__c != null && row.Next_Eligible_At__c > now)) {
                 continue;
             }
-            if (!ready(row, sources, calendar, now, summary ? summaryOpen : windowOpen(calendar, now))) {
+            if (!ready(row, sources, now, enabled)) {
                 updates.add(row);
             } else if (eligible.size() < claimLimit) {
                 eligible.add(row);
             }
         }
-        if (!eligible.isEmpty() && windowOpen(calendar, VpcsReferralHours.now())) {
+        if (!eligible.isEmpty() && dispatchEnabled()) {
             Set<Id> claimed = new Map<Id, Vpcs_Notification_Email__c>(eligible).keySet();
             Id jobId = System.enqueueJob(new VpcsNotificationEmail(claimed, summary));
             if (jobId == null) {
@@ -578,10 +603,10 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
     }
 
     private static Boolean ready(
-        Vpcs_Notification_Email__c row, Sources sources, VpcsReferralHours.Calendar calendar, Datetime now, Boolean open
+        Vpcs_Notification_Email__c row, Sources sources, Datetime now, Boolean enabled
     ) {
-        if (!open) {
-            defer(row, calendar == null ? now.addMinutes(5) : calendar.nextOpening(now));
+        if (!enabled) {
+            defer(row, now.addMinutes(5));
             return false;
         }
         Vpcs_Notification_Event__c item = row.Notification_Event__r;
@@ -599,9 +624,10 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
             return false;
         }
         if (VpcsNotificationEvent.concernsReminderClock(item.Kind__c)) {
-            VpcsNotificationEvent.DispatchState disposition = VpcsNotificationEvent.clockDisposition(item, lead, calendar, now);
+            VpcsNotificationEvent.DispatchState disposition = VpcsNotificationEvent.emailClockDisposition(item, lead, now);
             if (disposition == VpcsNotificationEvent.DispatchState.DEFERRED) {
                 defer(row, lead?.Referral_Clock_Due_At__c > now ? lead.Referral_Clock_Due_At__c : now.addMinutes(5));
+                if (lead?.Referral_Held__c == true) row.Result_Reason__c = PARTNER_HOLD;
                 return false;
             }
             if (disposition == VpcsNotificationEvent.DispatchState.STALE) {
@@ -613,18 +639,25 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
             cancel(row);
             return false;
         }
-        if (lead?.Referral_Held__c == true) {
+        if ((role == 'AGENT' || role == 'LENDER') && (lead?.Referral_Held__c == true || opportunity?.Referral_Held__c == true)) {
             defer(row, now.addMinutes(5));
+            row.Result_Reason__c = PARTNER_HOLD;
             return false;
         }
         if (row.Original_Due_At__c != null && row.Original_Due_At__c > now) {
-            defer(row, calendar.nextOpening(row.Original_Due_At__c));
+            defer(row, row.Original_Due_At__c);
             return false;
         }
         if ((role == 'AGENT' || role == 'LENDER') &&
             (item.Partner_Record_Id__c == null ||
              VpcsNotificationEvent.recordId(item.Partner_Record_Id__c) != relatedPartner(role, lead, opportunity))) {
             cancel(row);
+            return false;
+        }
+        if (role == 'AGENT' && (row.Action_Name__c == 'DAILY_STATUS' ||
+                VpcsNotificationEvent.concernsReminderClock(item.Kind__c)) &&
+            !(lead != null ? VpcsReferralAssignment.eligibleFollowup(lead) : VpcsReferralAssignment.eligibleFollowup(opportunity))) {
+            hold(row, 'The current inactive agent has no verified assignment. Regional owner review required.');
             return false;
         }
         if (!actionEligible(row.Action_Name__c, lead, opportunity)) {
@@ -644,8 +677,8 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
 
     private static Boolean actionEligible(String action, Lead lead, Opportunity opportunity) {
         if (action == 'DAILY_STATUS') {
-            return lead != null ? lead.Agent__r?.Active_on_Website__pc == true &&
-                LEAD_STATUS_EMAIL.contains(lead.Status) : opportunity?.Agent__r?.Active_on_Website__pc == true &&
+            return lead != null ? lead.Agent__c != null &&
+                LEAD_STATUS_EMAIL.contains(lead.Status) : opportunity?.Agent__c != null &&
                 !opportunity.IsClosed && OPPORTUNITY_STATUS_EMAIL.contains(opportunity.StageName);
         }
         if (action == 'Opportunity.Customer_Opp_TXN_Closed_Alert_to_Agent_REMINDER') {
@@ -659,9 +692,8 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         return true;
     }
 
-    public static Boolean windowOpen(VpcsReferralHours.Calendar calendar, Datetime now) {
-        return VpcsReferralPolicy.enabled() && calendar != null && calendar.isWithin(now) &&
-            VpcsRegionalDispatchControl.enabled();
+    public static Boolean dispatchEnabled() {
+        return VpcsReferralPolicy.enabled() && VpcsRegionalDispatchControl.enabled();
     }
 
     @TestVisible
@@ -676,7 +708,6 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         if (jobId == null) {
             return;
         }
-        VpcsReferralHours.Calendar calendar = VpcsReferralHours.current();
         Sources sources = new Sources(sourceIds(ids), true, summary);
         List<Vpcs_Notification_Email__c> claimedRows = lockRows(ids);
         if (summary) {
@@ -691,7 +722,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         Map<Id, Datetime> captured = new Map<Id, Datetime>();
         Boolean simulate = VpcsReferralPolicy.captureClockEnabled();
         Datetime summaryTime = summary ? VpcsReferralHours.now() : null;
-        Boolean summaryOpen = summary && windowOpen(calendar, summaryTime);
+        Boolean enabled = dispatchEnabled();
         for (Vpcs_Notification_Email__c row : claimedRows) {
             if (row.Status__c != 'Processing' || VpcsNotificationEvent.recordId(row.Claim_Job_Id__c) != jobId) {
                 continue;
@@ -703,7 +734,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
                 continue;
             }
             Datetime now = summary ? summaryTime : VpcsReferralHours.now();
-            if (!ready(row, sources, calendar, now, summary ? summaryOpen : windowOpen(calendar, now))) {
+            if (!ready(row, sources, now, enabled)) {
                 continue;
             }
             if (simulate && testOutcomes == null) {
@@ -730,7 +761,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
             }
             settleOutcome(row, outcome, now, accepted, captured);
         }
-        dispatchNative(nativeRows, sources, calendar, accepted, captured);
+        dispatchNative(nativeRows, sources, accepted, captured);
         dispatchRoutingSummary(summaryRows, sources, accepted, captured);
         updateRows(updates);
         recordSettledHandoffs(updates, accepted, captured);
@@ -811,8 +842,8 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         // row receipt outside a rollback of the separate Event, Lead, and escalation updates.
         Savepoint receiptSaved = Database.setSavepoint();
         try {
-            VpcsNotificationEvent.recordSuccess(accepted);
-            VpcsNotificationEvent.recordCaptured(captured);
+            VpcsNotificationEvent.recordEmailSuccess(accepted);
+            VpcsNotificationEvent.recordEmailCaptured(captured);
         } catch (Exception failure) {
             Database.rollback(receiptSaved);
             Set<Id> events = new Set<Id>(accepted.keySet());
@@ -835,7 +866,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
     }
 
     private static void dispatchNative(
-        List<Vpcs_Notification_Email__c> rows, Sources sources, VpcsReferralHours.Calendar calendar,
+        List<Vpcs_Notification_Email__c> rows, Sources sources,
         Map<Id, Datetime> accepted, Map<Id, Datetime> captured
     ) {
         if (rows.isEmpty()) {
@@ -919,11 +950,10 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
         List<String> capabilities = new List<String>();
         try {
             Invocable.Action action = Invocable.Action.createCustomAction('flow', DISPATCH_FLOW);
-            Boolean dispatchEnabled = VpcsReferralPolicy.enabled() && VpcsRegionalDispatchControl.enabled();
             handoff = VpcsReferralHours.now();
-            if (!dispatchEnabled || calendar == null || !calendar.isWithin(handoff)) {
+            if (!dispatchEnabled()) {
                 for (Vpcs_Notification_Email__c row : readyRows) {
-                    defer(row, calendar == null ? handoff.addMinutes(5) : calendar.nextOpening(handoff));
+                    defer(row, handoff.addMinutes(5));
                 }
                 return;
             }
@@ -1099,9 +1129,7 @@ public without sharing class VpcsNotificationEmail implements Queueable, Finaliz
             row.Payload__c = null;
             rememberEarlier(captured, row.Notification_Event__c, now);
         } else if (outcome == 'Deferred') {
-            VpcsReferralHours.Calendar calendar = VpcsReferralHours.current();
-            Datetime currentTime = VpcsReferralHours.now();
-            defer(row, calendar == null ? currentTime.addMinutes(5) : calendar.nextOpening(currentTime));
+            defer(row, VpcsReferralHours.now().addMinutes(5));
         } else if (outcome == 'Canceled') {
             cancel(row);
         } else {

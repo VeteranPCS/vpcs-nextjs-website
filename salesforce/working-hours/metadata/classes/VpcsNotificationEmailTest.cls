@@ -5,13 +5,15 @@ private class VpcsNotificationEmailTest {
 
     @TestSetup
     static void seedLead() {
+        // The tests enroll their own work against a pre-existing assigned referral.
+        VpcsReferralPolicy.testEnabled = false;
         Id personType = [
             SELECT Id FROM RecordType WHERE SObjectType = 'Account'
             AND DeveloperName = 'PersonAccountAgent' AND IsPersonType = true WITH SYSTEM_MODE LIMIT 1
         ].Id;
         Account partner = new Account(
             RecordTypeId=personType, FirstName='Synthetic', LastName='Hours Partner',
-            PersonEmail='notification.test@example.test'
+            Active_on_Website__pc=true, PersonMobilePhone='+12025550123', PersonEmail='notification.test@example.test'
         );
         insert as system partner;
         Id customer = Lead.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('Customer').getRecordTypeId();
@@ -79,7 +81,7 @@ private class VpcsNotificationEmailTest {
         commitClaim(delivery.Id);
         Account other = new Account(RecordTypeId=Account.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName()
             .get('PersonAccountAgent').getRecordTypeId(), FirstName='Synthetic', LastName='Replacement Agent',
-            PersonEmail='replacement@example.test');
+            Active_on_Website__pc=true, PersonEmail='replacement@example.test');
         insert as system other;
         update as system new Lead(Id=lead.Id, Agent__c=other.Id, Agent_Email__c=other.PersonEmail);
 
@@ -112,74 +114,89 @@ private class VpcsNotificationEmailTest {
         Vpcs_Notification_Email__c delivery = email();
         VpcsNotificationEmail.claim(new Set<Id>{delivery.Id});
         delivery = email();
-        Assert.areEqual('Pending', delivery.Status__c);
-        Assert.areEqual(OPENING, delivery.Next_Eligible_At__c);
-        Assert.isNull(delivery.Claim_Job_Id__c);
+        Assert.areEqual('Processing', delivery.Status__c);
+        Assert.areEqual(OPENING.addHours(-1), delivery.Next_Eligible_At__c);
+        Assert.isNotNull(delivery.Claim_Job_Id__c);
         Assert.isNull(source().Referral_Initial_Handoff_At__c);
     }
 
     @IsTest
-    static void committedClaimAfterClosingDefersAndFirstAcceptedHandoffStartsClockOnce() {
+    static void committedClaimAfterClosingSendsEmailWithoutStartingAcceptanceClock() {
         useClock(OPENING);
         Lead lead = source();
         queue(firstNotice(lead));
         Vpcs_Notification_Email__c delivery = email();
         commitClaim(delivery.Id);
 
-        VpcsReferralHours.testNow = OPENING.addHours(8);
+        Datetime closed = OPENING.addHours(8);
+        VpcsReferralHours.testNow = closed;
+        VpcsReferralHours.testCalendar = null;
         VpcsNotificationEmail.testOutcomes = new Map<Id, String>{delivery.Id => 'Accepted'};
         VpcsNotificationEmail.settle(JOB, new Set<Id>{delivery.Id});
-        Vpcs_Notification_Email__c deferred = email();
-        Assert.areEqual('Pending', deferred.Status__c);
-        Assert.isNull(deferred.Claim_Job_Id__c);
-        Assert.areEqual(OPENING.addDays(1), deferred.Next_Eligible_At__c);
-        Assert.isNull(source().Referral_Initial_Handoff_At__c);
-
-        Datetime actual = OPENING.addDays(1).addMinutes(5);
-        VpcsReferralHours.testNow = actual;
-        commitClaim(delivery.Id);
-        VpcsNotificationEmail.settle(JOB, new Set<Id>{delivery.Id});
         Assert.areEqual('Accepted', email().Status__c);
+        Assert.areEqual(closed, email().Released_At__c);
         Assert.isNull(email().Payload__c);
-        Assert.areEqual(actual, source().Referral_Initial_Handoff_At__c);
-        Assert.areEqual(actual.addHours(1), source().Referral_Clock_Due_At__c);
-
-        VpcsNotificationEvent.recordSuccess(new Map<Id, Datetime>{delivery.Notification_Event__c => actual.addMinutes(1)});
-        Assert.areEqual(actual, source().Referral_Initial_Handoff_At__c);
-        Assert.areEqual(0, VpcsReferralClock.reminderCount(source()));
-        // A paired channel can accept earlier yet settle later. Move the clock, without re-counting.
-        VpcsNotificationEvent.recordSuccess(new Map<Id, Datetime>{delivery.Notification_Event__c => actual.addMinutes(-1)});
-        Assert.areEqual(actual.addMinutes(-1), source().Referral_Initial_Handoff_At__c);
-        Assert.areEqual(actual.addMinutes(59), source().Referral_Clock_Due_At__c);
-        Assert.areEqual(0, VpcsReferralClock.reminderCount(source()));
+        Assert.isNull(source().Referral_Initial_Handoff_At__c);
+        Assert.isNull(source().Referral_Clock_Due_At__c);
+        VpcsReferralHours.testNow = closed.addMinutes(1);
+        VpcsNotificationEmail.settle(JOB, new Set<Id>{delivery.Id});
+        Assert.areEqual(closed, email().Released_At__c);
     }
 
     @IsTest
-    static void holdAppliesToNonClockAdminEmailAndChangedStatusVersionCancelsIt() {
-        useClock(OPENING);
+    static void holdAtHandoffPausesPartnerAndAllowsOwnerEmailAfterHours() {
+        Datetime night = OPENING.addHours(12);
+        useClock(night);
         Lead lead = source();
-        VpcsNotificationEmail.Request request = firstNotice(lead);
-        request.actionName = 'Lead.New_Lead_Alert_Unassigned_Customer';
-        request.recipientRole = 'ADMIN';
-        request.purpose = 'INTAKE_ADMIN';
-        request.eventKey = 'INTAKE_ADMIN';
-        request.partnerId = null;
-        queue(request);
-        Vpcs_Notification_Email__c delivery = email();
-
+        VpcsNotificationEmail.Request owner = VpcsReferralProducers.request(lead.Id,
+            'Lead.New_Lead_Alert_Unassigned_Customer', 'ADMIN', 'INTAKE_ADMIN', 'INTAKE_ADMIN');
+        VpcsNotificationEmail.enqueueRequests(new List<VpcsNotificationEmail.Request>{firstNotice(lead), owner});
+        Map<String, Id> byRole = new Map<String, Id>();
+        for (Vpcs_Notification_Email__c row : [
+            SELECT Id, Notification_Event__r.Recipient_Role__c FROM Vpcs_Notification_Email__c WITH SYSTEM_MODE
+        ]) {
+            byRole.put(row.Notification_Event__r.Recipient_Role__c, row.Id);
+            commitClaim(row.Id);
+        }
+        Id agent = byRole.get('AGENT'), admin = byRole.get('ADMIN');
         update as system new Lead(Id=lead.Id, Referral_Held__c=true);
-        commitClaim(delivery.Id);
-        VpcsNotificationEmail.testOutcomes = new Map<Id, String>{delivery.Id => 'Accepted'};
-        VpcsNotificationEmail.settle(JOB, new Set<Id>{delivery.Id});
-        Assert.areEqual('Pending', email().Status__c);
-        Assert.isNull(email().Released_At__c);
+        VpcsNotificationEmail.testOutcomes = new Map<Id, String>{agent=>'Accepted', admin=>'Accepted'};
+        VpcsNotificationEmail.settle(JOB, new Set<Id>{agent, admin});
+        Assert.areEqual('Accepted', [SELECT Status__c FROM Vpcs_Notification_Email__c WHERE Id=:admin WITH SYSTEM_MODE].Status__c);
+        Vpcs_Notification_Email__c paused = [SELECT Status__c, Result_Reason__c, Released_At__c
+            FROM Vpcs_Notification_Email__c WHERE Id=:agent WITH SYSTEM_MODE];
+        Assert.areEqual('Pending', paused.Status__c);
+        Assert.isTrue(paused.Result_Reason__c.contains('paused'));
+        Assert.isNull(paused.Released_At__c);
+        Assert.isNull(source().Referral_Clock_Due_At__c);
 
-        update as system new Lead(Id=lead.Id, Referral_Held__c=false, Status='New:_Attempted');
-        update as system new Lead(Id=lead.Id, Status='New:_Not_Contacted');
-        commitClaim(delivery.Id);
-        VpcsNotificationEmail.settle(JOB, new Set<Id>{delivery.Id});
-        Assert.areEqual('Canceled', email().Status__c);
-        Assert.isNull(email().Released_At__c);
+        update as system new Lead(Id=lead.Id, Referral_Held__c=false);
+        Vpcs_Notification_Email__c resumed = [SELECT Next_Eligible_At__c, Result_Reason__c
+            FROM Vpcs_Notification_Email__c WHERE Id=:agent WITH SYSTEM_MODE];
+        Assert.areEqual(night, resumed.Next_Eligible_At__c);
+        Assert.isNull(resumed.Result_Reason__c);
+        commitClaim(agent);
+        VpcsNotificationEmail.settle(JOB, new Set<Id>{agent});
+        Assert.areEqual(night, [SELECT Released_At__c FROM Vpcs_Notification_Email__c WHERE Id=:agent WITH SYSTEM_MODE].Released_At__c);
+    }
+
+    @IsTest
+    static void futureEmailKeepsItsDueTimeAcrossAnOvernightRecovery() {
+        Datetime night = OPENING.addHours(10);
+        Datetime due = night.addMinutes(5);
+        useClock(night);
+        VpcsNotificationEmail.Request request = firstNotice(source());
+        request.dueAt = due;
+        queue(request);
+        Vpcs_Notification_Email__c row = email();
+        Assert.areEqual(due, row.Next_Eligible_At__c);
+        VpcsNotificationEmail.claim(new Set<Id>{row.Id});
+        Assert.areEqual('Pending', email().Status__c);
+        Assert.isFalse(new VpcsNotificationEmailRecovery().start(null).iterator().hasNext());
+        VpcsReferralHours.testNow = due;
+        Assert.isTrue(new VpcsNotificationEmailRecovery().start(null).iterator().hasNext());
+        VpcsNotificationEmail.claim(new Set<Id>{row.Id});
+        Assert.areEqual('Processing', email().Status__c);
     }
 
     @IsTest
@@ -288,7 +305,11 @@ private class VpcsNotificationEmailTest {
     @IsTest
     static void acceptedReceiptSurvivesRollbackOfPartialClockCallback() {
         useClock(OPENING);
-        VpcsNotificationEmail.Request request = firstNotice(source());
+        Lead lead = source();
+        update as system new Lead(Id=lead.Id, Referral_Clock_Adopted_At__c=OPENING.addHours(-1),
+            Referral_Clock_Due_At__c=OPENING);
+        VpcsNotificationEmail.Request request = VpcsReferralProducers.request(lead.Id, 'PORTAL_REMINDER',
+            'AGENT', 'PORTAL_REMINDER', 'PORTAL_REMINDER:1');
         queue(request);
         Vpcs_Notification_Email__c delivery = email();
         commitClaim(delivery.Id);
@@ -311,7 +332,7 @@ private class VpcsNotificationEmailTest {
         Assert.isNull(tracked.First_Released_At__c);
         Assert.isTrue(tracked.Reconciliation_Required__c);
         Assert.isNull(source().Referral_Initial_Handoff_At__c);
-        Assert.isNull(source().Referral_Clock_Due_At__c);
+        Assert.areEqual(OPENING, source().Referral_Clock_Due_At__c);
         queue(request);
         Assert.areEqual(1, [SELECT COUNT() FROM Vpcs_Notification_Email__c WITH SYSTEM_MODE]);
         VpcsNotificationEmail.claim(new Set<Id>{delivery.Id});
@@ -488,7 +509,7 @@ private class VpcsNotificationEmailTest {
     }
 
     @IsTest
-    static void summarySeparatesRecipientsAndReleasesHeldTasksOnlyWhenDue() {
+    static void summaryIncludesOwnerExceptionsForHeldReferrals() {
         useClock(OPENING);
         Id owner = UserInfo.getUserId();
         String beth = 'beth@example.test', stephanie = 'stephanie@example.test', shared = 'info@veteranpcs.com';
@@ -527,18 +548,17 @@ private class VpcsNotificationEmailTest {
         VpcsNotificationEmail.testSummaryOutcomes = new Map<String, String>{beth=>'Accepted', stephanie=>'Accepted', shared=>'Held'};
         VpcsNotificationEmail.testSummaryTasks = new Map<String, List<Id>>();
         for (String key : groups) settleSummaryFixture(key);
-        Assert.areEqual(new Set<Id>{tasks[0].Id, tasks[1].Id}, new Set<Id>(VpcsNotificationEmail.testSummaryTasks.get(beth)));
+        Assert.areEqual(new Set<Id>{tasks[0].Id, tasks[1].Id, tasks[3].Id}, new Set<Id>(VpcsNotificationEmail.testSummaryTasks.get(beth)));
         Assert.areEqual(new Set<Id>{tasks[2].Id}, new Set<Id>(VpcsNotificationEmail.testSummaryTasks.get(stephanie)));
         Assert.areEqual(new Set<Id>{tasks[0].Id, tasks[2].Id}, new Set<Id>(VpcsNotificationEmail.testSummaryTasks.get(shared)));
-        Assert.areEqual(3, [SELECT COUNT() FROM Vpcs_Notification_Email__c WHERE Status__c='Accepted' WITH SYSTEM_MODE]);
+        Assert.areEqual(4, [SELECT COUNT() FROM Vpcs_Notification_Email__c WHERE Status__c='Accepted' WITH SYSTEM_MODE]);
         Assert.areEqual(2, [SELECT COUNT() FROM Vpcs_Notification_Email__c WHERE Status__c='Held' WITH SYSTEM_MODE]);
 
         VpcsNotificationEmail.enqueueRequests(requests);
         Assert.areEqual(6, [SELECT COUNT() FROM Vpcs_Notification_Email__c WITH SYSTEM_MODE]);
         update as system new Lead(Id=held.Id, Referral_Held__c=false);
         VpcsReferralHours.testNow = OPENING.addMinutes(6);
-        settleSummaryFixture('synthetic-routing-report:BETH');
-        Assert.areEqual(new List<Id>{tasks[3].Id}, VpcsNotificationEmail.testSummaryTasks.get(beth));
+        Assert.isFalse(new VpcsRoutingSummaryRecovery().start(null).iterator().hasNext());
         Assert.areEqual(4, [SELECT COUNT() FROM Vpcs_Notification_Email__c WHERE Status__c='Accepted' WITH SYSTEM_MODE]);
         Assert.areEqual(2, [SELECT COUNT() FROM Vpcs_Notification_Email__c WHERE Status__c='Held' WITH SYSTEM_MODE]);
     }
@@ -827,6 +847,47 @@ private class VpcsNotificationEmailTest {
     }
 
     @IsTest
+    static void heldOpportunityKeepsPartnerFollowupAndDispatchesAfterHoursAfterRelease() {
+        Datetime overnight = OPENING.addHours(12);
+        useClock(overnight);
+        Lead lead = source();
+        Opportunity deal = new Opportunity(RecordTypeId=Opportunity.SObjectType.getDescribe()
+            .getRecordTypeInfosByDeveloperName().get('Customer').getRecordTypeId(), Name='Synthetic under contract',
+            StageName='Under Contract', CloseDate=Date.today().addDays(20), Destination_State__c='CO',
+            Agent__c=lead.Agent__c, Referral_Held__c=true);
+        VpcsReferralPolicy.testEnabled = true;
+        insert as system deal;
+        // Intake creates a Tracking opportunity. Advance it through the normal update path.
+        update as system new Opportunity(Id=deal.Id, StageName='Under Contract');
+        update as system new Account(Id=lead.Agent__c, Active_on_Website__pc=false);
+        // Exercise the daily producer with the post-update CRM state, including its partner and date snapshots.
+        VpcsReferralProducers.daily(new Set<Id>(), new Set<Id>{deal.Id});
+        String sourceId = String.valueOf(deal.Id);
+        Vpcs_Notification_Email__c row = [SELECT Id, Next_Eligible_At__c FROM Vpcs_Notification_Email__c
+            WHERE Action_Name__c='DAILY_STATUS' AND Action_Record_Id__c=:sourceId WITH SYSTEM_MODE LIMIT 1];
+        Assert.areEqual(overnight, row.Next_Eligible_At__c);
+        commitClaim(row.Id);
+        VpcsNotificationEmail.testOutcomes = new Map<Id,String>{row.Id=>'Accepted'};
+        VpcsNotificationEmail.settle(JOB, new Set<Id>{row.Id});
+        Assert.areEqual('Pending', [SELECT Status__c FROM Vpcs_Notification_Email__c WHERE Id=:row.Id WITH SYSTEM_MODE].Status__c);
+        update as system new Opportunity(Id=deal.Id, Referral_Held__c=false);
+        VpcsNotificationEmail.resumePartnerEmails(new Set<Id>{deal.Id});
+        Opportunity reopened = [SELECT Id, RecordTypeId, OwnerId, Agent__c, Lender__c, Destination_State__c, StageName,
+            IsClosed, Referral_Held__c, Routing_Status_Sequence__c, Next_Contact_Date__c FROM Opportunity WHERE Id=:deal.Id WITH SYSTEM_MODE];
+        Vpcs_Notification_Event__c intended = [SELECT Kind__c, Partner_Record_Id__c, Expected_Status__c, Status_Sequence__c,
+            Expected_Next_Contact__c, Assignment_Version__c FROM Vpcs_Notification_Event__c WHERE Source_Record_Id__c=:sourceId
+            AND Kind__c='STATUS' WITH SYSTEM_MODE LIMIT 1];
+        Assert.isFalse(reopened.Referral_Held__c);
+        Assert.areEqual('Under Contract', reopened.StageName, 'The test requires an open, daily-eligible Opportunity.');
+        Assert.isTrue(VpcsNotificationEvent.isCurrentSource(intended, reopened), 'A hold release preserves the event snapshot.');
+        VpcsNotificationEmail.claim(new Set<Id>{row.Id});
+        Assert.areEqual('Processing', [SELECT Status__c FROM Vpcs_Notification_Email__c WHERE Id=:row.Id WITH SYSTEM_MODE].Status__c);
+        commitClaim(row.Id);
+        VpcsNotificationEmail.settle(JOB, new Set<Id>{row.Id});
+        Assert.areEqual(overnight, [SELECT Released_At__c FROM Vpcs_Notification_Email__c WHERE Id=:row.Id WITH SYSTEM_MODE].Released_At__c);
+    }
+
+    @IsTest
     static void supersededClosingAttachmentIsHeldBeforeNativeHandoff() {
         useClock(OPENING);
         Lead lead = source();
@@ -901,8 +962,7 @@ private class VpcsNotificationEmailTest {
             VpcsNotificationEmail.enqueueRequests(requests);
         }
         VpcsNotificationEmailRecovery sweep = new VpcsNotificationEmailRecovery();
-        Assert.isFalse(sweep.start(null).iterator().hasNext());
-        VpcsReferralHours.testNow = OPENING;
+        Assert.isTrue(sweep.start(null).iterator().hasNext());
         Database.QueryLocatorIterator pending = sweep.start(null).iterator();
         Integer count = 0;
         while (pending.hasNext()) {
@@ -929,7 +989,7 @@ private class VpcsNotificationEmailTest {
         Assert.areEqual(invocations, Limits.getEmailInvocations());
         Assert.areEqual('Captured', email().Status__c);
         Assert.isNull(email().Released_At__c);
-        Assert.areEqual(OPENING, source().Referral_Initial_Handoff_At__c);
+        Assert.isNull(source().Referral_Initial_Handoff_At__c);
     }
 
     @IsTest
@@ -977,10 +1037,10 @@ private class VpcsNotificationEmailTest {
         Assert.areEqual('Held', VpcsReferralProducers.dispatchEmail('DAILY_STATUS',
             new Lead(Destination_State__c='CO'), null, null));
         VpcsReferralHours.testNow = OPENING.addHours(8);
-        Assert.areEqual('Deferred', VpcsReferralProducers.dispatchEmail('PORTAL_REMINDER', lead, null, null));
+        Assert.areEqual('Captured', VpcsReferralProducers.dispatchEmail('PORTAL_REMINDER', lead, null, null));
         VpcsReferralHours.testNow = OPENING;
         VpcsReferralHours.testCalendar = null;
-        Assert.areEqual('Deferred', VpcsReferralProducers.dispatchEmail('PORTAL_REMINDER', lead, null, null));
+        Assert.areEqual('Captured', VpcsReferralProducers.dispatchEmail('PORTAL_REMINDER', lead, null, null));
         Assert.areEqual(sends, Limits.getEmailInvocations());
     }
 

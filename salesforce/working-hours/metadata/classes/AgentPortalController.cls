@@ -31,6 +31,7 @@ public without sharing class AgentPortalController {
         @AuraEnabled public String destinationBase;
         @AuraEnabled public String destinationCity;
         @AuraEnabled public String destinationState;
+        @AuraEnabled public Integer assignmentRevision;
         @AuraEnabled public String leadNotes;
         @AuraEnabled public String additionalComments;
         @AuraEnabled public Date nextContactDate;
@@ -65,13 +66,20 @@ public without sharing class AgentPortalController {
             SELECT Id, Name, Phone, MobilePhone, Email, Status,
                    Current_Base__c, Destination_Base__c,
                    Destination_City__c, Destination_State__c,
-                   Lead_Notes__c, Additional_Comments__c, Next_Contact_Date__c, Updated_by_Agent_Date__c, Agent__c
+                   Lead_Notes__c, Additional_Comments__c, Next_Contact_Date__c, Updated_by_Agent_Date__c, Agent__c, Referral_Assignment_Sequence__c,
+                   Referral_Offer_Response__c, Routing_Status_Sequence__c, Last_Speed_To_Lead_Reminder__c, Speed_To_Lead_Reminder_Count__c
             FROM Lead
             WHERE Agent__c = :agentId
-              AND Status = 'New:_Not_Contacted'
+              AND (Status = 'New:_Not_Contacted' OR (Status='Urgent' AND Speed_To_Lead_Reminder_Count__c=4))
+              AND Referral_Offer_Response__c = null AND IsConverted=false
             ORDER BY CreatedDate ASC
         ];
-        return toLeadWrappers(leads, false);
+        Set<Id> escalatedOffers = unansweredEscalations(leads);
+        List<Lead> open = new List<Lead>();
+        for (Lead lead : leads) {
+            if (lead.Status != 'Urgent' || escalatedOffers.contains(lead.Id)) open.add(lead);
+        }
+        return toLeadWrappers(open, false);
     }
 
     @AuraEnabled(cacheable=true)
@@ -99,14 +107,21 @@ public without sharing class AgentPortalController {
             SELECT Id, Name, Phone, MobilePhone, Email, Status,
                    Current_Base__c, Destination_Base__c,
                    Destination_City__c, Destination_State__c,
-                   Lead_Notes__c, Additional_Comments__c, Next_Contact_Date__c, Updated_by_Agent_Date__c, Agent__c
+                   Lead_Notes__c, Additional_Comments__c, Next_Contact_Date__c, Updated_by_Agent_Date__c, Agent__c,
+                   Referral_Assignment_Sequence__c, Referral_Offer_Response__c, Routing_Status_Sequence__c,
+                   Last_Speed_To_Lead_Reminder__c, Speed_To_Lead_Reminder_Count__c
             FROM Lead
             WHERE Agent__c = :agentId
               AND Status NOT IN :TERMINAL_LEAD_STATUSES
               AND (Next_Contact_Date__c < TODAY OR Status = 'Urgent')
             ORDER BY Next_Contact_Date__c ASC NULLS LAST
         ];
-        return toLeadWrappers(leads, true);
+        Set<Id> escalatedOffers = unansweredEscalations(leads);
+        List<Lead> current = new List<Lead>();
+        for (Lead lead : leads) {
+            if (!escalatedOffers.contains(lead.Id)) current.add(lead);
+        }
+        return toLeadWrappers(current, true);
     }
 
     @AuraEnabled(cacheable=true)
@@ -147,34 +162,83 @@ public without sharing class AgentPortalController {
         return toOppWrappers(opps);
     }
 
+    // An Urgent status alone does not reopen a referral. The handoff receipt must prove
+    // that the fourth reminder moved this exact, still-unanswered assignment to Urgent.
+    private static Set<Id> unansweredEscalations(List<Lead> leads) {
+        Map<String, Lead> candidates = new Map<String, Lead>();
+        Set<Id> open = new Set<Id>();
+        for (Lead lead : leads) {
+            if (lead.Status == 'Urgent' && lead.Referral_Offer_Response__c == null && lead.Agent__c != null &&
+                lead.Speed_To_Lead_Reminder_Count__c == VpcsReferralClock.MAX_REMINDERS && lead.Last_Speed_To_Lead_Reminder__c != null) {
+                String token = VpcsReferralAssignment.token('PORTAL_REMINDER:4', lead);
+                candidates.put(lead.Id + ':' + token + ':' + lead.Agent__c, lead);
+            }
+        }
+        if (candidates.isEmpty()) return open;
+        Set<String> keys = candidates.keySet();
+        for (Vpcs_Notification_Event__c event : [SELECT Event_Key__c, Status_Sequence__c, First_Released_At__c, First_Captured_At__c
+            FROM Vpcs_Notification_Event__c WHERE Event_Key__c IN :keys AND Expected_Status__c='New:_Not_Contacted'
+            AND Kind__c='PORTAL_REMINDER' WITH SYSTEM_MODE]) {
+            Lead lead = candidates.get(event.Event_Key__c);
+            if (event.Status_Sequence__c != null && lead.Routing_Status_Sequence__c == event.Status_Sequence__c + 1 &&
+                (lead.Last_Speed_To_Lead_Reminder__c == event.First_Released_At__c ||
+                 lead.Last_Speed_To_Lead_Reminder__c == event.First_Captured_At__c)) open.add(lead.Id);
+        }
+        return open;
+    }
+
+    /** A scoped link needs a current result even when its card has left New Leads. */
     @AuraEnabled
-    public static void acceptLead(Id leadId) {
-        Id rtId = [
-            SELECT Id FROM RecordType
-            WHERE SObjectType = 'Form__c' AND DeveloperName = 'Lead_Update'
-            LIMIT 1
-        ].Id;
-        insert new Form__c(
-            RecordTypeId = rtId,
-            Lead__c = leadId,
-            Lead_Status__c = 'AcceptLead',
-            Comments__c = 'Lead accepted via Agent Portal'
-        );
+    public static String getOfferStatus(Id referralId, Id agentId, Integer assignment) {
+        if (referralId == null || referralId.getSObjectType() != Lead.SObjectType ||
+            !isAccountId(agentId) || assignment == null || assignment < 1) return 'Superseded';
+        List<Lead> matches = [SELECT Id, Agent__c, Status, IsConverted, Referral_Assignment_Sequence__c,
+            Referral_Offer_Response__c, Routing_Status_Sequence__c, Last_Speed_To_Lead_Reminder__c,
+            Speed_To_Lead_Reminder_Count__c, Description, Additional_Comments__c FROM Lead
+            WHERE Id=:referralId AND Agent__c=:agentId WITH SYSTEM_MODE LIMIT 1];
+        if (matches.isEmpty() || VpcsReferralAssignment.revision(matches[0]) != assignment) return 'Superseded';
+        return offerStatus(matches[0]);
+    }
+
+    private static String offerStatus(Lead lead) {
+        if (VpcsCustomerRouting.isSpam(lead)) return 'Closed';
+        if (lead.Referral_Offer_Response__c != null) return lead.Referral_Offer_Response__c;
+        if (lead.IsConverted) return 'Closed';
+        if (lead.Status == 'New:_Not_Contacted') return 'Pending';
+        return unansweredEscalations(new List<Lead>{lead}).contains(lead.Id) ? 'Pending' : 'Closed';
     }
 
     @AuraEnabled
-    public static void declineLead(Id leadId) {
-        Id rtId = [
-            SELECT Id FROM RecordType
-            WHERE SObjectType = 'Form__c' AND DeveloperName = 'Lead_Update'
-            LIMIT 1
-        ].Id;
-        insert new Form__c(
-            RecordTypeId = rtId,
-            Lead__c = leadId,
-            Lead_Status__c = 'DeclineLead',
-            Comments__c = 'Lead declined via Agent Portal'
-        );
+    public static String acceptLead(Id leadId, Id agentId, Integer assignment, Id referralId) {
+        return respond(leadId, agentId, assignment, referralId, 'AcceptLead');
+    }
+
+    @AuraEnabled
+    public static String declineLead(Id leadId, Id agentId, Integer assignment, Id referralId) {
+        return respond(leadId, agentId, assignment, referralId, 'DeclineLead');
+    }
+
+    private static String respond(Id leadId, Id agentId, Integer assignment, Id referralId, String response) {
+        if (!isAccountId(agentId) || leadId == null || leadId.getSObjectType() != Lead.SObjectType ||
+            (referralId != null && referralId != leadId)) return 'Superseded';
+        List<Lead> matches = [SELECT Id, Agent__c, Status, IsConverted, RecordTypeId,
+            Referral_Assignment_Sequence__c, Referral_Offer_Response__c, Routing_Status_Sequence__c, Last_Speed_To_Lead_Reminder__c,
+            Speed_To_Lead_Reminder_Count__c, Description, Additional_Comments__c
+            FROM Lead WHERE Id = :leadId WITH SYSTEM_MODE FOR UPDATE];
+        if (matches.isEmpty()) return 'Superseded';
+        Lead lead = matches[0];
+        Integer revision = VpcsReferralAssignment.revision(lead);
+        if (lead.Agent__c != agentId || (referralId == null
+            ? revision != 1 || assignment != null : assignment != revision)) return 'Superseded';
+        String status = offerStatus(lead);
+        if (status != 'Pending') return status;
+
+        if (VpcsReferralAssignment.sending(new Map<Id, Lead>{lead.Id => lead}).contains(lead.Id)) return 'Sending';
+        Id rtId = Form__c.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('Lead_Update').getRecordTypeId();
+        update as system new Lead(Id=lead.Id, Referral_Offer_Response__c=response);
+        insert as system new Form__c(RecordTypeId=rtId, Lead__c=lead.Id, Lead_Status__c=response,
+            Comments__c=response == 'AcceptLead' ? 'Lead accepted via Agent Portal' : 'Lead declined via Agent Portal');
+        return response;
     }
 
     private static Boolean isAccountId(Id candidate) {
@@ -190,6 +254,7 @@ public without sharing class AgentPortalController {
             LeadWrapper w = new LeadWrapper();
             w.id = l.Id;
             w.name = l.Name;
+            if (!includeContactInfo) w.assignmentRevision = VpcsReferralAssignment.revision(l);
             if (includeContactInfo) {
                 w.phone = l.Phone != null ? l.Phone : l.MobilePhone;
                 w.email = l.Email;

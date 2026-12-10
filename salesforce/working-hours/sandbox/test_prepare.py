@@ -100,9 +100,18 @@ class PrepareTest(unittest.TestCase):
             self.assertEqual(set(originals), set(candidate))
             changed = {str(path) for path in originals if originals[path] != candidate[path]}
             expected = {'classes/AgentPortalReminderBatch.cls', 'classes/VpcsNotificationEmail.cls', PREP['POLICY']}
+            for template in (HERE / 'email' / 'Leads').iterdir():
+                path = 'email/Leads/' + template.name
+                expected.add(path)
+                self.assertIn('veteranpcs--webdev.sandbox.my.site.com/s/agent-portal', candidate[Path(path)].decode())
+                self.assertIn('&amp;assignment={!Lead.Referral_Offer_Link_Revision__c}', candidate[Path(path)].decode())
             for name in PREP['LEGACY_REMINDER_TEST_CLASSES']:
                 if (PRODUCTION/'classes'/f'{name}.cls').is_file():
                     expected.add(f'classes/{name}.cls')
+            sms_status = 'objects/SMS_Message_Queue__c/fields/Status__c.field-meta.xml'
+            expected.add(sms_status)
+            values = ET.parse(output / sms_status).findall('.//' + q('value') + '/' + q('fullName'))
+            self.assertEqual({'New','Processing','Sent','Error','Retry','Held','Canceled','Captured'}, {v.text for v in values})
             self.assertEqual(expected, changed)
             self.assertIn('WebdevOutboundCapture.Action.ReminderEmail', (output / 'classes/AgentPortalReminderBatch.cls').read_text())
             dispatcher = (output / 'classes/VpcsNotificationEmail.cls').read_text()

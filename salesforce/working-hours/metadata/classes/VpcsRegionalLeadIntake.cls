@@ -24,7 +24,8 @@ public without sharing class VpcsRegionalLeadIntake {
 
     public static Boolean isInitialAgentEligible(Lead item) {
         // The native Web-to-Lead flow checked Prospect before the assigned-agent branch.
-        return item.WebToLead__c == true && item.Status != 'Prospect' && item.Agent__c != null;
+        return item.Agent__c != null && ((item.WebToLead__c == true && item.Status != 'Prospect') ||
+            (VpcsReferralPolicy.enabled() && item.Status == 'New:_Not_Contacted'));
     }
 
     public static Boolean isInitialLenderEligible(Lead item) {
@@ -32,6 +33,25 @@ public without sharing class VpcsRegionalLeadIntake {
     }
 
     public static void afterInsert(List<Lead> created) {
+        prepareMessages(created, false);
+    }
+
+    public static void assignmentOffers(List<Lead> offers, Boolean smsAlreadyEnrolled) {
+        if (!smsAlreadyEnrolled) prepareMessages(offers, true);
+        List<VpcsNotificationEmail.Request> emails = new List<VpcsNotificationEmail.Request>();
+        for (Lead lead : offers) {
+            VpcsNotificationEmail.Request email = new VpcsNotificationEmail.Request();
+            email.recordId = lead.Id;
+            email.actionName = 'Lead.New_Lead_Alert_to_Agent_V2';
+            email.recipientRole = 'AGENT';
+            email.purpose = 'INITIAL_AGENT';
+            email.eventKey = 'INITIAL_AGENT';
+            emails.add(email);
+        }
+        VpcsNotificationEmail.enqueueRequests(emails);
+    }
+
+    private static void prepareMessages(List<Lead> created, Boolean assignmentOnly) {
         List<Lead> eligible = new List<Lead>();
         Set<Id> partnerIds = new Set<Id>();
         for (Lead item : created) {
@@ -71,7 +91,7 @@ public without sharing class VpcsRegionalLeadIntake {
             }
             String role = contactRole(item);
             Boolean intendsAgent = isInitialAgentEligible(item) || (role == 'Agent' && item.Agent__c == null);
-            Boolean intendsLender = role == 'Lender';
+            Boolean intendsLender = !assignmentOnly && role == 'Lender';
             if (intendsAgent) {
                 prepare(item, partners.get(item.Agent__c), 'Agent', route, issues, outbound);
             }
@@ -109,6 +129,9 @@ public without sharing class VpcsRegionalLeadIntake {
             return;
         }
         String portalLink = route.portalLink(partner.Id);
+        if (role == 'Agent' && VpcsReferralPolicy.enabled()) {
+            portalLink = VpcsReferralAssignment.portalLink(item, portalLink);
+        }
         if (role == 'Agent' && route.known && portalLink == null) {
             issues.add(VpcsRegionalRoutingExceptions.Reason.MISSING_PORTAL);
             return;
@@ -116,7 +139,9 @@ public without sharing class VpcsRegionalLeadIntake {
         String body = role == 'Agent'
             ? agentPortalSms(portalLink)
             : lenderIntroduction(item);
-        SMS_Message_Queue__c message = VpcsRegionalSms.message(item.Id, partner.Id, 'INITIAL_' + role.toUpperCase(), phone, body, route);
+        String event = 'INITIAL_' + role.toUpperCase();
+        if (role == 'Agent' && VpcsReferralPolicy.enabled()) event = VpcsReferralAssignment.token(event, item);
+        SMS_Message_Queue__c message = VpcsRegionalSms.message(item.Id, partner.Id, event, phone, body, route);
         if (message != null) {
             outbound.add(message);
         }
@@ -125,7 +150,7 @@ public without sharing class VpcsRegionalLeadIntake {
     public static String agentPortalSms(String portalLink) {
         return String.isBlank(portalLink) ? null : AGENT_BODY + portalLink +
             (VpcsReferralPolicy.enabled()
-                ? '\n\nNote: reminders run every working hour, 9 a.m.-5 p.m. Pacific daily, until the lead is accepted or declined.'
+                ? '\n\nNote: text reminders run during referral hours, 6 a.m. to 8 p.m. in the destination time zone, until the lead is accepted or declined.'
                 : '\n\nNote: this text will remind you every hour until the lead is accepted or declined.');
     }
 

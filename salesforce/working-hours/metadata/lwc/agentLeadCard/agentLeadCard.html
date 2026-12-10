@@ -1,0 +1,99 @@
+<template>
+    <div class="lead-card">
+        <div class="card-header">
+            <h3 class="lead-name">{lead.name}</h3>
+            <template if:true={isCurrentVariant}>
+                <span class="status-badge">{lead.status}</span>
+            </template>
+        </div>
+
+        <template if:true={isNewVariant}>
+            <div class="contact-row">
+                <span class="contact-gated-note">Accept to view contact info</span>
+            </div>
+        </template>
+        <template if:false={isNewVariant}>
+            <div class="contact-row">
+                <template if:true={lead.phone}>
+                    <a href={phoneHref} class="contact-link phone-link">
+                        📞 {lead.phone}
+                    </a>
+                </template>
+                <template if:true={lead.email}>
+                    <a href={emailHref} class="contact-link email-link">
+                        ✉ {lead.email}
+                    </a>
+                </template>
+            </div>
+        </template>
+
+        <div class="detail-row">
+            <template if:true={lead.currentBase}>
+                <span class="detail-label">From:</span>
+                <span class="detail-value">{lead.currentBase}</span>
+            </template>
+            <template if:true={hasDestination}>
+                <span class="detail-label">To:</span>
+                <span class="detail-value">{destinationDisplay}</span>
+            </template>
+        </div>
+
+        <template if:true={hasAdditionalComments}>
+            <div class="comments-row">
+                <p class="comments-text">{displayedComments}<template if:true={isCommentsTruncated}> <button type="button" class="comments-toggle" onclick={toggleComments}>{commentsToggleLabel}</button></template></p>
+            </div>
+        </template>
+
+        <template if:true={lead.leadNotes}>
+            <div class="notes-row">
+                <span class="detail-label">Notes:</span>
+                <p class="notes-text">{lead.leadNotes}</p>
+            </div>
+        </template>
+
+        <div class="meta-row">
+            <template if:true={isCurrentVariant}>
+                <template if:true={formattedLastModified}>
+                    <span class="meta-item">
+                        <span class="meta-label">Last Updated:</span>
+                        <span class="meta-value">{formattedLastModified}</span>
+                    </span>
+                </template>
+                <template if:true={formattedNextReminder}>
+                    <span class="meta-item">
+                        <span class="meta-label">Next Auto Reminder:</span>
+                        <span class="meta-value">{formattedNextReminder}</span>
+                    </span>
+                </template>
+            </template>
+        </div>
+
+        <div class="actions-row">
+            <template if:true={isNewVariant}>
+                <button
+                    class="btn btn-accept"
+                    onclick={handleAccept}
+                    disabled={isActing}
+                >
+                    <template if:true={isAccepting}>Accepting...</template>
+                    <template if:false={isAccepting}>✓ Accept</template>
+                </button>
+                <button
+                    class="btn btn-decline"
+                    onclick={handleDecline}
+                    disabled={isActing}
+                >
+                    <template if:true={isDeclining}>Declining...</template>
+                    <template if:false={isDeclining}>✕ Decline</template>
+                </button>
+            </template>
+            <template if:true={isCurrentVariant}>
+                <a href={updateStatusUrl} class="btn btn-update">Update Status</a>
+            </template>
+        </div>
+
+        <template if:true={errorMessage}>
+            <p class="error-text">{errorMessage}</p>
+        </template>
+    </div>
+</template>

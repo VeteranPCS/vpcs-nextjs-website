@@ -9,6 +9,75 @@ public without sharing class VpcsReferralHoursAdoption {
         public Id initialReceiptId;
         public Id latestReminderReceiptId;
     }
+    public class AssignmentRequest {
+        public Id recordId;
+        public Id expectedAgent;
+        public Id expectedOwner;
+        public String expectedDestination;
+        public String expectedStatus;
+        public Datetime expectedVersion;
+    }
+
+    // Read-only inventories supply the exact expected state. The ordinary assignment trigger
+    // validates and locks the active Account again. A proof-only update never creates an offer.
+    public static List<Result> adoptAssignments(List<AssignmentRequest> requests) {
+        guard(requests.size());
+        if (!VpcsReferralPolicy.enabled()) throw new AdoptionException('Enable assignment validation before adopting existing assignments.');
+        Set<Id> ids = new Set<Id>();
+        for (AssignmentRequest request : requests) {
+            if (request == null || request.recordId == null || request.expectedVersion == null ||
+                request.expectedAgent == null || request.expectedOwner == null || String.isBlank(request.expectedStatus) ||
+                !ids.add(request.recordId) || (request.recordId.getSObjectType() != Lead.SObjectType &&
+                    request.recordId.getSObjectType() != Opportunity.SObjectType)) {
+                throw new AdoptionException('A unique Lead or Opportunity and the exact assignment inventory are required.');
+            }
+        }
+        Map<Id, Lead> leads = new Map<Id, Lead>([SELECT Id, RecordTypeId, IsConverted, OwnerId, Status,
+            Description, Additional_Comments__c, Agent__c, Agent__r.Active_on_Website__pc, Referral_Validated_Agent_Id__c,
+            Destination_State__c, SystemModstamp FROM Lead WHERE Id IN :ids WITH SYSTEM_MODE FOR UPDATE]);
+        Map<Id, Opportunity> deals = new Map<Id, Opportunity>([SELECT Id, RecordTypeId, OwnerId, StageName, IsClosed,
+            Agent__c, Agent__r.Active_on_Website__pc, Referral_Validated_Agent_Id__c, Destination_State__c, SystemModstamp
+            FROM Opportunity WHERE Id IN :ids WITH SYSTEM_MODE FOR UPDATE]);
+        List<Result> results = new List<Result>();
+        List<Lead> leadChanges = new List<Lead>();
+        List<Opportunity> dealChanges = new List<Opportunity>();
+        List<VpcsRegionalRoutingExceptions.Issue> reviews = new List<VpcsRegionalRoutingExceptions.Issue>();
+        for (AssignmentRequest request : requests) {
+            Lead lead = leads.get(request.recordId);
+            Opportunity deal = deals.get(request.recordId);
+            SObject row = lead == null ? (SObject)deal : (SObject)lead;
+            String status = lead == null ? deal?.StageName : lead.Status;
+            if (row == null || row.get('SystemModstamp') != request.expectedVersion || row.get('Agent__c') != request.expectedAgent ||
+                row.get('OwnerId') != request.expectedOwner || row.get('Destination_State__c') != request.expectedDestination ||
+                status != request.expectedStatus) {
+                results.add(new Result(request.recordId,'Concurrent change; no update')); continue;
+            }
+            if (lead != null ? (!VpcsCustomerRouting.isOpenCustomer(lead) || VpcsCustomerRouting.isSpam(lead)) :
+                !VpcsCustomerRouting.isOpenCustomer(deal)) {
+                results.add(new Result(request.recordId,'Ineligible; no update')); continue;
+            }
+            VpcsCustomerRouting.Route route = lead == null ? VpcsCustomerRouting.forOpportunity(deal) : VpcsCustomerRouting.forLead(lead);
+            if (route.binding?.ownerId != request.expectedOwner) {
+                results.add(new Result(request.recordId,'Owner does not match regional routing; no update')); continue;
+            }
+            if (String.valueOf(request.expectedAgent).equals((String)row.get('Referral_Validated_Agent_Id__c'))) {
+                results.add(new Result(request.recordId,'Already validated; preserved')); continue;
+            }
+            if ((lead == null ? deal.Agent__r?.Active_on_Website__pc : lead.Agent__r?.Active_on_Website__pc) != true) {
+                reviews.add(new VpcsRegionalRoutingExceptions.Issue(request.recordId, route,
+                    VpcsRegionalRoutingExceptions.Reason.UNVERIFIED_AGENT_ASSIGNMENT));
+                results.add(new Result(request.recordId,'Inactive assignment requires regional owner review; no proof written')); continue;
+            }
+            if (lead != null) leadChanges.add(new Lead(Id=lead.Id, Referral_Validated_Agent_Id__c=String.valueOf(request.expectedAgent)));
+            else dealChanges.add(new Opportunity(Id=deal.Id, Referral_Validated_Agent_Id__c=String.valueOf(request.expectedAgent)));
+            results.add(new Result(request.recordId,'Current active assignment validated; no notification replay'));
+        }
+        if (!leadChanges.isEmpty()) update as system leadChanges;
+        if (!dealChanges.isEmpty()) update as system dealChanges;
+        VpcsRegionalRoutingExceptions.report(reviews);
+        return results;
+    }
+
     public class QueueRequest {
         public Id recordId;
         public Datetime expectedVersion;
@@ -19,18 +88,16 @@ public without sharing class VpcsReferralHoursAdoption {
         public Result(Id recordId, String outcome) { this.recordId=recordId; this.outcome=outcome; }
     }
 
-    private static VpcsReferralHours.Calendar guard(Integer size) {
+    private static void guard(Integer size) {
         if (!FeatureManagement.checkPermission('VPCS_Adopt_Referral_Hours') || size > 20 ||
             VpcsRegionalDispatchControl.enabled()) {
             throw new AdoptionException('A scoped operator, at most 20 rows, and a dispatch pause are required.');
         }
-        VpcsReferralHours.Calendar calendar = VpcsReferralHours.current();
-        if (calendar == null) throw new AdoptionException(VpcsReferralHours.failureReason());
-        return calendar;
+        if (VpcsReferralHours.forDestination(null) == null) throw new AdoptionException(VpcsReferralHours.failureReason());
     }
 
     public static List<Result> adoptClocks(List<LeadRequest> requests) {
-        VpcsReferralHours.Calendar calendar = guard(requests.size());
+        guard(requests.size());
         Set<Id> ids = new Set<Id>(), receipts = new Set<Id>();
         Datetime now = VpcsReferralHours.now(), activation;
         for (LeadRequest request : requests) {
@@ -49,7 +116,7 @@ public without sharing class VpcsReferralHoursAdoption {
             FROM SMS_Message_Queue__c WHERE Id IN :receipts WITH SYSTEM_MODE
         ]);
         Map<Id,Lead> leads = new Map<Id,Lead>([
-            SELECT Id, CreatedDate, SystemModstamp, RecordTypeId, IsConverted, Status, Agent__c, Description, Additional_Comments__c,
+            SELECT Id, CreatedDate, SystemModstamp, RecordTypeId, IsConverted, Status, Agent__c, Destination_State__c, Description, Additional_Comments__c,
                 Speed_To_Lead_Reminder_Count__c, Last_Speed_To_Lead_Reminder__c, Referral_Held__c,
                 Referral_Initial_Handoff_At__c, Referral_Clock_Adopted_At__c, Referral_Clock_Due_At__c
             FROM Lead WHERE Id IN :ids WITH SYSTEM_MODE FOR UPDATE
@@ -89,7 +156,7 @@ public without sharing class VpcsReferralHoursAdoption {
             }
             Boolean unverifiedAnchor = !hasLatest && !(hasInitial && count == 0);
             Datetime anchor = hasLatest ? latest.Sent_At__c : (unverifiedAnchor ? activation : initial.Sent_At__c);
-            Datetime dueAt = calendar.addWorking(anchor, VpcsReferralClock.REMINDER_INTERVAL_MS);
+            Datetime dueAt = VpcsReferralHours.forDestination(record.Destination_State__c)?.addWorking(anchor, VpcsReferralClock.REMINDER_INTERVAL_MS);
             if (dueAt == null) {
                 results.add(new Result(record.Id, 'The referral calendar could not calculate a due time; no update'));
                 continue;

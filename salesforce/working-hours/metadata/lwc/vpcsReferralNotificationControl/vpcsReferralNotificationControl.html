@@ -5,14 +5,13 @@
                 <lightning-badge lwc:if={state.status} label={state.status}></lightning-badge>
                 <template lwc:if={state.nextAt}>
                     <p class="slds-var-m-top_x-small">
-                        Next eligible time:&nbsp;
+                        Next eligible time (your time zone):&nbsp;
                         <lightning-formatted-date-time
                             value={state.nextAt}
                             month="short"
                             day="numeric"
                             hour="numeric"
                             minute="2-digit"
-                            time-zone="America/Los_Angeles"
                             time-zone-name="short"
                         ></lightning-formatted-date-time>
                     </p>

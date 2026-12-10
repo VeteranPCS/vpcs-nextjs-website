@@ -38,12 +38,12 @@ public without sharing class AgentPortalReminderBatch implements Database.Batcha
                    Referral_Initial_Handoff_At__c, Referral_Clock_Adopted_At__c, Referral_Clock_Due_At__c, Referral_Clock_Remaining_Ms__c,
                    Referral_Held__c, Referral_Held_At__c, Referral_Hold_Reason__c, Referral_Clock_Issue__c,
                    WebToLead__c, WebFormURL__c, LeadSource, Routing_Status_Sequence__c, Next_Contact_Date__c,
-                   RecordTypeId, Destination_State__c, Description, Additional_Comments__c,
+                   RecordTypeId, Referral_Validated_Agent_Id__c, Agent__r.Active_on_Website__pc, Referral_Offer_Response__c, Referral_Assignment_Sequence__c, Destination_State__c, Description, Additional_Comments__c,
                    Speed_To_Lead_Reminder_Count__c, Agent__r.PersonMobilePhone, Agent__r.Phone
             FROM Lead
             WHERE Status = 'New:_Not_Contacted'
               AND Agent__c != null
-              AND ((RecordTypeId IN :dueCustomerTypes AND IsConverted = false AND Referral_Held__c = false
+              AND ((RecordTypeId IN :dueCustomerTypes AND IsConverted = false AND Referral_Held__c = false AND Referral_Offer_Response__c = null
                     AND (Referral_Initial_Handoff_At__c != null OR Referral_Clock_Adopted_At__c != null)
                     AND Referral_Clock_Due_At__c != null AND Referral_Clock_Due_At__c <= :dueAt
                     AND (Speed_To_Lead_Reminder_Count__c = null OR Speed_To_Lead_Reminder_Count__c < :maxReminders))
@@ -68,7 +68,7 @@ public without sharing class AgentPortalReminderBatch implements Database.Batcha
         return ![
             SELECT Id FROM Lead
             WHERE RecordTypeId = :governedType AND Status = 'New:_Not_Contacted' AND Agent__c != null
-              AND IsConverted = false AND Referral_Held__c = false
+              AND IsConverted = false AND Referral_Held__c = false AND Referral_Offer_Response__c = null
               AND (Referral_Initial_Handoff_At__c != null OR Referral_Clock_Adopted_At__c != null)
               AND Referral_Clock_Due_At__c <= :dueAt
               AND (Speed_To_Lead_Reminder_Count__c = null OR Speed_To_Lead_Reminder_Count__c < :maxReminders)
@@ -81,7 +81,7 @@ public without sharing class AgentPortalReminderBatch implements Database.Batcha
             return null;
         }
         Datetime now = VpcsReferralHours.now();
-        return VpcsReferralHours.current()?.isWithin(now) == true ? now : null;
+        return now;
     }
 
     public void execute(Database.BatchableContext bc, List<Lead> scope) {

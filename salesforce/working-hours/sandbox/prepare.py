@@ -123,9 +123,25 @@ def prepare_capture(production, baseline, output):
     output.mkdir(mode=0o700)
     shutil.copytree(production, output, dirs_exist_ok=True)
     output.chmod(0o700)
+    # Keep the sandbox portal and sandbox-hosted logo when packaging the versioned agent link.
+    for template in (HERE / 'email' / 'Leads').iterdir():
+        destination = output / 'email' / 'Leads' / template.name
+        if destination.is_file():
+            shutil.copyfile(template, destination)
     apex(output, 'AgentPortalReminderBatch').write_text(reminder)
     apex(output, 'VpcsNotificationEmail').write_text(email)
     (output / POLICY).write_text(policy)
+    status_field = output / 'objects/SMS_Message_Queue__c/fields/Status__c.field-meta.xml'
+    if status_field.is_file():
+        root = ET.parse(status_field).getroot()
+        values = root.find(f".//{q('valueSetDefinition')}")
+        require(values is not None and values.find(q('value')) is not None, 'Expected the regional SMS status picklist.')
+        names = {row.findtext(q('fullName')) for row in values.findall(q('value'))}
+        require('Canceled' in names and 'Captured' not in names, 'Expected the reviewed Production SMS statuses.')
+        captured = ET.SubElement(values, q('value'))
+        for name, value in [('fullName', 'Captured'), ('default', 'false'), ('label', 'Captured')]:
+            ET.SubElement(captured, q(name)).text = value
+        write_xml(status_field, root)
     for name in LEGACY_REMINDER_TEST_CLASSES:
         legacy_test = apex(output, name)
         if not legacy_test.is_file():
@@ -203,7 +219,7 @@ def regenerate_webdev_producers(baseline, output):
 
 def patch_sms_worker(source):
     for anchor in ('if (governed && !windowOpen(calendar, attemptedAt)) {',
-                   'if (governed && !windowOpen(calendar, now)) {',
+                   'if (!windowOpen(calendar, now)) {',
                    'recordHandoffs(accepted, false, warnings);', 'recordHandoffs(captured, true, warnings);'):
         require(source.count(anchor) == 1, 'Missing working-hours SMS boundary: ' + anchor)
     for before, after in (
