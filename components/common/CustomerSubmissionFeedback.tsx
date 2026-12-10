@@ -17,7 +17,8 @@ export default function CustomerSubmissionFeedback({ failure, className = 'text-
   const needsHelp = ['rejected', 'review_required', 'unconfirmed'].includes(failure.outcome);
 
   return <div role="alert" className={className}>
-    <p>{messages[failure.outcome]}</p>
+    <p>{failure.outcome === 'validation_error' && failure.fieldErrors.agent
+      ? failure.fieldErrors.agent : messages[failure.outcome]}</p>
     {failure.outcome === 'retry_later' && failure.retryAt && Number.isFinite(failure.retryAt) && <p>Try again after {new Date(failure.retryAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p>}
     {needsHelp && <p><a className="underline" href="mailto:info@veteranpcs.com">Email VeteranPCS</a></p>}
     {needsHelp && failure.submissionId && <p>Reference {failure.submissionId}</p>}

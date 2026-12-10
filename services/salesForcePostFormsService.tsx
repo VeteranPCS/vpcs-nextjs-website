@@ -577,11 +577,21 @@ async function submitWebToLead<TResult extends object>(
                 if (!confirmed) return { outcome: 'unconfirmed', success: false, submissionId };
             }
         }
-        // Enrichment occurs only after admission, and never controls native Salesforce ownership.
+        // Validate a new agent assignment after admission; an already confirmed POST must stay accepted.
         if (paramsObj.id && !dryRun) {
-            try { ctx.agentInfo = await stateService.fetchAgentById(paramsObj.id, AbortSignal.timeout(5_000)); }
-            catch { if (sandbox) throw new Error('Sandbox partner could not be verified'); }
-            if (sandbox && !ctx.agentInfo) throw new Error('Sandbox partner could not be verified');
+            try { ctx.agentInfo = await stateService.fetchAgentById(paramsObj.id, AbortSignal.timeout(5_000), config.location?.partner); }
+            catch {
+                if (!confirmed && (sandbox || config.location?.partner === 'agent')) {
+                    return { outcome: 'retry_later', success: false, submissionId };
+                }
+            }
+            if (!confirmed && !ctx.agentInfo) {
+                if (sandbox) throw new Error('Sandbox partner could not be verified');
+                if (config.location?.partner === 'agent') {
+                    return { outcome: 'validation_error', success: false, submissionId,
+                        fieldErrors: { agent: 'This agent is no longer available. Choose an active agent in the directory.' } };
+                }
+            }
         }
         let response: Response | undefined;
         if (!confirmed) {

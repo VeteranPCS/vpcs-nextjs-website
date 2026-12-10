@@ -131,3 +131,24 @@ test('choosing agent B while agent A is selected submits the lead to agent B', a
   await expect(page).toHaveURL(/\/thank-you/);
   expect(submissions).toHaveLength(1);
 });
+
+test('a stale agent selection explains the next step and keeps the draft', async ({ page }) => {
+  await openSelectedAgent(page);
+  await page.route('**/contact-agent?**', async (route) => {
+    if (route.request().method() !== 'POST' || !route.request().headers()['next-action']) return route.continue();
+    const response = { success: false, outcome: 'validation_error', fieldErrors: {
+      agent: 'This agent is no longer available. Choose an active agent in the directory.',
+    } };
+    await route.fulfill({ status: 200, contentType: 'text/x-component',
+      body: '0:{"a":"$@1","f":"","b":"test"}\n1:' + JSON.stringify(response) + '\n' });
+  });
+  await page.locator('#firstName').fill('Fixture');
+  await page.locator('#lastName').fill('Referral');
+  await page.locator('#email').fill('fixture@example.com');
+  await page.locator('#currentBase').fill('Fixture Base');
+  await page.locator('#destinationBase').fill('Fixture Destination');
+  await page.getByRole('button', { name: 'Submit', exact: true }).click();
+  await expect(page.locator('form').getByRole('alert')).toContainText('Choose an active agent in the directory.');
+  await expect(page.locator('#firstName')).toHaveValue('Fixture');
+  await expect(page).toHaveURL(/contact-agent/);
+});

@@ -271,16 +271,18 @@ const stateService = {
     // to external consumers) by resolving the local path on the site origin.
     return absoluteUrl(image.path);
   },
-  fetchAgentById: async (agentId: string, signal?: AbortSignal): Promise<Agent | null> => {
+  fetchAgentById: async (agentId: string, signal?: AbortSignal, role: 'agent' | 'lender' = 'agent'): Promise<Agent | null> => {
     try {
       // Escape the (user-derived) id before interpolating it into the SOQL
       // string literal. Valid Salesforce ids are alphanumeric, so this is a
       // no-op for legitimate input and a backstop against injection otherwise.
       const safeAgentId = escapeSoqlLiteral(agentId);
+      const safeRoleField = role === 'lender' ? 'isLender__pc' : 'isAgent__pc';
       const query = `
         SELECT Name, Brokerage_Name__pc, PersonEmail, PersonMobilePhone
         FROM Account
         WHERE Id = '${safeAgentId}'
+          AND ${safeRoleField} = true
           AND Active_on_Website__pc = true
       `.replace(/\s+/g, ' ').trim();
 
@@ -291,12 +293,10 @@ const stateService = {
         ...(signal ? { signal } : {}),
       });
 
-      if (response?.status === 200 && response.data.records.length > 0) {
-        const agent = response.data.records[0];
-        return agent as Agent;
+      if (response?.status !== 200 || !Array.isArray(response.data?.records)) {
+        throw new Error('Unable to verify selected partner.');
       }
-
-      return null;
+      return (response.data.records[0] as Agent | undefined) ?? null;
     } catch (error: any) {
       console.error("Error fetching Agent by ID:", error);
       throw error;

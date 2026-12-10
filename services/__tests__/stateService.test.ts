@@ -172,7 +172,7 @@ describe('stateService partner headshots', () => {
     }));
   });
 
-  it('passes an optional partner enrichment deadline through to Salesforce', async () => {
+  it.each(['agent', 'lender'] as const)('checks the active %s role with a bounded lookup', async (role) => {
     stubWebdevEnv();
     const signal = new AbortController().signal;
     const partner = { Name: 'Synthetic Partner' };
@@ -180,7 +180,11 @@ describe('stateService partner headshots', () => {
       status: 200, data: { records: [partner] },
     } as never);
 
-    await expect(stateService.fetchAgentById(MOCK_AGENT_ID, signal)).resolves.toEqual(partner);
+    await expect(stateService.fetchAgentById(MOCK_AGENT_ID, signal, role)).resolves.toEqual(partner);
+    const endpoint = vi.mocked(salesForceAPIWithRefresh).mock.lastCall![0].endpoint;
+    const query = new URL(endpoint).searchParams.get('q');
+    expect(query).toContain(role === 'agent' ? 'AND isAgent__pc = true' : 'AND isLender__pc = true');
+    expect(query).toContain('AND Active_on_Website__pc = true');
     expect(salesForceAPIWithRefresh).toHaveBeenCalledWith(expect.objectContaining({ signal }));
   });
 

@@ -215,11 +215,20 @@ describe('accepted customer lead regression boundaries', () => {
     expect(captureLeadConversionCreated).toHaveBeenCalledTimes(1);
   });
 
-  it('preserves the selected partner ID and Slack delivery when the production lookup finds no Account', async () => {
+  it('blocks an inactive selected agent before any native lead or notifications', async () => {
     vi.mocked(stateService.fetchAgentById).mockResolvedValueOnce(null);
-    await expect(contactAgentPostForm(qaPayload(), queryString)).resolves.toHaveProperty('submissionId');
-    expect(salesforceBody().get('00N4x00000Lsn28')).toBe('0014x00000HWTqI');
-    expect(sendToSlack).toHaveBeenCalledTimes(1);
+    await expect(contactAgentPostForm(qaPayload(), queryString)).resolves.toMatchObject({
+      outcome: 'validation_error',
+      fieldErrors: { agent: expect.stringContaining('active') },
+    });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(sendToSlack).not.toHaveBeenCalled();
+  });
+
+  it('returns a retryable response when selected agent eligibility cannot be checked', async () => {
+    vi.mocked(stateService.fetchAgentById).mockRejectedValueOnce(new Error('Salesforce unavailable'));
+    await expect(contactAgentPostForm(qaPayload(), queryString)).resolves.toMatchObject({ outcome: 'retry_later' });
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('retains partial-context service callers such as Concierge', async () => {
@@ -1553,7 +1562,7 @@ describe('Salesforce WebDev form transport', () => {
     await expect(submit(fixtureLead, `?state=colorado&id=${partnerId}&message=omit-this`))
       .resolves.toEqual(acceptedResult);
 
-    expect(stateService.fetchAgentById).toHaveBeenCalledWith(partnerId, expect.any(AbortSignal));
+    expect(stateService.fetchAgentById).toHaveBeenCalledWith(partnerId, expect.any(AbortSignal), role);
     expect(fetch).toHaveBeenCalledTimes(1);
     const body = new URLSearchParams(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body));
     expect(body.get(mockManifest.fieldIds[field])).toBe(partnerId);
