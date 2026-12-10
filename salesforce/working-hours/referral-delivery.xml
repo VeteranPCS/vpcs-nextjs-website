@@ -43,6 +43,7 @@
     <types>
         <members>VpcsCustomerLeadRouting</members>
         <members>VpcsCustomerOpportunityRouting</members>
+        <members>VpcsReferralResponseForm</members>
         <name>ApexTrigger</name>
     </types>
     <types>
@@ -75,6 +76,7 @@
         <name>FlexiPage</name>
     </types>
     <types>
+        <members>Lead_BeforeUpsert</members>
         <members>SUB_Filter_Leads_By_OptedIn_Agents</members>
         <members>SUB_Get_Agents_for_Opp_emails</members>
         <name>Flow</name>

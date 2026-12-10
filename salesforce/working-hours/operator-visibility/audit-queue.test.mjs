@@ -296,7 +296,14 @@ test('the audit issues guarded SOQL reads and independently reports observed rem
       if (soql.includes('FROM Vpcs_Referral_Policy__mdt')) return [{ Enforced__c: true }];
       if (soql.includes('FROM Vpcs_Regional_Admin__mdt')) return ['BETH', 'STEPHANIE'].map((DeveloperName) =>
         ({ DeveloperName, Dispatch_Enabled__c: true }));
-      if (soql.startsWith('SELECT Id,OwnerId,SystemModstamp,')) return [];
+      if (soql.startsWith('SELECT Id,OwnerId,SystemModstamp,')) {
+        const lead = soql.includes(' FROM Lead ');
+        const field = lead ? 'Agent_Email__c' : 'Related_Agent_Email__c';
+        assert.ok(soql.includes(field));
+        return [undefined, sentinels.email, 'mismatch@example.test'].map((address) => ({
+          ...source, [field]: address, Agent__r: {PersonEmail: sentinels.email.toUpperCase()},
+        }));
+      }
       if (soql.startsWith('SELECT Id FROM Opportunity WHERE RecordType')) return [];
       if (soql.startsWith('SELECT Id FROM Lead WHERE RecordType')) return [];
       if (soql.includes('Daily_Opp_Update_Scheduler-')) return ['Daily_Lead_Update_Email_Scheduler_p3yatg-17','Daily_Opp_Update_Scheduler-8']
@@ -319,6 +326,8 @@ test('the audit issues guarded SOQL reads and independently reports observed rem
   assert.equal(report.reminderDeadlineOverdueTotal, 1);
   assert.equal(report.reminderSchedules.observedCadenceMinutes, 15);
   assert.equal(report.reminderDeadlines[0].producerEvidenceVisible, false);
+  assert.deepEqual(report.assignmentAdoption.map((entry) => entry.nativeAlertRecipient),
+    Array(2).fill(['stored-email-missing','matches','stored-email-different']).flat());
   assert.ok(seen.length >= 8);
   assert.doesNotMatch(JSON.stringify(report), /private source text|internal-evidence@example.test/);
   source.Agent__c = id('001', 42);

@@ -29,3 +29,5 @@ Exit `2` saves the private evidence and flags a missing, duplicate, unverified o
 ```sh
 node --test salesforce/working-hours/operator-visibility/audit-queue.test.mjs
 ```
+
+The assignment inventory includes `nativeAlertRecipient` for each open assigned record. It compares the native alert's stored recipient with the current agent Account. Only the comparison result is retained. Review missing or different values against the original assignment and receipts before making a record-specific correction.

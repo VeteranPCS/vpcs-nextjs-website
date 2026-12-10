@@ -249,6 +249,69 @@ private class AgentPortalControllerTest {
         ].Id;
     }
 
+    @IsTest
+    static void staleAndRepeatedNativeScreenResponsesCannotChangeTheOffer() {
+        configureReferralCapture(OPEN);
+        VpcsRegionalDispatchControl.testBindings = new Map<String, Boolean>{'BETH'=>false, 'STEPHANIE'=>false};
+        Lead referral = [SELECT Id, Agent__c, Agent__r.RecordTypeId FROM Lead WHERE LastName='LeadOne' LIMIT 1];
+        Id leadId = referral.Id;
+        Id formType = Form__c.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('Lead_Update').getRecordTypeId();
+        // Represents the native screen's unsaved Form before the owner reassigns the Lead.
+        Form__c stale = new Form__c(RecordTypeId=formType, Lead__c=leadId, Lead_Status__c='AcceptLead');
+        Account replacement = new Account(RecordTypeId=referral.Agent__r.RecordTypeId, LastName='Replacement',
+            PersonEmail='replacement@example.test', Active_on_Website__pc=true);
+        insert as system replacement;
+        Test.startTest();
+        update as system new Lead(Id=leadId, Agent__c=replacement.Id);
+        Database.SaveResult rejected = Database.insert(stale, false, AccessLevel.SYSTEM_MODE);
+        Assert.isFalse(rejected.isSuccess());
+        Assert.isTrue(rejected.getErrors()[0].getMessage().contains('latest referral email'));
+        Lead pending = [SELECT Id, Agent__c, Status, Referral_Assignment_Sequence__c, Referral_Offer_Response__c
+            FROM Lead WHERE Id=:leadId WITH SYSTEM_MODE];
+        Assert.areEqual(replacement.Id, pending.Agent__c);
+        Assert.areEqual('New:_Not_Contacted', pending.Status);
+        Assert.isNull(pending.Referral_Offer_Response__c);
+        Assert.areEqual(0, [SELECT COUNT() FROM Form__c WHERE Lead__c=:leadId WITH SYSTEM_MODE]);
+        Integer revision = VpcsReferralAssignment.revision(pending);
+        Assert.areEqual('AcceptLead', AgentPortalController.acceptLead(leadId, replacement.Id, revision, leadId));
+        Assert.areEqual('AcceptLead', AgentPortalController.acceptLead(leadId, replacement.Id, revision, leadId));
+        List<Form__c> attempts = new List<Form__c>{stale, new Form__c(RecordTypeId=formType, Lead__c=leadId,
+            Lead_Status__c='DeclineLead')};
+        for (Database.SaveResult attempt : Database.insert(attempts, false, AccessLevel.SYSTEM_MODE)) {
+            Assert.isFalse(attempt.isSuccess());
+            Assert.isTrue(attempt.getErrors()[0].getMessage().contains('latest referral email'));
+        }
+        Form__c receipt = [SELECT Id FROM Form__c WHERE Lead__c=:leadId WITH SYSTEM_MODE];
+        Database.SaveResult altered = Database.update(new Form__c(Id=receipt.Id, Lead_Status__c='DeclineLead'), false, AccessLevel.SYSTEM_MODE);
+        Assert.isFalse(altered.isSuccess());
+        Assert.isTrue(altered.getErrors()[0].getMessage().contains('latest referral email'));
+        Assert.areEqual(1, [SELECT COUNT() FROM Form__c WHERE Lead__c=:leadId AND Lead_Status__c='AcceptLead' WITH SYSTEM_MODE]);
+        Assert.areEqual('AcceptLead', [SELECT Referral_Offer_Response__c FROM Lead WHERE Id=:leadId WITH SYSTEM_MODE].Referral_Offer_Response__c);
+        Test.stopTest();
+    }
+
+    @IsTest
+    static void ordinaryCustomerStatusStillUsesTheNativeForm() {
+        configureReferralCapture(OPEN);
+        Id leadId = [SELECT Id FROM Lead WHERE LastName='LeadOne' LIMIT 1].Id;
+        Id formType = Form__c.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('Lead_Update').getRecordTypeId();
+        insert as system new Form__c(RecordTypeId=formType, Lead__c=leadId, Lead_Status__c='AttemptedNoResponse');
+        Assert.areEqual(1, [SELECT COUNT() FROM Form__c WHERE Lead__c=:leadId AND Lead_Status__c='AttemptedNoResponse' WITH SYSTEM_MODE]);
+        Assert.isNull([SELECT Referral_Offer_Response__c FROM Lead WHERE Id=:leadId WITH SYSTEM_MODE].Referral_Offer_Response__c);
+    }
+
+    @IsTest
+    static void onboardingResponsesAreOutsideTheCustomerFormGuard() {
+        configureReferralCapture(OPEN);
+        Id agentType = Lead.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('Agent').getRecordTypeId();
+        Id formType = Form__c.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('Lead_Update').getRecordTypeId();
+        Lead onboarding = new Lead(RecordTypeId=agentType, LastName='Onboarding', Company='Synthetic', Status='New:_Not_Contacted');
+        insert as system onboarding;
+        Form__c response = new Form__c(RecordTypeId=formType, Lead__c=onboarding.Id, Lead_Status__c='AcceptLead');
+        AgentPortalController.guardResponseForms(new List<Form__c>{response}, null);
+        Assert.isFalse(response.hasErrors(), 'The referral guard must allow onboarding responses.');
+    }
+
     private static Id bindRegionalOwner() {
         Id ownerId = UserInfo.getUserId();
         VpcsCustomerRouting.testBindings = new Map<String, VpcsCustomerRouting.Binding>{

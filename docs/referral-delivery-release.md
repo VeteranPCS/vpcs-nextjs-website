@@ -8,6 +8,12 @@ At 8:59 p.m. Pacific the December 9 read-only audit found no overdue sendable ro
 
 The open assigned cohort comprised 53 active and four inactive Lead assignments, plus 126 active and five inactive Opportunity assignments. These are snapshot counts. Refresh them before cutover. The nine inactive assignments require regional review. Two earlier acceptance Forms predated their current assignments. Keep the original receipts. The four changed texts and the unresolved text should never be replayed as a group.
 
+## Assignment failure reproduced in WebDev
+
+An ordinary manual assignment created one logical introduction, one SMS row and one email row. The capture worker processed the SMS. The email worker held its row because the stored Lead agent email did not match the assigned Account. A separate ordinary save on an originally web-selected Lead restored the original agent and produced no replacement SMS. The existing before-save Flow looked up the website-submitted agent on updates. These are distinct from waiting for the SMS opening. The initial automated run passed 176 tests before these normal-entry checks exposed the defects.
+
+A read-only Production comparison found 57 open assigned Customer Leads. The native alert's stored agent email matched on 39, was blank on 17, and differed on one. Of 131 open assigned Customer Opportunities, 129 matched and two differed. The 9:16 p.m. Pacific audit still found zero overdue sendable rows. An address mismatch identifies a review candidate. It does not establish that an email was due or missed. Record links are in the private regional worksheet. Check existing receipts before correcting historical records.
+
 ## Referral behavior
 
 - The existing state map assigns customer ownership to Beth or Stephanie. For a new agent assignment, Salesforce verifies the agent role and website-active status, records the assignment, and creates the introduction. A subsequent reassignment gets its own offer, including a return to the same agent. A confirmed assignment remains valid after delisting. Manual holds pause partner communication and preserve the unused response time. Owners retain internal exception notices and can release held converted Opportunities.

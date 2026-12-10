@@ -236,9 +236,60 @@ public without sharing class AgentPortalController {
         if (VpcsReferralAssignment.sending(new Map<Id, Lead>{lead.Id => lead}).contains(lead.Id)) return 'Sending';
         Id rtId = Form__c.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('Lead_Update').getRecordTypeId();
         update as system new Lead(Id=lead.Id, Referral_Offer_Response__c=response);
-        insert as system new Form__c(RecordTypeId=rtId, Lead__c=lead.Id, Lead_Status__c=response,
+        Form__c answer = new Form__c(RecordTypeId=rtId, Lead__c=lead.Id, Lead_Status__c=response,
             Comments__c=response == 'AcceptLead' ? 'Lead accepted via Agent Portal' : 'Lead declined via Agent Portal');
+        // Only this locked, revision-checked response can create its native Form.
+        pendingAnswer = answer;
+        try {
+            insert as system answer;
+        } finally {
+            pendingAnswer = null;
+        }
         return response;
+    }
+
+    private static Form__c pendingAnswer;
+
+    // The native status screen also inserts Lead_Update Forms. Only the portal
+    // response operation has established the current partner, revision and Lead lock.
+    public static void guardResponseForms(List<Form__c> records, Map<Id, Form__c> previous) {
+        if (!VpcsReferralPolicy.enabled()) return;
+        Id typeId = Form__c.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('Lead_Update').getRecordTypeId();
+        Set<Id> leadIds = new Set<Id>();
+        List<Form__c> candidates = new List<Form__c>();
+        for (Form__c current : records) {
+            Form__c old = previous?.get(current.Id);
+            if (old != null && current.RecordTypeId == old.RecordTypeId && current.Lead__c == old.Lead__c &&
+                current.Lead_Status__c == old.Lead_Status__c) continue;
+            Boolean newResponse = isResponseForm(current, typeId);
+            Boolean oldResponse = isResponseForm(old, typeId);
+            if (newResponse || oldResponse) {
+                candidates.add(current);
+                if (newResponse) leadIds.add(current.Lead__c);
+                if (oldResponse) leadIds.add(old.Lead__c);
+            }
+        }
+        if (candidates.isEmpty()) return;
+        Set<Id> customers = new Set<Id>();
+        for (Lead lead : [SELECT Id, RecordTypeId FROM Lead WHERE Id IN :leadIds WITH SYSTEM_MODE]) {
+            if (VpcsCustomerRouting.isCustomer(lead)) customers.add(lead.Id);
+        }
+        for (Form__c current : candidates) {
+            Form__c old = previous?.get(current.Id);
+            if (!(isResponseForm(current,typeId) && customers.contains(current.Lead__c)) &&
+                !(isResponseForm(old,typeId) && customers.contains(old.Lead__c))) continue;
+            if (previous == null && pendingAnswer != null && current.Lead__c == pendingAnswer.Lead__c &&
+                current.Lead_Status__c == pendingAnswer.Lead_Status__c && current.RecordTypeId == pendingAnswer.RecordTypeId) {
+                pendingAnswer = null; // Consume before native after-save automations can insert another Form.
+            } else {
+                current.addError('To accept or decline this referral, open the latest referral email or text and respond in the Agent Portal.');
+            }
+        }
+    }
+
+    private static Boolean isResponseForm(Form__c form, Id typeId) {
+        return form != null && form.Lead__c != null && form.RecordTypeId == typeId &&
+            (form.Lead_Status__c == 'AcceptLead' || form.Lead_Status__c == 'DeclineLead');
     }
 
     private static Boolean isAccountId(Id candidate) {

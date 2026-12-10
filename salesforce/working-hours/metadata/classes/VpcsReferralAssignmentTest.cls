@@ -79,6 +79,68 @@ private class VpcsReferralAssignmentTest {
     }
 
     @IsTest
+    static void manualAssignmentSuppliesTheNativeAlertRecipientAtHandoff() {
+        configure();
+        Account partner = agent('ManualRecipient', true);
+        insert as system partner;
+        Lead lead = referral();
+        update as system new Lead(Id=lead.Id, Agent__c=partner.Id);
+        Id leadId = lead.Id;
+        Lead assigned = [SELECT Agent_Email__c FROM Lead WHERE Id=:leadId WITH SYSTEM_MODE];
+        Assert.areEqual(partner.PersonEmail.toLowerCase(), assigned.Agent_Email__c.toLowerCase());
+        String sourceId = String.valueOf(lead.Id);
+        Vpcs_Notification_Email__c email = [SELECT Id, Action_Name__c FROM Vpcs_Notification_Email__c
+            WHERE Notification_Event__r.Source_Record_Id__c=:sourceId AND Notification_Event__r.Kind__c='INITIAL_AGENT'
+            WITH SYSTEM_MODE LIMIT 1];
+        Assert.areEqual('Lead.New_Lead_Alert_to_Agent_V2', email.Action_Name__c);
+        Id job = '707000000000001AAA';
+        VpcsRegionalDispatchControl.testBindings = new Map<String, Boolean>{'BETH'=>true, 'STEPHANIE'=>true};
+        VpcsNotificationEmail.testOutcomes = new Map<Id,String>{email.Id=>'Captured'};
+        update as system new Vpcs_Notification_Email__c(Id=email.Id, Status__c='Processing', Claim_Job_Id__c=String.valueOf(job));
+        Test.startTest();
+        VpcsNotificationEmail.settle(job, new Set<Id>{email.Id});
+        Test.stopTest();
+        Id emailId = email.Id;
+        Assert.areEqual('Captured', [SELECT Status__c FROM Vpcs_Notification_Email__c WHERE Id=:emailId WITH SYSTEM_MODE].Status__c);
+    }
+
+    @IsTest
+    static void originalWebAgentNeverReturnsAfterAStaffAssignmentOrClear() {
+        configure();
+        List<Account> partners = new List<Account>{agent('WebOriginal',true),agent('StaffReplacement',true)};
+        insert as system partners;
+        Lead web = new Lead(RecordTypeId=customerLeadType(), LastName='Website assignment', Company='Synthetic',
+            Destination_State__c='CO', LeadSource='Contact Agent', WebToLead__c=true,
+            WebFormURL__c='https://example.test/contact-agent', Status='New:_Not_Contacted',
+            WebFormAgentId__c=String.valueOf(partners[0].Id));
+        insert as system web;
+        Id leadId = web.Id;
+        Lead saved = [SELECT Agent__c, Agent_Email__c FROM Lead WHERE Id=:leadId WITH SYSTEM_MODE];
+        Assert.areEqual(partners[0].Id, saved.Agent__c, 'The website selection must still hydrate on intake.');
+        Assert.areEqual(partners[0].PersonEmail.toLowerCase(), saved.Agent_Email__c.toLowerCase());
+        Test.startTest();
+        update as system new Lead(Id=leadId, Agent__c=partners[1].Id);
+        update as system new Lead(Id=leadId, Company='Ordinary edit after reassignment');
+        saved = [SELECT Agent__c, Agent_Email__c, Referral_Assignment_Sequence__c FROM Lead WHERE Id=:leadId WITH SYSTEM_MODE];
+        Assert.areEqual(partners[1].Id, saved.Agent__c);
+        Assert.areEqual(partners[1].PersonEmail.toLowerCase(), saved.Agent_Email__c.toLowerCase());
+        Assert.areEqual(2, saved.Referral_Assignment_Sequence__c);
+        String currentKey = leadId+':INITIAL_AGENT:A2:'+partners[1].Id;
+        Assert.areEqual(1, [SELECT COUNT() FROM Vpcs_Notification_Email__c WHERE Notification_Event__r.Event_Key__c=:currentKey
+            AND Status__c='Pending' WITH SYSTEM_MODE]);
+        update as system new Lead(Id=leadId, Agent__c=null);
+        update as system new Lead(Id=leadId, Company='Ordinary edit after clear');
+        Test.stopTest();
+        saved = [SELECT Agent__c, Agent_Email__c, WebFormAgentId__c, Referral_Assignment_Sequence__c FROM Lead WHERE Id=:leadId WITH SYSTEM_MODE];
+        Assert.isNull(saved.Agent__c);
+        Assert.isNull(saved.Agent_Email__c);
+        Assert.areEqual(String.valueOf(partners[0].Id), saved.WebFormAgentId__c);
+        Assert.areEqual(2, saved.Referral_Assignment_Sequence__c);
+        Assert.areEqual(1, [SELECT COUNT() FROM Vpcs_Notification_Email__c WHERE Notification_Event__r.Event_Key__c=:currentKey
+            AND Status__c='Canceled' WITH SYSTEM_MODE]);
+    }
+
+    @IsTest
     static void nativeIntroductionTemplateRendersTheReplacementAssignment() {
         configure();
         List<Account> partners = new List<Account>{agent('RenderOriginal', true), agent('RenderCurrent', true)};
@@ -158,13 +220,32 @@ private class VpcsReferralAssignmentTest {
         Assert.areEqual(target.Id, dealId);
         Opportunity deal = [SELECT Id, RecordTypeId FROM Opportunity WHERE Id=:dealId WITH SYSTEM_MODE];
         if (deal.RecordTypeId != customer) update as system new Opportunity(Id=dealId, RecordTypeId=customer, StageName='Tracking');
-        deal = [SELECT Agent__c, Agent__r.Active_on_Website__pc, Referral_Validated_Agent_Id__c, Referral_Held__c, Referral_Hold_Reason__c FROM Opportunity WHERE Id=:dealId WITH SYSTEM_MODE];
+        deal = [SELECT Agent__c, Related_Agent_Email__c, Agent__r.Active_on_Website__pc, Referral_Validated_Agent_Id__c, Referral_Held__c, Referral_Hold_Reason__c FROM Opportunity WHERE Id=:dealId WITH SYSTEM_MODE];
         Assert.areEqual(assigned.Id, deal.Agent__c);
+        Assert.areEqual(assigned.PersonEmail.toLowerCase(), deal.Related_Agent_Email__c.toLowerCase());
         Assert.isTrue(VpcsReferralAssignment.eligibleFollowup(deal));
         Assert.isTrue(deal.Referral_Held__c);
         Assert.areEqual('Synthetic pause', deal.Referral_Hold_Reason__c);
         update as system new Opportunity(Id=dealId, Next_Contact_Date__c=Date.today().addDays(2));
         Test.stopTest();
+        update as system new Opportunity(Id=dealId, Referral_Held__c=false);
+        VpcsNotificationEmail.Request alert = new VpcsNotificationEmail.Request();
+        alert.recordId = String.valueOf(dealId);
+        alert.actionName = 'Opportunity.Converted_Customer_with_Agent_Alert_to_Agent';
+        alert.recipientRole = 'AGENT';
+        alert.purpose = 'OPP_ALERT_Converted_Customer_with_Agent_Alert_to_Agent';
+        VpcsNotificationEmail.enqueueRequests(new List<VpcsNotificationEmail.Request>{alert});
+        String sourceId = String.valueOf(dealId), action = alert.actionName;
+        Vpcs_Notification_Email__c notice = [SELECT Id FROM Vpcs_Notification_Email__c WHERE
+            Notification_Event__r.Source_Record_Id__c=:sourceId AND Action_Name__c=:action
+            AND Status__c='Pending' WITH SYSTEM_MODE LIMIT 1];
+        Id job = '707000000000001AAA';
+        VpcsRegionalDispatchControl.testBindings = new Map<String, Boolean>{'BETH'=>true, 'STEPHANIE'=>true};
+        VpcsNotificationEmail.testOutcomes = new Map<Id,String>{notice.Id=>'Captured'};
+        update as system new Vpcs_Notification_Email__c(Id=notice.Id, Status__c='Processing', Claim_Job_Id__c=String.valueOf(job));
+        VpcsNotificationEmail.settle(job, new Set<Id>{notice.Id});
+        Id noticeId = notice.Id;
+        Assert.areEqual('Captured', [SELECT Status__c FROM Vpcs_Notification_Email__c WHERE Id=:noticeId WITH SYSTEM_MODE].Status__c);
     }
 
     @IsTest
@@ -197,7 +278,7 @@ private class VpcsReferralAssignmentTest {
         insert as system historical;
         VpcsReferralPolicy.testEnabled = false;
         Lead legacy = new Lead(RecordTypeId=customerLeadType(), LastName='Legacy', Company='Synthetic',
-            Destination_State__c='CO', Agent__c=historical.Id, Status='New:_Attempted');
+            Destination_State__c='CO', Agent__c=historical.Id, Agent_Email__c='historical-review@example.test', Status='New:_Attempted');
         insert as system legacy;
         VpcsReferralPolicy.testEnabled = true;
         update as system new Account(Id=historical.Id, Active_on_Website__pc=false);
@@ -210,9 +291,10 @@ private class VpcsReferralAssignmentTest {
         update as system new Account(Id=historical.Id, Active_on_Website__pc=true);
         update as system new Lead(Id=leadId, Referral_Validated_Agent_Id__c=String.valueOf(historical.Id));
         update as system new Account(Id=historical.Id, Active_on_Website__pc=false);
-        Lead verified = [SELECT Agent__c, Agent__r.Active_on_Website__pc, Referral_Validated_Agent_Id__c
+        Lead verified = [SELECT Agent__c, Agent_Email__c, Agent__r.Active_on_Website__pc, Referral_Validated_Agent_Id__c
             FROM Lead WHERE Id=:leadId WITH SYSTEM_MODE];
         Assert.isTrue(VpcsReferralAssignment.eligibleFollowup(verified));
+        Assert.areEqual('historical-review@example.test', verified.Agent_Email__c, 'Proof adoption preserves a historical recipient for review.');
         Assert.areEqual(0, [SELECT COUNT() FROM SMS_Message_Queue__c WHERE Related_Lead__c=:leadId WITH SYSTEM_MODE]);
     }
 

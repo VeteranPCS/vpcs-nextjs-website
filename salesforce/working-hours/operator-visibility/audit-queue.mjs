@@ -384,13 +384,23 @@ function bound(rows, label) {
   return rows;
 }
 
+function nativeAgentRecipient(row, storedField) {
+  const current = row.Agent__r?.PersonEmail?.trim().toLowerCase();
+  const stored = row[storedField]?.trim().toLowerCase();
+  if (!current) return 'account-email-missing';
+  if (!stored) return 'stored-email-missing';
+  return current === stored ? 'matches' : 'stored-email-different';
+}
+
 async function assignmentInventory(cli, legacySchema) {
   const filters = {
     Lead: "IsConverted = false AND Status IN (" + [...openLead].map((s) => "'" + s + "'").join(',') + ')',
     Opportunity: "IsClosed = false AND StageName NOT IN (" + [...terminalOpportunity].map((s) => "'" + s + "'").join(',') + ')',
   };
   const groups = await Promise.all(Object.entries(filters).map(async ([type, filter]) => {
+    const storedField = type === 'Lead' ? 'Agent_Email__c' : 'Related_Agent_Email__c';
     const fields = ['Id','OwnerId','SystemModstamp','Agent__c','Agent__r.Active_on_Website__pc','Destination_State__c',
+      'Agent__r.PersonEmail', storedField,
       ...(type === 'Lead' ? ['Status','Description','Additional_Comments__c'] : ['StageName']),
       ...(legacySchema ? [] : ['Referral_Validated_Agent_Id__c'])];
     const rows = bound(await cli.query('SELECT ' + fields.join(',') + ' FROM ' + type +
@@ -399,6 +409,7 @@ async function assignmentInventory(cli, legacySchema) {
     return rows.filter((row) => !currentSpam(row)).map((row) => ({
       recordId: row.Id, expectedVersion: row.SystemModstamp, expectedAgent: row.Agent__c, expectedOwner: row.OwnerId,
       expectedDestination: row.Destination_State__c, expectedStatus: row.Status ?? row.StageName,
+      nativeAlertRecipient: nativeAgentRecipient(row, storedField),
       regionalOwner: resolveDestination(row.Destination_State__c).admin,
       disposition: sameSalesforceId(row.Agent__c, row.Referral_Validated_Agent_Id__c) ? 'already-verified' :
         row.Agent__r?.Active_on_Website__pc === true ? 'currently-active' : 'owner-review',

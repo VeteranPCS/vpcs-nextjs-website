@@ -26,10 +26,10 @@ public without sharing class VpcsReferralAssignment {
             deal.Agent__r?.Active_on_Website__pc == true);
     }
 
-    private static Set<Id> activeAgents(Set<Id> candidates) {
-        if (candidates.isEmpty()) return new Set<Id>();
-        return new Map<Id, Account>([SELECT Id FROM Account WHERE Id IN :candidates AND isAgent__pc = true AND Active_on_Website__pc = true
-            WITH SYSTEM_MODE FOR UPDATE]).keySet();
+    private static Map<Id, Account> activeAgents(Set<Id> candidates) {
+        if (candidates.isEmpty()) return new Map<Id, Account>();
+        return new Map<Id, Account>([SELECT Id, PersonEmail FROM Account WHERE Id IN :candidates AND isAgent__pc = true AND Active_on_Website__pc = true
+            WITH SYSTEM_MODE FOR UPDATE]);
     }
 
     public static void beforeLeads(List<Lead> records, Map<Id, Lead> previous) {
@@ -64,6 +64,7 @@ public without sharing class VpcsReferralAssignment {
                     lead.Status = NEW_STATUS;
                 }
             } else if (old != null && old.Agent__c != null) {
+                lead.Agent_Email__c = null;
                 lead.Referral_Assignment_Sequence__c = revision(old);
             }
             if (old != null) {
@@ -77,10 +78,19 @@ public without sharing class VpcsReferralAssignment {
                 lead.Speed_To_Lead_Reminder_Count__c = 0;
             }
         }
-        Set<Id> active = activeAgents(candidates);
+        Map<Id, Account> active = activeAgents(candidates);
         for (Lead lead : assignments) {
-            if (active.contains(lead.Agent__c)) lead.Referral_Validated_Agent_Id__c = String.valueOf(lead.Agent__c);
-            else lead.Agent__c.addError(INACTIVE);
+            Account partner = active.get(lead.Agent__c);
+            if (partner == null) {
+                lead.Agent__c.addError(INACTIVE);
+                continue;
+            }
+            lead.Referral_Validated_Agent_Id__c = String.valueOf(partner.Id);
+            Lead old = previous?.get(lead.Id);
+            // Adopting existing evidence must preserve an address that still requires staff review.
+            if (old == null || old.Agent__c != partner.Id || !VpcsCustomerRouting.isCustomer(old)) {
+                lead.Agent_Email__c = partner.PersonEmail;
+            }
         }
     }
 
@@ -139,7 +149,7 @@ public without sharing class VpcsReferralAssignment {
                 }
             }
         }
-        Set<Id> active = activeAgents(candidates);
+        Set<Id> active = activeAgents(candidates).keySet();
         for (Opportunity deal : assignments) {
             if (active.contains(deal.Agent__c)) {
                 deal.Referral_Validated_Agent_Id__c = String.valueOf(deal.Agent__c);
@@ -163,12 +173,15 @@ public without sharing class VpcsReferralAssignment {
         Map<Id, Id> inherited = new Map<Id, Id>();
         if (changed.isEmpty()) return inherited;
         Set<Id> dealIds = changed.keySet();
-        for (Lead lead : [SELECT ConvertedOpportunityId, RecordTypeId, Agent__c, Referral_Validated_Agent_Id__c, Referral_Held__c, Referral_Hold_Reason__c
+        for (Lead lead : [SELECT ConvertedOpportunityId, RecordTypeId, Agent__c, Agent__r.PersonEmail, Referral_Validated_Agent_Id__c, Referral_Held__c, Referral_Hold_Reason__c
             FROM Lead WHERE IsConverted=true AND ConvertedOpportunityId IN :dealIds WITH SYSTEM_MODE]) {
             if (!VpcsCustomerRouting.isCustomer(lead)) continue;
             Opportunity deal = changed.get(lead.ConvertedOpportunityId);
             deal.Referral_Conversion_Adopted__c = true;
-            if (deal.Agent__c == null) deal.Agent__c = lead.Agent__c;
+            if (deal.Agent__c == null && lead.Agent__c != null) {
+                deal.Agent__c = lead.Agent__c;
+                deal.Related_Agent_Email__c = lead.Agent__r.PersonEmail;
+            }
             if (deal.Agent__c == lead.Agent__c) {
                 inherited.put(deal.Id, lead.Agent__c);
                 deal.Referral_Validated_Agent_Id__c = lead.Referral_Validated_Agent_Id__c;

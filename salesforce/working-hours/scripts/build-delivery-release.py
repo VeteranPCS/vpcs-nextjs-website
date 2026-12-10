@@ -49,6 +49,10 @@ def build(args):
     out = args.output.resolve()
     if out.exists() or not out.parent.is_dir():
         raise ValueError("Use a new output directory in the private release directory.")
+    for baseline in filter(None, (args.production_baseline, args.webdev_baseline)):
+        flow = baseline / "flows/Lead_BeforeUpsert.flow"
+        if hashlib.sha256(flow.read_bytes()).hexdigest() != "6f63efc9d1b927104367e5acccf40510fed823306be3e117d0956a0b0eaf97be":
+            raise ValueError("Live Lead_BeforeUpsert changed. Reconcile the assignment and recipient paths before building.")
     manifest = ROOT / "referral-delivery.xml"
     patch = runpy.run_path(str(ROOT / "sandbox/prepare.py"))
     with tempfile.TemporaryDirectory(dir=out.parent) as temp:
