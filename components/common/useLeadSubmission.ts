@@ -51,9 +51,13 @@ export function useLeadSubmission(formId: string) {
   const [failure, setFailure] = useState<Failure>();
   const accepted = useRef(false);
 
-  async function submit<T extends object>(payload: T, action: Submit<T>, comparablePayload: object = payload) {
+  async function submit<T extends object>(
+    payload: T, action: Submit<T>, comparablePayload: object = payload, recoveryReference?: string,
+  ) {
     const marker = readAttempt(key);
-    const retryId = marker?.startsWith(retryPrefix) ? marker.slice(retryPrefix.length) : undefined;
+    const recovering = recoveryReference !== undefined;
+    if (recovering && (!marker || marker !== recoveryReference || marker.includes(':'))) return;
+    const retryId = marker?.startsWith(retryPrefix) ? marker.slice(retryPrefix.length) : recoveryReference;
     if (accepted.current || activeAttempts.has(key) || (marker && !retryId)) return;
     let id: string;
     let captchaToken: string | undefined;
@@ -94,8 +98,10 @@ export function useLeadSubmission(formId: string) {
       if (declined) lastAttempt.current = null;
       // Recoverable and validation responses can precede readback of earlier work.
       // A terminal decline closes the reference, while uncertainty locks it.
-      const next = result.outcome === 'unconfirmed' ? id
-        : !declined && (result.outcome === 'retry_later' || retryId) ? retryPrefix + id : undefined;
+      let next: string | undefined;
+      if (recovering && declined) next = result.outcome + ':' + id;
+      else if (recovering || result.outcome === 'unconfirmed') next = id;
+      else if (!declined && (result.outcome === 'retry_later' || retryId)) next = retryPrefix + id;
       setFailure({ ...result, submissionId: result.submissionId ?? id });
       writeAttempt(key, next);
     }
@@ -104,7 +110,11 @@ export function useLeadSubmission(formId: string) {
   }
 
   const retryReference = stored?.startsWith(retryPrefix) ? stored.slice(retryPrefix.length) : undefined;
-  const unknownReference = stored && stored !== 'active' && !retryReference ? stored : undefined;
+  const terminal = stored?.startsWith('rejected:') ? 'rejected'
+    : stored?.startsWith('review_required:') ? 'review_required' : undefined;
+  const terminalFailure: Failure | undefined = terminal && stored
+    ? { outcome: terminal, success: false, submissionId: stored.slice(terminal.length + 1) } : undefined;
+  const unknownReference = stored && stored !== 'active' && !retryReference && !terminal ? stored : undefined;
 
   return {
     submit,
@@ -112,9 +122,10 @@ export function useLeadSubmission(formId: string) {
     resetAccepted: () => { accepted.current = false; },
     clearFailure: () => setFailure(undefined),
     submitting,
-    blocked: Boolean(unknownReference || stored === 'active'),
-    failure: unknownReference
-      ? { outcome: 'unconfirmed', success: false, submissionId: failure?.outcome === 'unconfirmed' ? failure.submissionId : unknownReference } as const
-      : failure ?? (retryReference ? { outcome: 'retry_later', success: false, submissionId: retryReference } as const : undefined),
+    unknownReference,
+    blocked: Boolean(unknownReference || terminal || stored === 'active'),
+    failure: terminalFailure ?? failure ?? (unknownReference
+      ? { outcome: 'unconfirmed', success: false, submissionId: unknownReference } as const
+      : retryReference ? { outcome: 'retry_later', success: false, submissionId: retryReference } as const : undefined),
   };
 }

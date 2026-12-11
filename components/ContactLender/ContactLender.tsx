@@ -71,7 +71,7 @@ const ContactLenderForm: React.FC<ContactFormProps> = ({ onSubmit, derivedStateC
     }
   }, [derivedStateCode, setValue]);
 
-  const { captcha, isSubmitting, focusRequest, onFormSubmit, blocked, submitLabel, failure, showValidationFeedback } = useCustomerSubmission({
+  const { captcha, isSubmitting, focusRequest, onFormSubmit, blocked, submitLabel, failure, showValidationFeedback, recoverRequest } = useCustomerSubmission({
     formId: 'contact_lender',
     form: { handleSubmit, getValues, setError, reset },
     onSubmit,
@@ -272,7 +272,7 @@ const ContactLenderForm: React.FC<ContactFormProps> = ({ onSubmit, derivedStateC
               </div>
             </div>
 
-            <CustomerSubmissionFeedback failure={failure} showValidation={showValidationFeedback} />
+            <CustomerSubmissionFeedback failure={failure} showValidation={showValidationFeedback} recoverRequest={recoverRequest} />
             <div className="flex md:justify-start justify-center flex-col md:items-start items-center gap-3">
               <LeadCaptcha control={captcha} />
               <button
