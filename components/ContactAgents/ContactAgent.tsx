@@ -109,7 +109,7 @@ const ContactAgentForm = ({ onSubmit, derivedStateCode, urlSearch, experiment }:
     openConcierge({ topic: 'agent', openingMessage });
   };
 
-  const { captcha, isSubmitting, focusRequest, onFormSubmit, blocked, submitLabel, failure, showValidationFeedback } = useCustomerSubmission({
+  const { captcha, isSubmitting, focusRequest, onFormSubmit, blocked, submitLabel, failure, showValidationFeedback, recoverRequest } = useCustomerSubmission({
     formId: 'contact_agent',
     form: { handleSubmit, getValues, setError, reset },
     onSubmit,
@@ -419,7 +419,7 @@ const ContactAgentForm = ({ onSubmit, derivedStateCode, urlSearch, experiment }:
               </div>
             </div>
             {/* Submit Button */}
-            <CustomerSubmissionFeedback failure={failure} showValidation={showValidationFeedback} />
+            <CustomerSubmissionFeedback failure={failure} showValidation={showValidationFeedback} recoverRequest={recoverRequest} />
             <div className={`flex md:justify-start justify-center flex-col md:items-start items-center gap-3 ${v2.actions}`}>
               <LeadCaptcha control={captcha} />
               <button
