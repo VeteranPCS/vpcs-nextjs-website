@@ -3,7 +3,7 @@ public without sharing class VpcsRegionalRoutingExceptions {
     public enum Reason {
         UNKNOWN_DESTINATION, MISSING_ROUTING_BINDING, MISSING_SENDER, MISSING_PORTAL,
         MISSING_AGENT, MISSING_LENDER, MISSING_AGENT_PHONE, MISSING_LENDER_PHONE,
-        STALE_SMS_CONTEXT, SMS_DELIVERY_FAILURE, UNCERTAIN_SMS_OUTCOME, DISPATCH_PAUSED
+        UNVERIFIED_AGENT_ASSIGNMENT, STALE_SMS_CONTEXT, SMS_DELIVERY_FAILURE, UNCERTAIN_SMS_OUTCOME, DISPATCH_PAUSED
     }
 
     public class Issue {
@@ -39,6 +39,7 @@ public without sharing class VpcsRegionalRoutingExceptions {
         Reason.MISSING_ROUTING_BINDING => 'Verify the regional admin assignment.',
         Reason.MISSING_SENDER => 'Verify the regional SMS sender configuration.',
         Reason.MISSING_PORTAL => 'Verify the regional portal link configuration.',
+        Reason.UNVERIFIED_AGENT_ASSIGNMENT => 'Verify the active agent at the time of assignment before releasing partner follow-ups.',
         Reason.MISSING_AGENT => 'Confirm the assigned agent.',
         Reason.MISSING_LENDER => 'Confirm the assigned lender.',
         Reason.MISSING_AGENT_PHONE => 'Confirm the agent SMS phone number.',

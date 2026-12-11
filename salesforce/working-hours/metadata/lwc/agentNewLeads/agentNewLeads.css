@@ -1,0 +1,59 @@
+.portal-section {
+    margin-bottom: 40px;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.section-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #282E6D;
+    margin: 0;
+}
+
+.section-new .section-title {
+    color: #A71E23;
+}
+
+.count-badge {
+    background: #A71E23;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 12px;
+}
+
+.section-description {
+    font-size: 14px;
+    color: #666;
+    margin: 0 0 16px 0;
+}
+
+.empty-state {
+    background: #f0f7f0;
+    border: 1px solid #b8ddb8;
+    border-radius: 6px;
+    padding: 16px;
+    color: #2e7d32;
+    font-weight: 500;
+}
+
+.empty-state p {
+    margin: 0;
+}
+
+.loading-text {
+    color: #666;
+    font-style: italic;
+}
+
+.error-text {
+    color: #A71E23;
+    font-size: 14px;
+}

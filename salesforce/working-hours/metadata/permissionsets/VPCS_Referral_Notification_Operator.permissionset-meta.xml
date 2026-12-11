@@ -8,7 +8,7 @@
         <enabled>true</enabled>
         <name>VPCS_Manage_Notification_Hold</name>
     </customPermissions>
-    <description>Gives authorized regional owners the Lead notification hold action and read-only review columns.</description>
+    <description>Gives authorized regional owners the Lead and Opportunity notification hold action and read-only review columns.</description>
     <fieldPermissions>
         <editable>false</editable>
         <field>Lead.Referral_Clock_Due_At__c</field>
@@ -22,6 +22,11 @@
     <fieldPermissions>
         <editable>false</editable>
         <field>Lead.Referral_Hold_Reason_For_Owner__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Opportunity.Referral_Held__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>

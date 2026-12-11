@@ -52,7 +52,7 @@ public without sharing class VpcsReferralClock {
         return true;
     }
 
-    private static Boolean hasDueClock(Lead record, Datetime at) {
+    public static Boolean hasDueClock(Lead record, Datetime at) {
         return record.Referral_Held__c != true && hasAnchor(record)
             && record.Referral_Clock_Due_At__c != null && record.Referral_Clock_Due_At__c <= at
             && reminderCount(record) < MAX_REMINDERS;
@@ -96,7 +96,7 @@ public without sharing class VpcsReferralClock {
             if (remaining < 0 || remaining > REMINDER_INTERVAL_MS) {
                 return false;
             }
-            due = calendar.addWorking(at, remaining);
+            due = remaining == 0 ? at : calendar.addWorking(at, remaining);
             if (due == null) {
                 return false;
             }

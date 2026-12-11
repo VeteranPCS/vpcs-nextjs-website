@@ -8,7 +8,7 @@ import { leadRateLimit } from '@/lib/leads/rate-limit';
 import { stubProductionEnv } from '@/lib/salesforce/__tests__/configuration-fixtures';
 import { HP_FIELD, TS_FIELD } from '@/lib/validation/spam-fields';
 import {
-  checkBlockedIdentity, claimLeadAttempt, claimWebsiteNotifications, inspectLeadAttempt, reconcileLeadAttempt,
+  checkBlockedIdentity, claimLeadAttempt, claimWebsiteNotifications, inspectLeadAttempt, reconcileLeadAttempt, LeadAttemptConflictError,
 } from '@/services/salesforceIntake';
 import {
   GetListedAgentsPostForm, GetListedLendersPostForm,
@@ -32,7 +32,7 @@ vi.mock('@/services/salesforceIntake', async importOriginal => ({
   reconcileLeadAttempt: vi.fn(),
   claimWebsiteNotifications: vi.fn().mockResolvedValue(true),
 }));
-vi.mock('@/services/stateService', () => ({ default: { fetchAgentById: vi.fn() } }));
+vi.mock('@/services/stateService', () => ({ default: { fetchAgentById: vi.fn().mockResolvedValue({ Name: 'Assigned Agent' }) } }));
 vi.mock('@/services/formTrackingService', () => ({
   FormSubmissionStatus: { SUCCESS: 'SUCCESS' }, updateSubmissionStatus: vi.fn(),
 }));
@@ -155,6 +155,18 @@ describe.each(forms)('CAPTCHA admission on $source', ({ source, submit }) => {
     for (const transport of [inspectLeadAttempt, claimLeadAttempt, reconcileLeadAttempt, claimWebsiteNotifications, sendToSlack, captureLeadConversionCreated]) {
       expect(JSON.stringify(vi.mocked(transport).mock.calls)).not.toContain(browserToken);
     }
+  });
+
+  it('keeps an existing unresolved or mismatched reference from dispatching again', async () => {
+    const data = payload({ captchaToken: browserToken });
+    vi.mocked(inspectLeadAttempt).mockResolvedValueOnce({ exists: true, confirmed: false, declined: false });
+    vi.mocked(reconcileLeadAttempt).mockResolvedValueOnce(false);
+    await expect(submit(data)).resolves.toMatchObject({ outcome: 'unconfirmed', submissionId: data.submission_attempt_id });
+    vi.mocked(inspectLeadAttempt).mockRejectedValueOnce(new LeadAttemptConflictError());
+    await expect(submit({ ...data, lastName: 'Changed' })).resolves.toMatchObject({ outcome: 'unconfirmed', submissionId: data.submission_attempt_id });
+    expect(claimLeadAttempt).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(claimWebsiteNotifications).not.toHaveBeenCalled();
   });
 
   it('reports unconfirmed if Salesforce returns HTTP 200 but no Lead persisted', async () => {

@@ -3,25 +3,35 @@ public without sharing class VpcsReferralProducers {
     @TestVisible private static Messaging.SingleEmailMessage testRenderedEmail;
     public static void reminders(List<Lead> records) {
         if (records.isEmpty()) return;
-        VpcsReferralHours.Calendar calendar = VpcsReferralHours.current();
         Datetime now = VpcsReferralHours.now();
         List<VpcsNotificationEmail.Request> emails = new List<VpcsNotificationEmail.Request>();
         List<SMS_Message_Queue__c> sms = new List<SMS_Message_Queue__c>();
         List<VpcsRegionalRoutingExceptions.Issue> issues = new List<VpcsRegionalRoutingExceptions.Issue>();
+        Set<String> initialKeys = new Set<String>();
+        for (Lead lead : records) {
+            initialKeys.add(lead.Id + ':' + VpcsReferralAssignment.token('INITIAL_AGENT', lead) + ':' + lead.Agent__c);
+        }
+        Set<String> rejected = VpcsReferralSms.rejectedInitials(initialKeys);
         for (Lead lead : records) {
             if (!VpcsCustomerRouting.isOpenCustomer(lead) || VpcsCustomerRouting.isSpam(lead) ||
-                lead.Status != 'New:_Not_Contacted' || !VpcsReferralClock.isReminderDue(lead, calendar, now)) continue;
+                lead.Status != 'New:_Not_Contacted' || String.isNotBlank(lead.Referral_Offer_Response__c) || !VpcsReferralClock.hasDueClock(lead, now) ||
+                !VpcsReferralDeliveryPolicy.emailOpen(VpcsReferralDeliveryPolicy.pacific(lead, null), now)) continue;
             VpcsCustomerRouting.Route route = VpcsCustomerRouting.forLead(lead);
-            String portal = route.portalLink(lead.Agent__c);
-            String token = 'PORTAL_REMINDER:' + (VpcsReferralClock.reminderCount(lead) + 1);
+            if (!VpcsReferralAssignment.eligibleFollowup(lead)) {
+                issues.add(new VpcsRegionalRoutingExceptions.Issue(lead.Id, route, VpcsRegionalRoutingExceptions.Reason.UNVERIFIED_AGENT_ASSIGNMENT));
+                continue;
+            }
+            String portal = VpcsReferralAssignment.portalLink(lead, route.portalLink(lead.Agent__c));
+            String token = VpcsReferralAssignment.token('PORTAL_REMINDER:' + (VpcsReferralClock.reminderCount(lead) + 1), lead);
             if (portal != null && !String.isBlank(lead.Agent_Email__c)) {
                 VpcsNotificationEmail.Request email = request(lead.Id, 'PORTAL_REMINDER', 'AGENT', 'PORTAL_REMINDER', token);
                 email.dueAt = lead.Referral_Clock_Due_At__c;
                 emails.add(email);
             }
+            if (rejected.contains(lead.Id + ':' + VpcsReferralAssignment.token('INITIAL_AGENT', lead) + ':' + lead.Agent__c)) continue;
             String phone = VpcsRegionalSms.phone(lead.Agent__r?.PersonMobilePhone, lead.Agent__r?.Phone);
             SMS_Message_Queue__c message = VpcsRegionalSms.message(lead.Id, lead.Agent__c, token, phone,
-                VpcsRegionalLeadIntake.agentPortalSms(portal), route);
+                VpcsRegionalLeadIntake.agentPortalSms(portal, VpcsReferralDeliveryPolicy.pacific(lead, null)), route);
             if (message != null && portal != null) {
                 message.Original_Due_At__c = lead.Referral_Clock_Due_At__c;
                 sms.add(message);
@@ -38,7 +48,7 @@ public without sharing class VpcsReferralProducers {
         List<VpcsNotificationEmail.Request> emails = new List<VpcsNotificationEmail.Request>();
         for (Lead lead : records) {
             emails.add(request(lead.Id, 'PORTAL_ESCALATION', 'ADMIN', 'PORTAL_ESCALATION',
-                'PORTAL_ESCALATION:' + VpcsReferralClock.reminderCount(lead)));
+                VpcsReferralAssignment.token('PORTAL_ESCALATION:' + VpcsReferralClock.reminderCount(lead), lead)));
         }
         VpcsNotificationEmail.enqueueRequests(emails);
     }
@@ -55,30 +65,39 @@ public without sharing class VpcsReferralProducers {
 
     /** Run once after the daily Flow's existing next-contact-date update, not within its loop. */
     public static void daily(Set<Id> leadIds, Set<Id> opportunityIds) {
+        List<VpcsRegionalRoutingExceptions.Issue> issues = new List<VpcsRegionalRoutingExceptions.Issue>();
         List<VpcsNotificationEmail.Request> emails = new List<VpcsNotificationEmail.Request>();
         for (Lead lead : [
             SELECT Id, RecordTypeId, IsConverted, Status, Description, Additional_Comments__c,
-                Agent__c, Agent__r.PersonEmail, Agent__r.FirstName, Agent__r.Active_on_Website__pc,
+                OwnerId, Referral_Delivery_Policy__c, Destination_State__c, Agent__c, Referral_Validated_Agent_Id__c, Agent__r.PersonEmail, Agent__r.FirstName, Agent__r.Active_on_Website__pc,
                 Routing_Status_Sequence__c, Next_Contact_Date__c
             FROM Lead WHERE Id IN :leadIds WITH SYSTEM_MODE
         ]) {
             if (!VpcsCustomerRouting.isOpenCustomer(lead) || VpcsCustomerRouting.isSpam(lead) ||
-                lead.Agent__c == null || lead.Agent__r.Active_on_Website__pc != true) continue;
+                lead.Agent__c == null) continue;
+            if (!VpcsReferralAssignment.eligibleFollowup(lead)) {
+                issues.add(new VpcsRegionalRoutingExceptions.Issue(lead.Id, VpcsCustomerRouting.forLead(lead), VpcsRegionalRoutingExceptions.Reason.UNVERIFIED_AGENT_ASSIGNMENT));
+                continue;
+            }
             VpcsNotificationEmail.Request row = dailyRequest(lead.Id, lead.Routing_Status_Sequence__c,
                 lead.Next_Contact_Date__c, lead.Agent__r.PersonEmail);
             emails.add(row);
         }
         for (Opportunity opportunity : [
-            SELECT Id, RecordTypeId, IsClosed, StageName, Agent__c, Agent__r.PersonEmail, Agent__r.Active_on_Website__pc,
+            SELECT Id, RecordTypeId, IsClosed, StageName, OwnerId, Referral_Delivery_Policy__c, Destination_State__c, Referral_Validated_Agent_Id__c, Agent__c, Agent__r.PersonEmail, Agent__r.Active_on_Website__pc,
                 Routing_Status_Sequence__c, Next_Contact_Date__c
             FROM Opportunity WHERE Id IN :opportunityIds WITH SYSTEM_MODE
         ]) {
-            if (!VpcsCustomerRouting.isOpenCustomer(opportunity) || opportunity.Agent__c == null ||
-                opportunity.Agent__r.Active_on_Website__pc != true) continue;
+            if (!VpcsCustomerRouting.isOpenCustomer(opportunity) || opportunity.Agent__c == null) continue;
+            if (!VpcsReferralAssignment.eligibleFollowup(opportunity)) {
+                issues.add(new VpcsRegionalRoutingExceptions.Issue(opportunity.Id, VpcsCustomerRouting.forOpportunity(opportunity), VpcsRegionalRoutingExceptions.Reason.UNVERIFIED_AGENT_ASSIGNMENT));
+                continue;
+            }
             emails.add(dailyRequest(opportunity.Id, opportunity.Routing_Status_Sequence__c,
                 opportunity.Next_Contact_Date__c, opportunity.Agent__r.PersonEmail));
         }
         VpcsNotificationEmail.enqueueRequests(emails);
+        VpcsRegionalRoutingExceptions.report(issues);
     }
 
     private static VpcsNotificationEmail.Request dailyRequest(Id source, Decimal sequence, Date nextContact, String email) {
@@ -91,17 +110,22 @@ public without sharing class VpcsReferralProducers {
 
     /** Native Salesforce acceptance is distinct from mailbox arrival. Tests replace only the transport. */
     public static String dispatchEmail(String action, Lead lead, Opportunity opportunity, String payloadJson) {
-        VpcsReferralHours.Calendar calendar = VpcsReferralHours.current();
-        if (!VpcsReferralPolicy.enabled() || calendar == null || !calendar.isWithin(VpcsReferralHours.now()) ||
-            !VpcsRegionalDispatchControl.enabled()) return 'Deferred';
+        return dispatchEmail(action, lead, opportunity, payloadJson, VpcsReferralDeliveryPolicy.pacific(lead, opportunity));
+    }
+
+    public static String dispatchEmail(String action, Lead lead, Opportunity opportunity, String payloadJson, Boolean pacific) {
+        if (!VpcsReferralPolicy.enabled() || !VpcsRegionalDispatchControl.enabled() ||
+            !VpcsReferralDeliveryPolicy.emailOpen(pacific, VpcsReferralHours.now())) return 'Deferred';
+        if ((action == 'PORTAL_REMINDER' || action == 'DAILY_STATUS') &&
+            !(lead != null ? VpcsReferralAssignment.eligibleFollowup(lead) : VpcsReferralAssignment.eligibleFollowup(opportunity))) return 'Held';
         Id orgWide = AgentPortalReminderBatch.getAdminOrgWideEmailAddressId();
         Messaging.SingleEmailMessage message;
         if (action == 'PORTAL_REMINDER' && lead != null) {
             VpcsCustomerRouting.Route route = VpcsCustomerRouting.forLead(lead);
-            String portal = route.portalLink(lead.Agent__c);
+            String portal = VpcsReferralAssignment.portalLink(lead, route.portalLink(lead.Agent__c));
             if (portal == null || String.isBlank(lead.Agent_Email__c)) return 'Held';
             message = AgentPortalReminderBatch.buildReminderEmail(lead, orgWide, portal);
-            message.setHtmlBody(message.getHtmlBody().replace('every hour until', 'every working hour (9 a.m.–5 p.m. Pacific, daily) until'));
+            message.setHtmlBody(message.getHtmlBody().replace('every hour until', VpcsReferralDeliveryPolicy.pacific(lead, null) ? 'every working hour (9 a.m.–5 p.m. Pacific, daily) until' : 'every working hour (6 a.m.–8 p.m. in the referral destination, daily) until'));
         } else if (action == 'PORTAL_ESCALATION' && lead != null && lead.Status == 'Urgent') {
             String recipient = VpcsCustomerRouting.forLead(lead).binding?.notificationEmail;
             if (String.isBlank(recipient)) return 'Held';
@@ -150,10 +174,9 @@ public without sharing class VpcsReferralProducers {
                 renderedRecipients == null || renderedRecipients.size() != 1 ||
                 !currentPartners[0].PersonEmail.trim().equalsIgnoreCase(renderedRecipients[0].trim())) return 'Held';
         }
-        // Rendering and resolving a sender can cross closing time. Check at the
-        // actual handoff boundary, including when the sandbox captures the send.
-        if (!VpcsReferralPolicy.enabled() || !calendar.isWithin(VpcsReferralHours.now()) ||
-            !VpcsRegionalDispatchControl.enabled()) return 'Deferred';
+        // Recheck the dispatch pause after rendering and before transport.
+        if (!VpcsReferralPolicy.enabled() || !VpcsRegionalDispatchControl.enabled() ||
+            !VpcsReferralDeliveryPolicy.emailOpen(pacific, VpcsReferralHours.now())) return 'Deferred';
         if (VpcsReferralPolicy.captureClockEnabled()) return 'Captured';
         // Native email is transactional. No external SMS callout can follow this send.
         Messaging.SendEmailResult[] results = Messaging.sendEmail(new Messaging.SingleEmailMessage[]{message}, false);
@@ -162,6 +185,10 @@ public without sharing class VpcsReferralProducers {
 
     /** The outbox revalidates each Task immediately before this grouped native handoff. */
     public static String dispatchRoutingSummary(String recipient, List<Task> tasks) {
+        return dispatchRoutingSummary(recipient, tasks, false);
+    }
+
+    public static String dispatchRoutingSummary(String recipient, List<Task> tasks, Boolean pacific) {
         if (tasks == null || tasks.isEmpty() || tasks.size() > 200 || String.isBlank(recipient)) return 'Held';
         Set<String> allowed = new Set<String>{
             VpcsCustomerRouting.forLead(new Lead(Destination_State__c='CO')).binding?.notificationEmail,
@@ -182,9 +209,8 @@ public without sharing class VpcsReferralProducers {
         message.setPlainTextBody(String.join(lines, '\n'));
         message.setSaveAsActivity(false);
         if (Test.isRunningTest()) testRenderedEmail = message;
-        VpcsReferralHours.Calendar calendar = VpcsReferralHours.current();
-        if (!VpcsReferralPolicy.enabled() || calendar == null || !calendar.isWithin(VpcsReferralHours.now()) ||
-            !VpcsRegionalDispatchControl.enabled()) return 'Deferred';
+        if (!VpcsReferralPolicy.enabled() || !VpcsRegionalDispatchControl.enabled() ||
+            !VpcsReferralDeliveryPolicy.emailOpen(pacific, VpcsReferralHours.now())) return 'Deferred';
         if (VpcsReferralPolicy.captureClockEnabled()) return 'Captured';
         Messaging.SendEmailResult[] results = Messaging.sendEmail(new Messaging.SingleEmailMessage[]{message}, false);
         return results.size()==1 && results[0].isSuccess() ? 'Accepted' : 'Held';

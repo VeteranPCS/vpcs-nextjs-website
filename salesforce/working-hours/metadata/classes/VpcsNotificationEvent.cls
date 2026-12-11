@@ -21,8 +21,6 @@ public without sharing class VpcsNotificationEvent {
         if (source == null || String.isBlank(eventToken)) {
             throw new WriteException('A notification event requires its source and purpose.');
         }
-        VpcsReferralHours.Calendar calendar = dueAt == null ? null : VpcsReferralHours.current();
-        Datetime nextEligible = dueAt == null || calendar == null ? null : calendar.nextOpening(dueAt);
         return new Vpcs_Notification_Event__c(
             Event_Key__c = source + ':' + eventToken + ':' + (partner == null ? 'NONE' : String.valueOf(partner)),
             Source_Record_Id__c = String.valueOf(source),
@@ -32,7 +30,7 @@ public without sharing class VpcsNotificationEvent {
             Expected_Status__c = status,
             Expected_Next_Contact__c = nextContact,
             Original_Due_At__c = dueAt,
-            Eligible_At__c = nextEligible,
+            Eligible_At__c = dueAt,
             Status_Sequence__c = statusSequence,
             Assignment_Version__c = assignmentVersion
         );
@@ -48,17 +46,19 @@ public without sharing class VpcsNotificationEvent {
             }
         }
         Map<String, Id> ids = new Map<String, Id>();
+        Map<String,String> persistedPolicies = new Map<String,String>();
         if (requested.isEmpty()) {
             return ids;
         }
 
         Set<String> keys = requested.keySet();
         for (Vpcs_Notification_Event__c existing : [
-            SELECT Id, Event_Key__c, Kind__c, Source_Record_Id__c, Partner_Record_Id__c, Recipient_Role__c
+            SELECT Id, Event_Key__c, Kind__c, Source_Record_Id__c, Partner_Record_Id__c, Recipient_Role__c, Referral_Delivery_Policy__c
             FROM Vpcs_Notification_Event__c WHERE Event_Key__c IN :keys WITH SYSTEM_MODE
         ]) {
             verifyIdentity(requested.get(existing.Event_Key__c), existing);
             ids.put(existing.Event_Key__c, existing.Id);
+            persistedPolicies.put(existing.Event_Key__c, existing.Referral_Delivery_Policy__c);
         }
 
         List<Vpcs_Notification_Event__c> missing = new List<Vpcs_Notification_Event__c>();
@@ -83,15 +83,19 @@ public without sharing class VpcsNotificationEvent {
         }
         if (!duplicates.isEmpty()) {
             for (Vpcs_Notification_Event__c existing : [
-                SELECT Id, Event_Key__c, Kind__c, Source_Record_Id__c, Partner_Record_Id__c, Recipient_Role__c
+                SELECT Id, Event_Key__c, Kind__c, Source_Record_Id__c, Partner_Record_Id__c, Recipient_Role__c, Referral_Delivery_Policy__c
                 FROM Vpcs_Notification_Event__c WHERE Event_Key__c IN :duplicates WITH SYSTEM_MODE
             ]) {
                 verifyIdentity(requested.get(existing.Event_Key__c), existing);
                 ids.put(existing.Event_Key__c, existing.Id);
+                persistedPolicies.put(existing.Event_Key__c, existing.Referral_Delivery_Policy__c);
             }
         }
         if (ids.size() != requested.size()) {
             throw new WriteException('A previously registered notification event could not be reconciled.');
+        }
+        for (Vpcs_Notification_Event__c event : events) {
+            if (persistedPolicies.containsKey(event.Event_Key__c)) event.Referral_Delivery_Policy__c = persistedPolicies.get(event.Event_Key__c);
         }
         return ids;
     }
@@ -137,9 +141,9 @@ public without sharing class VpcsNotificationEvent {
         if (leadIds.isEmpty()) {
             return new Map<Id, Lead>();
         }
-        String query = 'SELECT Id, RecordTypeId, IsConverted, Status, OwnerId, Destination_State__c,' +
+        String query = 'SELECT Id, RecordTypeId, IsConverted, Status, OwnerId, Referral_Validated_Agent_Id__c, Referral_Offer_Response__c, Referral_Assignment_Sequence__c, Referral_Delivery_Policy__c, Destination_State__c,' +
             ' Agent__c, Lender__c, Agent_Email__c, Lender_Email__c, Agent__r.PersonEmail, Lender__r.PersonEmail,' +
-            ' Agent__r.FirstName, Agent__r.Active_on_Website__pc,' +
+            ' Agent__r.FirstName, Agent__r.PersonMobilePhone, Agent__r.Phone, Agent__r.Active_on_Website__pc,' +
             ' Name, FirstName, LastName, Email, Description, Additional_Comments__c,' +
             ' WebToLead__c, WebFormURL__c, LeadSource, Routing_Status_Sequence__c, Next_Contact_Date__c,' +
             ' Last_Speed_To_Lead_Reminder__c, Speed_To_Lead_Reminder_Count__c,' +
@@ -195,7 +199,7 @@ public without sharing class VpcsNotificationEvent {
             return null;
         }
         List<String> terms = item.Event_Key__c.split(':');
-        if (terms.size() != 4) {
+        if (terms.size() != 4 && terms.size() != 5) {
             return null;
         }
         try {
@@ -206,13 +210,23 @@ public without sharing class VpcsNotificationEvent {
     }
 
     public static Boolean isCurrentClockEvent(Vpcs_Notification_Event__c item, Lead current) {
-        return isCurrentSource(item, current) && recordId(item.Partner_Record_Id__c) == current.Agent__c
-            && current.Agent__c != null && current.Status == 'New:_Not_Contacted';
+        return isCurrentSource(item, current) && matchesAssignment(item, current) && recordId(item.Partner_Record_Id__c) == current.Agent__c
+            && current.Agent__c != null && String.isBlank(current.Referral_Offer_Response__c) && current.Status == 'New:_Not_Contacted';
     }
 
     public static DispatchState clockDisposition(
         Vpcs_Notification_Event__c item, Lead current, VpcsReferralHours.Calendar calendar, Datetime at
     ) {
+        return clockDisposition(item, current, calendar, at, false);
+    }
+
+    public static DispatchState emailClockDisposition(Vpcs_Notification_Event__c item, Lead current, Datetime at) {
+        return clockDisposition(item, current, null, at, true);
+    }
+
+    private static DispatchState clockDisposition(Vpcs_Notification_Event__c item, Lead current,
+        VpcsReferralHours.Calendar calendar, Datetime at, Boolean email) {
+        if (current == null || String.isNotBlank(current.Referral_Offer_Response__c) || !matchesAssignment(item, current)) return DispatchState.STALE;
         if (item.Kind__c == INITIAL_AGENT) {
             if (item.Expected_Status__c == null || item.Status_Sequence__c == null ||
                 item.Assignment_Version__c == null || !isCurrentSource(item, current) ||
@@ -243,24 +257,43 @@ public without sharing class VpcsNotificationEvent {
         }
         if (attempt == count && observedHandoff(item) != null &&
             current.Last_Speed_To_Lead_Reminder__c == observedHandoff(item)) {
+            // A newer logical reminder already due supersedes a delayed companion SMS.
+            if (!email && current.Referral_Clock_Due_At__c != null && current.Referral_Clock_Due_At__c <= at)
+                return DispatchState.STALE;
             return DispatchState.READY;
         }
         if (attempt == null || attempt != count + 1) {
             return DispatchState.STALE;
         }
-        return VpcsReferralClock.isReminderDue(current, calendar, at) ? DispatchState.READY : DispatchState.DEFERRED;
+        Boolean due = email ? VpcsReferralClock.hasDueClock(current, at) : VpcsReferralClock.isReminderDue(current, calendar, at);
+        return due ? DispatchState.READY : DispatchState.DEFERRED;
+    }
+
+    public static Boolean matchesAssignment(Vpcs_Notification_Event__c item, Lead current) {
+        String baseToken = item.Kind__c == PORTAL_REMINDER ? PORTAL_REMINDER + ':' + reminderAttempt(item) : item.Kind__c;
+        return item.Event_Key__c == current.Id + ':' + VpcsReferralAssignment.token(baseToken, current) + ':' + current.Agent__c;
     }
 
     /** Only accepted or explicitly simulated handoffs may be passed here. */
     public static void recordSuccess(Map<Id, Datetime> handoffs) {
-        recordHandoffs(handoffs, false);
+        recordHandoffs(handoffs, false, false);
     }
 
     public static void recordCaptured(Map<Id, Datetime> handoffs) {
         if (!handoffs.isEmpty() && VpcsReferralPolicy.captureClockEnabled() &&
             [SELECT IsSandbox FROM Organization WITH SYSTEM_MODE LIMIT 1].IsSandbox) {
-            recordHandoffs(handoffs, true);
+            recordHandoffs(handoffs, true, false);
         }
+    }
+
+    public static void recordEmailSuccess(Map<Id, Datetime> handoffs) {
+        recordHandoffs(handoffs, false, true);
+    }
+
+    public static void recordEmailCaptured(Map<Id, Datetime> handoffs) {
+        if (!handoffs.isEmpty() && VpcsReferralPolicy.captureClockEnabled() &&
+            [SELECT IsSandbox FROM Organization WITH SYSTEM_MODE LIMIT 1].IsSandbox)
+            recordHandoffs(handoffs, true, true);
     }
 
     public static void markClockReconciliation(Set<Id> eventIds) {
@@ -296,7 +329,7 @@ public without sharing class VpcsNotificationEvent {
         List<Vpcs_Notification_Event__c> changed = new List<Vpcs_Notification_Event__c>();
         Map<Id, Lead> leadChanges = new Map<Id, Lead>();
         for (Vpcs_Notification_Event__c item : [
-            SELECT Id, Event_Key__c, Source_Record_Id__c, Partner_Record_Id__c, Kind__c, Expected_Status__c,
+            SELECT Id, Event_Key__c, Source_Record_Id__c, Partner_Record_Id__c, Kind__c, Referral_Delivery_Policy__c, Expected_Status__c,
                    Recipient_Role__c, Expected_Next_Contact__c, Status_Sequence__c, Assignment_Version__c,
                    First_Released_At__c, First_Captured_At__c, Delivery_Issue__c
             FROM Vpcs_Notification_Event__c WHERE Id IN :ids WITH SYSTEM_MODE FOR UPDATE
@@ -321,22 +354,35 @@ public without sharing class VpcsNotificationEvent {
         }
     }
 
-    private static void recordHandoffs(Map<Id, Datetime> handoffs, Boolean captured) {
+    private static void recordHandoffs(Map<Id, Datetime> handoffs, Boolean captured, Boolean email) {
         Set<Id> ids = new Set<Id>(handoffs.keySet());
         ids.remove(null);
         if (ids.isEmpty()) {
             return;
         }
         Map<Id, Lead> leads = lockLeads(clockLeadIds(ids));
+        Set<Id> initialTexts = new Set<Id>();
+        if (email) {
+            for (SMS_Message_Queue__c sms : [SELECT Notification_Event__c FROM SMS_Message_Queue__c
+                WHERE Notification_Event__c IN :ids AND Notification_Event__r.Kind__c = 'INITIAL_AGENT' WITH SYSTEM_MODE]) {
+                initialTexts.add(sms.Notification_Event__c);
+            }
+        }
         Map<Id, Lead> updates = new Map<Id, Lead>();
         List<Lead> escalated = new List<Lead>();
         List<Vpcs_Notification_Event__c> changed = new List<Vpcs_Notification_Event__c>();
         for (Vpcs_Notification_Event__c item : [
-            SELECT Id, Event_Key__c, Source_Record_Id__c, Partner_Record_Id__c, Kind__c, Expected_Status__c,
+            SELECT Id, Event_Key__c, Source_Record_Id__c, Partner_Record_Id__c, Kind__c, Referral_Delivery_Policy__c, Expected_Status__c,
                    Recipient_Role__c, Expected_Next_Contact__c, Status_Sequence__c, Assignment_Version__c,
                    First_Released_At__c, First_Captured_At__c, Simulated__c, Reconciliation_Required__c
             FROM Vpcs_Notification_Event__c WHERE Id IN :ids WITH SYSTEM_MODE FOR UPDATE
         ]) {
+            Lead current = leads.get(recordId(item.Source_Record_Id__c));
+            // A textable introduction is anchored by the actual text. A missing/invalid phone
+            // has no text to wait for. An existing uncertain/rejected text has its own recovery.
+            if (email && item.Kind__c == INITIAL_AGENT && !VpcsReferralDeliveryPolicy.pacificEvent(item) && (initialTexts.contains(item.Id) ||
+                current == null || VpcsRegionalSms.phone(current.Agent__r?.PersonMobilePhone, current.Agent__r?.Phone) != null))
+                continue;
             Datetime released = handoffs.get(item.Id);
             Datetime previous = observedHandoff(item);
             Datetime previousChannel = captured ? item.First_Captured_At__c : item.First_Released_At__c;
@@ -350,8 +396,7 @@ public without sharing class VpcsNotificationEvent {
                 item.First_Released_At__c = released;
             }
             changed.add(item);
-            Lead current = leads.get(recordId(item.Source_Record_Id__c));
-            if (current == null || (previous != null && released >= previous)) {
+            if (current == null || !matchesAssignment(item, current) || (previous != null && released >= previous)) {
                 continue;
             }
             // Initial outreach can be valid without an acceptance clock. Keep its receipt,
@@ -359,10 +404,9 @@ public without sharing class VpcsNotificationEvent {
             if ((item.Kind__c == INITIAL_AGENT || previous == null) && !isCurrentClockEvent(item, current)) {
                 continue;
             }
-            VpcsReferralHours.Calendar calendar = VpcsReferralHours.current();
+            VpcsReferralHours.Calendar calendar = VpcsReferralDeliveryPolicy.eventCalendar(item, current.Destination_State__c);
             if (previous == null) {
-                if (!captured && item.Kind__c == PORTAL_REMINDER &&
-                    (calendar == null || !calendar.isWithin(released))) {
+                if (calendar == null || (!email && !captured && item.Kind__c == PORTAL_REMINDER && !calendar.isWithin(released))) {
                     reconcile(item, current, updates);
                     continue;
                 }

@@ -67,6 +67,48 @@ private class VpcsReferralClosingFlowsTest {
     }
 
     @IsTest
+    static void guestClosingFormsQueueForAnOpportunityHiddenBySharing() {
+        useClosedWindow();
+        Opportunity source = newCustomerOpportunity('Guest closing info');
+        User guest = [SELECT Id FROM User WHERE UserType = 'Guest' AND IsActive = true WITH SYSTEM_MODE ORDER BY Id LIMIT 1];
+        UserRecordAccess access = [
+            SELECT RecordId, HasReadAccess FROM UserRecordAccess WHERE UserId = :guest.Id AND RecordId = :source.Id WITH SYSTEM_MODE
+        ];
+        Assert.isFalse(access.HasReadAccess, 'The site guest must have no direct read access to this Opportunity.');
+
+        Form__c info = new Form__c(RecordTypeId=formType('Closing_Info'), Opportunity__c=source.Id,
+            Close_Date__c=Date.today().addDays(30), Commission__c=2.5, Sale_Price__c=240000);
+        Form__c disclosure = new Form__c(RecordTypeId=formType('Closing_Disclosure'), Opportunity__c=source.Id,
+            Close_Date__c=Date.today().addDays(32), Commission__c=2.75, Sale_Price__c=250000);
+        System.runAs(guest) {
+            ClosingScreenSave screen = new ClosingScreenSave();
+            screen.save(info);
+            screen.save(disclosure);
+        }
+
+        Opportunity updated = businessState(source.Id);
+        Assert.isNotNull(updated.Closing_Info_Request_Received_Timestamp__c);
+        Assert.isNotNull(updated.Closing_Disclosure_Received_At__c);
+        List<Vpcs_Notification_Email__c> notices = outbox(source.Id);
+        Assert.areEqual(2, notices.size());
+        Map<Id, Vpcs_Notification_Email__c> byForm = new Map<Id, Vpcs_Notification_Email__c>();
+        for (Vpcs_Notification_Email__c notice : notices) {
+            byForm.put(VpcsNotificationEvent.recordId(notice.Related_Record_Id__c), notice);
+        }
+        assertAdminIntent(byForm.get(info.Id), updated, info.Id, 'FORM_CLOSING_INFO',
+            'Form__c.New_Closing_Info_Form_Created_Alert');
+        assertAdminIntent(byForm.get(disclosure.Id), updated, disclosure.Id, 'FORM_CLOSING_DISCLOSURE',
+            'Form__c.New_Closing_Disclosure_Form_Created_Alert');
+    }
+
+    // The public screen saves the Form in system mode without sharing, retaining the site's running user.
+    private without sharing class ClosingScreenSave {
+        public void save(Form__c form) {
+            insert as system form;
+        }
+    }
+
+    @IsTest
     static void opportunityStatusFormUpdatesStageAndCreatesLinkedNoteAndAdminIntent() {
         useClosedWindow();
         Opportunity source = newCustomerOpportunity('Status form');
@@ -202,7 +244,7 @@ private class VpcsReferralClosingFlowsTest {
 
     private static Account newAgent(String suffix) {
         Id agent = Account.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName().get('PersonAccountAgent').getRecordTypeId();
-        Account row = new Account(RecordTypeId=agent, FirstName='Synthetic', LastName='Quiet hours ' + suffix);
+        Account row = new Account(RecordTypeId=agent, FirstName='Synthetic', Active_on_Website__pc=true, LastName='Quiet hours ' + suffix);
         insert as system row;
         return row;
     }
@@ -245,8 +287,8 @@ private class VpcsReferralClosingFlowsTest {
         Assert.areEqual(VpcsRegionalStatusSequence.value(source.Routing_Status_Sequence__c), event.Status_Sequence__c);
         Assert.areEqual('Pending', row.Status__c);
         Assert.areEqual(CLOSED, row.Original_Due_At__c);
-        Assert.areEqual(OPENS, row.Next_Eligible_At__c);
-        Assert.areEqual(OPENS, event.Eligible_At__c);
+        Assert.areEqual(CLOSED, row.Next_Eligible_At__c);
+        Assert.areEqual(CLOSED, event.Eligible_At__c);
         Assert.isNull(row.Claim_Job_Id__c);
         Assert.isNull(row.Captured_At__c);
         Assert.isNull(row.Released_At__c);

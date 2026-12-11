@@ -33,7 +33,7 @@ vi.mock('@/services/salesforceIntake', async importOriginal => ({
   reconcileLeadAttempt: vi.fn(),
   claimWebsiteNotifications: vi.fn().mockResolvedValue(true),
 }));
-vi.mock('@/services/stateService', () => ({ default: { fetchAgentById: vi.fn() } }));
+vi.mock('@/services/stateService', () => ({ default: { fetchAgentById: vi.fn().mockResolvedValue({ Name: 'Assigned Agent' }) } }));
 vi.mock('@/services/formTrackingService', () => ({
   FormSubmissionStatus: { SUCCESS: 'SUCCESS' }, updateSubmissionStatus: vi.fn(),
 }));

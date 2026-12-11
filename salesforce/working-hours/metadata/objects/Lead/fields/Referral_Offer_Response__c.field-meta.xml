@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Referral_Offer_Response__c</fullName>
+    <description>Portal response for the current assignment, cleared only on reassignment.</description>
+    <label>Referral Offer Response</label>
+    <length>16</length>
+    <type>Text</type>
+</CustomField>

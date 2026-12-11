@@ -46,7 +46,7 @@ private class VpcsReferralHoursAdoptionTest {
         for (Integer index=0; index<20; index++) {
             records.add(leadFixture('Unknown '+index, agent.Id, AWAITING_AGENT, 2));
         }
-        insert as system records;
+        insertHistoricalLeads(records);
         Set<Id> ids = new Map<Id, Lead>(records).keySet();
         Map<Id, Lead> before = leads(ids);
         List<VpcsReferralHoursAdoption.LeadRequest> batch = new List<VpcsReferralHoursAdoption.LeadRequest>();
@@ -85,7 +85,7 @@ private class VpcsReferralHoursAdoptionTest {
         Lead initialOnly = leadFixture('Initial only', agent.Id, AWAITING_AGENT, 0);
         Lead reminded = leadFixture('Reminded', agent.Id, AWAITING_AGENT, 2);
         reminded.Last_Speed_To_Lead_Reminder__c = OPENS.addHours(4);
-        insert as system new List<Lead>{initialOnly, reminded};
+        insertHistoricalLeads(new List<Lead>{initialOnly, reminded});
         Test.setCreatedDate(initialOnly.Id, OPENS.addHours(-1));
         Test.setCreatedDate(reminded.Id, OPENS.addHours(-1));
         SMS_Message_Queue__c first = message(initialOnly.Id, agent.Id, 'INITIAL_AGENT', 'Sent', OPENS.addHours(1));
@@ -122,7 +122,7 @@ private class VpcsReferralHoursAdoptionTest {
         for (String marker : new List<String>{'Partner', 'Ordinal', 'Key', 'Uncertain'}) {
             records.add(leadFixture(marker, assigned.Id, AWAITING_AGENT, 2));
         }
-        insert as system records;
+        insertHistoricalLeads(records);
         List<SMS_Message_Queue__c> evidence = new List<SMS_Message_Queue__c>{
             message(records[0].Id, other.Id, 'INITIAL_AGENT', 'Sent', OPENS),
             message(records[1].Id, assigned.Id, 'PORTAL_REMINDER:1', 'Sent', OPENS),
@@ -165,7 +165,7 @@ private class VpcsReferralHoursAdoptionTest {
             leadFixture('Invalid reminder zero', agent.Id, AWAITING_AGENT, 0)
         };
         records[2].Last_Speed_To_Lead_Reminder__c = OPENS.addMinutes(16);
-        insert as system records;
+        insertHistoricalLeads(records);
         List<SMS_Message_Queue__c> evidence = new List<SMS_Message_Queue__c>{
             message(records[0].Id, agent.Id, 'INITIAL_AGENT', 'Sent', OPENS.addMinutes(15)),
             message(records[1].Id, agent.Id, 'INITIAL_AGENT', 'Sent', OPENS.addMinutes(15)),
@@ -211,7 +211,7 @@ private class VpcsReferralHoursAdoptionTest {
         };
         records[4].Referral_Clock_Adopted_At__c = OPENS;
         records[4].Referral_Clock_Due_At__c = OPENS.addHours(1);
-        insert as system records;
+        insertHistoricalLeads(records);
         Map<Id, Lead> before = leads(new Map<Id, Lead>(records).keySet());
         convertLead(before.get(records[1].Id));
         before = leads(before.keySet());
@@ -248,7 +248,7 @@ private class VpcsReferralHoursAdoptionTest {
         for (String queueState : queueStates) {
             records.add(leadFixture('Pending '+queueState, agent.Id, AWAITING_AGENT, 0));
         }
-        insert as system records;
+        insertHistoricalLeads(records);
         List<SMS_Message_Queue__c> rows = new List<SMS_Message_Queue__c>();
         for (Integer index=0; index<records.size(); index++) {
             rows.add(message(records[index].Id, agent.Id, 'INITIAL_AGENT', queueStates[index], null));
@@ -281,7 +281,7 @@ private class VpcsReferralHoursAdoptionTest {
         pausedClock();
         Account agent = partner('Queue');
         Lead record = leadFixture('Queue', agent.Id, AWAITING_AGENT, 0);
-        insert as system record;
+        insertHistoricalLeads(new List<Lead>{record});
         List<SMS_Message_Queue__c> rows = new List<SMS_Message_Queue__c>{
             message(record.Id, agent.Id, 'INITIAL_AGENT', 'New', null),
             message(record.Id, agent.Id, 'STATUS:0:2026-11-24', 'New', null),
@@ -352,7 +352,7 @@ private class VpcsReferralHoursAdoptionTest {
         for (Integer index = 0; index < states.size(); index++) {
             records.add(leadFixture('Email evidence ' + index, agent.Id, AWAITING_AGENT, 1));
         }
-        insert as system records;
+        insertHistoricalLeads(records);
         List<Vpcs_Notification_Event__c> events = new List<Vpcs_Notification_Event__c>();
         for (Integer index = 0; index < states.size(); index++) {
             Lead source = records[index];
@@ -399,7 +399,7 @@ private class VpcsReferralHoursAdoptionTest {
         pausedClock();
         Account agent = partner('Uncertain');
         Lead record = leadFixture('Already counted reminder', agent.Id, AWAITING_AGENT, 2);
-        insert as system record;
+        insertHistoricalLeads(new List<Lead>{record});
         List<SMS_Message_Queue__c> rows = new List<SMS_Message_Queue__c>();
         for (Integer index=0; index<4; index++) {
             rows.add(message(record.Id, agent.Id, 'STATUS:0:2026-11-'+(20+index), 'New', null));
@@ -443,7 +443,7 @@ private class VpcsReferralHoursAdoptionTest {
         pausedClock();
         Account agent = partner('Chronology');
         Lead record = leadFixture('Chronology', agent.Id, AWAITING_AGENT, 2);
-        insert as system record;
+        insertHistoricalLeads(new List<Lead>{record});
         SMS_Message_Queue__c initial = message(record.Id, agent.Id, 'INITIAL_AGENT', 'Sent', OPENS.addHours(2));
         SMS_Message_Queue__c reminder = message(record.Id, agent.Id, 'PORTAL_REMINDER:2', 'Sent', OPENS.addHours(1));
         insert as system new List<SMS_Message_Queue__c>{initial, reminder};
@@ -471,7 +471,7 @@ private class VpcsReferralHoursAdoptionTest {
         pausedClock();
         Account agent = partner('Malformed');
         Lead record = leadFixture('Malformed', agent.Id, AWAITING_AGENT, 0);
-        insert as system record;
+        insertHistoricalLeads(new List<Lead>{record});
         List<SMS_Message_Queue__c> rows = new List<SMS_Message_Queue__c>{
             message(record.Id, agent.Id, 'INITIAL_AGENT', 'New', null),
             message(record.Id, agent.Id, 'STATUS:bad:not-a-date', 'New', null),
@@ -493,6 +493,42 @@ private class VpcsReferralHoursAdoptionTest {
             Assert.isNull(after.get(rows[index].Id).Notification_Event__c);
             Assert.areEqual(messageEvidence(before.get(rows[index].Id)), messageEvidence(after.get(rows[index].Id)));
         }
+    }
+
+    @IsTest
+    static void adoptionVerifiesExactCurrentAssignmentWithoutStartingOutreach() {
+        pausedClock();
+        Account active = partner('Active Adoption'), inactive = partner('Inactive Adoption');
+        update as system new Account(Id=active.Id, Active_on_Website__pc=true);
+        Lead first = leadFixture('Proof Active',active.Id,'New:_Not_Contacted',0);
+        Lead second = leadFixture('Proof Review',inactive.Id,'New:_Not_Contacted',0);
+        List<Lead> fixture = new List<Lead>{first,second};
+        VpcsReferralPolicy.testEnabled=false;
+        insert as system fixture;
+        VpcsReferralPolicy.testEnabled=true;
+        Set<Id> ids = new Map<Id,Lead>(fixture).keySet();
+        List<VpcsReferralHoursAdoption.AssignmentRequest> requests = new List<VpcsReferralHoursAdoption.AssignmentRequest>();
+        for (Lead row : [SELECT Id,Agent__c,OwnerId,SystemModstamp,Status,Destination_State__c FROM Lead WHERE Id IN :ids WITH SYSTEM_MODE]) {
+            VpcsCustomerRouting.testBindings = new Map<String,VpcsCustomerRouting.Binding>{'BETH'=>
+                new VpcsCustomerRouting.Binding(row.OwnerId,'+17195550141',null,null)};
+            VpcsReferralHoursAdoption.AssignmentRequest request = new VpcsReferralHoursAdoption.AssignmentRequest();
+            request.recordId=row.Id; request.expectedOwner=row.OwnerId; request.expectedStatus=row.Status;
+            request.expectedAgent=row.Agent__c; request.expectedVersion=row.SystemModstamp;
+            request.expectedDestination=row.Destination_State__c;
+            requests.add(request);
+        }
+        Test.startTest();
+        System.runAs(user(OPERATOR)) {
+            List<VpcsReferralHoursAdoption.Result> results=VpcsReferralHoursAdoption.adoptAssignments(requests);
+            Assert.areEqual(2,results.size());
+        }
+        Test.stopTest();
+        Map<Id,Lead> after = new Map<Id,Lead>([SELECT Id,Referral_Validated_Agent_Id__c,Referral_Clock_Due_At__c
+            FROM Lead WHERE Id IN :ids WITH SYSTEM_MODE]);
+        Assert.areEqual(String.valueOf(active.Id),after.get(first.Id).Referral_Validated_Agent_Id__c);
+        Assert.isNull(after.get(second.Id).Referral_Validated_Agent_Id__c);
+        Assert.isNull(after.get(first.Id).Referral_Clock_Due_At__c);
+        Assert.areEqual(0,[SELECT COUNT() FROM SMS_Message_Queue__c WHERE Related_Lead__c IN :ids WITH SYSTEM_MODE]);
     }
 
     private static void pausedClock() {
@@ -522,6 +558,16 @@ private class VpcsReferralHoursAdoptionTest {
 
     private static User user(String alias) {
         return [SELECT Id FROM User WHERE Alias=:alias AND LastName='Synthetic Working Hours Adoption' WITH SYSTEM_MODE LIMIT 1];
+    }
+
+    private static void insertHistoricalLeads(List<Lead> records) {
+        // These records existed before the assignment producer was activated.
+        VpcsReferralPolicy.testEnabled = false;
+        try {
+            insert as system records;
+        } finally {
+            VpcsReferralPolicy.testEnabled = true;
+        }
     }
 
     private static Account partner(String marker) {

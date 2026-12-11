@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Referral_Email_Fallback_Pending__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>A confirmed initial SMS rejection awaiting reconciliation with the same assignment's initial email receipt.</description>
+    <label>Referral Email Fallback Pending</label>
+    <type>Checkbox</type>
+</CustomField>

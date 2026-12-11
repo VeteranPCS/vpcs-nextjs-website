@@ -83,6 +83,37 @@ private class VpcsReferralHoursTest {
         System.assertEquals(3600000L, calendar.workingBetween(autumnHandoff, autumnDue));
     }
 
+    @IsTest
+    static void localBoundariesAndDstUseDestinationNotRunningUser() {
+        Map<String, String> zoneWinterOpen = new Map<String,String>{
+            'Florida'=>'11:00', 'Tennessee'=>'12:00', 'Idaho'=>'13:00', 'AZ'=>'13:00',
+            'Oregon'=>'14:00', 'Alaska'=>'15:00', 'Hawaii'=>'16:00', 'Puerto Rico'=>'10:00',
+            'unmapped'=>'11:00'
+        };
+        for (String state : zoneWinterOpen.keySet()) {
+            Datetime opening = gmt('2026-12-06 ' + zoneWinterOpen.get(state) + ':00');
+            VpcsReferralHours.Calendar calendar = VpcsReferralHours.forDestination(state);
+            Assert.isFalse(calendar.isWithin(opening.addSeconds(-1)), state);
+            Assert.isTrue(calendar.isWithin(opening), state);
+            Assert.isFalse(calendar.isWithin(opening.addHours(14)), state);
+            Datetime closing = opening.addHours(14);
+            Assert.areEqual(closing, calendar.addWorking(closing.addHours(-1), 3600000L));
+            Assert.areEqual(closing.addDays(1), calendar.addWorking(opening, 28L * 3600000L));
+            Assert.areEqual(closing.addHours(2), calendar.addWorking(closing.addHours(2), 0L));
+            Assert.areEqual(opening.addHours(1), calendar.addWorking(opening, 3600000L), state);
+            Assert.areEqual(opening.addDays(1).addMinutes(45), calendar.addWorking(opening.addHours(14).addMinutes(-15), 3600000L), state);
+        }
+        VpcsReferralHours.Calendar east = VpcsReferralHours.forDestination(null);
+        for (String transition : new List<String>{'2026-03-08 00:45:00','2026-10-31 23:45:00'}) {
+            Datetime handoff = gmt(transition);
+            Datetime due = transition.startsWith('2026-03') ? gmt('2026-03-08 10:45:00') : gmt('2026-11-01 11:45:00');
+            Assert.areEqual(due, east.addWorking(handoff, 3600000L));
+            Assert.areEqual(3600000L, east.workingBetween(handoff, due));
+        }
+        Assert.areEqual(gmt('2026-07-05 13:00:00'), VpcsReferralHours.forDestination('AZ').nextOpening(gmt('2026-07-05 12:59:00')));
+        Assert.areEqual(gmt('2026-07-05 12:00:00'), VpcsReferralHours.forDestination('CO').nextOpening(gmt('2026-07-05 11:59:00')));
+    }
+
     private static Datetime gmt(String value) {
         return Datetime.valueOfGmt(value);
     }

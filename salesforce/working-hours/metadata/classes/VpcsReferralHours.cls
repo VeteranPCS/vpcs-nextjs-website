@@ -27,6 +27,89 @@ public without sharing class VpcsReferralHours {
         return testNow == null ? System.now() : testNow;
     }
 
+    // One operational default per destination, including states that span zones.
+    private static final Map<String, String> STATES_BY_ZONE = new Map<String, String>{
+        'America/New_York' => 'CT DC DE FL GA IN KY MA MD ME MI NC NH NJ NY OH PA RI SC VA VT WV',
+        'America/Chicago' => 'AL AR IA IL KS LA MN MO MS ND NE OK SD TN TX WI',
+        'America/Denver' => 'CO ID MT NM UT WY',
+        'America/Phoenix' => 'AZ',
+        'America/Los_Angeles' => 'CA NV OR WA',
+        'America/Anchorage' => 'AK',
+        'Pacific/Honolulu' => 'HI',
+        'America/Puerto_Rico' => 'PR'
+    };
+    private static final Map<String, Calendar> destinations = new Map<String, Calendar>();
+    static {
+        for (String zone : STATES_BY_ZONE.keySet()) {
+            Calendar calendar = new DestinationCalendar(zone);
+            for (String state : STATES_BY_ZONE.get(zone).split(' ')) destinations.put(state, calendar);
+        }
+    }
+
+    public static Calendar forDestination(String destination) {
+        if (useTestCalendar) return testCalendar;
+        String state = VpcsCustomerRouting.normalizeDestination(destination);
+        return destinations.containsKey(state) ? destinations.get(state) : destinations.get('NY');
+    }
+
+    private class DestinationCalendar implements Calendar {
+        private final TimeZone zone;
+
+        DestinationCalendar(String id) {
+            zone = TimeZone.getTimeZone(id);
+        }
+
+        private Datetime wall(Datetime instant) {
+            return Datetime.newInstance(instant.getTime() + zone.getOffset(instant));
+        }
+
+        private Datetime boundary(Date day, Integer hour) {
+            // All supported zones change offset before the 06:00 opening. At 18:00 UTC
+            // they are all on the target local day, past any DST transition.
+            Datetime midday = Datetime.newInstanceGmt(day, Time.newInstance(18, 0, 0, 0));
+            Datetime local = Datetime.newInstanceGmt(day, Time.newInstance(hour, 0, 0, 0));
+            return Datetime.newInstance(local.getTime() - zone.getOffset(midday));
+        }
+
+        public Boolean isWithin(Datetime at) {
+            Integer hour = wall(at).hourGmt();
+            return hour >= 6 && hour < 20;
+        }
+
+        public Datetime nextOpening(Datetime at) {
+            Datetime local = wall(at);
+            if (local.hourGmt() < 6) return boundary(local.dateGmt(), 6);
+            if (local.hourGmt() >= 20) return boundary(local.dateGmt().addDays(1), 6);
+            return at;
+        }
+
+        public Datetime addWorking(Datetime at, Long durationMs) {
+            if (durationMs == null || durationMs < 0) return null;
+            if (durationMs == 0) return at;
+            Datetime start = nextOpening(at);
+            Date day = wall(start).dateGmt();
+            Long available = boundary(day, 20).getTime() - start.getTime();
+            if (durationMs <= available) return Datetime.newInstance(start.getTime() + durationMs);
+            Long remainder = durationMs - available;
+            Long fullDays = (remainder - 1L) / 50400000L;
+            Datetime opening = boundary(day.addDays(1 + fullDays.intValue()), 6);
+            return Datetime.newInstance(opening.getTime() + remainder - fullDays * 50400000L);
+        }
+
+        private Long elapsedToday(Datetime instant, Date day) {
+            Long elapsed = instant.getTime() - boundary(day, 6).getTime();
+            return Math.max(0L, Math.min(50400000L, elapsed));
+        }
+
+        public Long workingBetween(Datetime startAt, Datetime endAt) {
+            Date startDay = wall(startAt).dateGmt();
+            Date endDay = wall(endAt).dateGmt();
+            return startDay.daysBetween(endDay) * 50400000L
+                + elapsedToday(endAt, endDay) - elapsedToday(startAt, startDay);
+        }
+    }
+
+    // Retained for the narrower controlled-delivery permit and historical calendar verification.
     public static Calendar current() {
         if (useTestCalendar) {
             return testCalendar;

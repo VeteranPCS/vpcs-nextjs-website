@@ -1,0 +1,94 @@
+<html>
+<head>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            color: #333333 !important;
+            line-height: 1.5;
+            margin: 0;
+            padding: 0;
+        }
+        .email-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            padding: 20px 0;
+            border-bottom: 3px solid #A71E23;
+        }
+        .logo {
+            max-width: 150px;
+            height: auto;
+        }
+        .greeting {
+            font-size: 18px;
+            font-weight: bold;
+            color: #282E6D !important;
+            margin-bottom: 15px;
+        }
+        .content {
+            padding: 15px 0;
+        }
+        .content p {
+            color: #333333 !important;
+            margin: 12px 0;
+        }
+        .button {
+            background-color: #282E6D;
+            color: white !important;
+            padding: 10px 20px;
+            text-decoration: none;
+            font-weight: bold;
+            border-radius: 5px;
+            display: inline-block;
+            margin: 15px 0;
+            font-size: 14px;
+        }
+        .important-note {
+            color: #A71E23 !important;
+            font-weight: bold;
+        }
+        .footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #282E6D;
+            font-size: 14px;
+            color: #666666 !important;
+        }
+        .footer p {
+            color: #666666 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="email-container">
+        <div class="header">
+            <a href="https://www.veteranpcs.com" target="_blank">
+                <img src="https://www.veteranpcs.com/logo-stacked.png" alt="VeteranPCS Logo" class="logo" width="150" height="auto">
+            </a>
+        </div>
+
+        <div class="content">
+            <p class="greeting">Hello {!Lead.Agent__c},</p>
+
+            <p style="color: #333333 !important;">Congratulations! You have a new lead from VeteranPCS. Please click the link below to Accept this new lead and view their contact details. It will alert us that you've accepted. You'll get a reminder tomorrow to log an update.</p>
+
+            <p>
+                <a class="button" href="https://veteranpcs.my.site.com/s/agent-portal?agentId={!Lead.AgentId__c}&amp;referralId={!Lead.Id}&amp;assignment={!Lead.Referral_Offer_Link_Revision__c}">View &amp; Accept Your Lead</a>
+            </p>
+
+            <p style="color: #333333 !important;">Here is your unique VeteranPCS portal link: <a href="https://veteranpcs.my.site.com/s/agent-portal?agentId={!Lead.AgentId__c}&amp;referralId={!Lead.Id}&amp;assignment={!Lead.Referral_Offer_Link_Revision__c}">https://veteranpcs.my.site.com/s/agent-portal?agentId={!Lead.AgentId__c}&amp;referralId={!Lead.Id}&amp;assignment={!Lead.Referral_Offer_Link_Revision__c}</a></p>
+
+            <p class="important-note">Note: We send up to four reminders while this referral is unanswered. Each reminder is due after one working hour under the schedule for this referral.</p>
+        </div>
+
+        <div class="footer">
+            <p style="color: #666666 !important;">{!$Label.Signature_Block_Admin}</p>
+        </div>
+
+        <p style="font-size:9px;color:#cccccc;margin-top:20px;">src: New_Lead_Alert_to_Assigned_Agent_V2 (email template)</p>
+    </div>
+</body>
+</html>

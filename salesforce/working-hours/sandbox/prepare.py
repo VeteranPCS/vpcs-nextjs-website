@@ -123,9 +123,25 @@ def prepare_capture(production, baseline, output):
     output.mkdir(mode=0o700)
     shutil.copytree(production, output, dirs_exist_ok=True)
     output.chmod(0o700)
+    # Keep the sandbox portal and sandbox-hosted logo when packaging the versioned agent link.
+    for template in (HERE / 'email' / 'Leads').iterdir():
+        destination = output / 'email' / 'Leads' / template.name
+        if destination.is_file():
+            shutil.copyfile(template, destination)
     apex(output, 'AgentPortalReminderBatch').write_text(reminder)
     apex(output, 'VpcsNotificationEmail').write_text(email)
     (output / POLICY).write_text(policy)
+    status_field = output / 'objects/SMS_Message_Queue__c/fields/Status__c.field-meta.xml'
+    if status_field.is_file():
+        root = ET.parse(status_field).getroot()
+        values = root.find(f".//{q('valueSetDefinition')}")
+        require(values is not None and values.find(q('value')) is not None, 'Expected the regional SMS status picklist.')
+        names = {row.findtext(q('fullName')) for row in values.findall(q('value'))}
+        require('Canceled' in names and 'Captured' not in names, 'Expected the reviewed Production SMS statuses.')
+        captured = ET.SubElement(values, q('value'))
+        for name, value in [('fullName', 'Captured'), ('default', 'false'), ('label', 'Captured')]:
+            ET.SubElement(captured, q(name)).text = value
+        write_xml(status_field, root)
     for name in LEGACY_REMINDER_TEST_CLASSES:
         legacy_test = apex(output, name)
         if not legacy_test.is_file():
@@ -203,7 +219,7 @@ def regenerate_webdev_producers(baseline, output):
 
 def patch_sms_worker(source):
     for anchor in ('if (governed && !windowOpen(calendar, attemptedAt)) {',
-                   'if (governed && !windowOpen(calendar, now)) {',
+                   'if (!windowOpen(calendar, now)) {',
                    'recordHandoffs(accepted, false, warnings);', 'recordHandoffs(captured, true, warnings);'):
         require(source.count(anchor) == 1, 'Missing working-hours SMS boundary: ' + anchor)
     for before, after in (
@@ -243,11 +259,46 @@ def patch_sms_permit(source):
     }''')
     source = replace_once(source, '    private static Boolean active(DeliveryWindow window) {',
                           '    @TestVisible\n    private static Boolean active(DeliveryWindow window) {')
+    source = replace_once(source, 'Related_Lead__r.FirstName, Related_Lead__r.LastName,',
+                          'Related_Lead__r.Referral_Assignment_Sequence__c, Related_Lead__r.FirstName, Related_Lead__r.LastName,')
+    source = replace_once(source, 'VpcsCustomerRouting.forLead(customer).portalLink(item.partnerId)',
+                          'VpcsReferralAssignment.portalLink(customer, VpcsCustomerRouting.forLead(customer).portalLink(item.partnerId))')
+    source = replace_once(source, '        if (partnerId != item.partnerId) return false;', """        if (partnerId != item.partnerId) return false;
+        if (event == 'INITIAL_AGENT' && !item.eventKey.equals(customer.Id + ':' +
+            VpcsReferralAssignment.token(event, customer) + ':' + partnerId)) return false;""")
     return replace_once(source,
                         'window != null && (Id)UserInfo.getOrganizationId() == WEBDEV_ORG &&\n'
                         '            WebdevOutboundCapture.mode() == WebdevOutboundCapture.Mode.Capture &&',
                         'window != null && isWebDev((Id)UserInfo.getOrganizationId(), WebdevOutboundCapture.mode()) &&\n'
                         '            workingNow() &&')
+
+
+def sms_permit_source(name):
+    source = (CONTROLLED_SMS / f'{name}.cls').read_text()
+    if name == 'WebdevControlledSms':
+        return patch_sms_permit(source)
+    source = replace_once(source, '        WebdevOutboundCapture.testMode = WebdevOutboundCapture.Mode.Capture;',
+                          '        WebdevOutboundCapture.testMode = WebdevOutboundCapture.Mode.Capture;\n'
+                          '        WebdevControlledSms.testWorkingNow = true;\n'
+                          '        VpcsReferralPolicy.testEnabled = false;')
+    if name == 'WebdevControlledSmsNativeTest':
+        return replace_once(source, "System.assert(body.contains(PORTAL + '?agentId='));",
+                            """SMS_Message_Queue__c approved = [SELECT Related_Partner__c, Related_Lead__c
+                    FROM SMS_Message_Queue__c WHERE Related_Lead__r.LastName = :AGENT_NAME WITH SYSTEM_MODE LIMIT 1];
+                System.assert(body.contains(PORTAL + '?agentId=' + approved.Related_Partner__c +
+                    '&referralId=' + approved.Related_Lead__c + '&assignment=1'));""")
+    source = replace_once(source, "PORTAL + '?agentId=' + row.Related_Partner__c",
+                          "PORTAL + '?agentId=' + row.Related_Partner__c + '&referralId=' + row.Related_Lead__c + '&assignment=1'")
+    return replace_once(source, "        forged.message = 'Different body';", """        forged.message = requestFor(row).message.replace('&assignment=1', '&assignment=2');
+        System.assertEquals(false, WebdevControlledSms.sendOrCapture(JOB, row.Id, provider, forged).success);
+        forged.message = requestFor(row).message.replace('&referralId=' + row.Related_Lead__c, '&referralId=00Q000000000001');
+        System.assertEquals(false, WebdevControlledSms.sendOrCapture(JOB, row.Id, provider, forged).success);
+        // A previously approved row cannot follow the same agent into a later assignment.
+        update as system new Lead(Id=row.Related_Lead__c, Referral_Assignment_Sequence__c=2);
+        forged.message = requestFor(row).message.replace('&assignment=1', '&assignment=2');
+        System.assertEquals(false, WebdevControlledSms.sendOrCapture(JOB, row.Id, provider, forged).success);
+        update as system new Lead(Id=row.Related_Lead__c, Referral_Assignment_Sequence__c=1);
+        forged.message = 'Different body';""")
 
 
 def prepare_sms(controlled, restore, capture_source, baseline, approval):
@@ -271,15 +322,7 @@ def prepare_sms(controlled, restore, capture_source, baseline, approval):
     apex(controlled, 'VpcsRegionalSmsWorker').write_text(patched_worker)
     apex(controlled, 'OpenPhoneClient').write_text(patched_client)
     for name in templates:
-        source = (CONTROLLED_SMS / f'{name}.cls').read_text()
-        if name == 'WebdevControlledSms':
-            source = patch_sms_permit(source)
-        else:
-            source = replace_once(source, '        WebdevOutboundCapture.testMode = WebdevOutboundCapture.Mode.Capture;',
-                                  '        WebdevOutboundCapture.testMode = WebdevOutboundCapture.Mode.Capture;\n'
-                                  '        WebdevControlledSms.testWorkingNow = true;\n'
-                                  '        VpcsReferralPolicy.testEnabled = false;')
-        apex(controlled, name).write_text(source)
+        apex(controlled, name).write_text(sms_permit_source(name))
     shutil.copy2(HERE / 'WebdevWorkingHoursSmsPermitTest.cls', (controlled / 'classes'))
     inactive_policy = '''public class WebdevControlledSmsPolicy {
     public static WebdevControlledSms.DeliveryWindow window() { return null; }

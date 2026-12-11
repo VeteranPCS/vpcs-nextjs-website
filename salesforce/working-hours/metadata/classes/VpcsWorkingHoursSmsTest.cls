@@ -84,7 +84,7 @@ private class VpcsWorkingHoursSmsTest {
     }
 
     @IsTest
-    static void initialAttemptedReleasesBothChannelsWithoutStartingAnAcceptanceClock() {
+    static void attemptedLeadReceivesInformationalEmailWithoutAnAcceptanceTextOrClock() {
         Datetime smsAt = OPENS.addHours(2);
         enabledAt(smsAt);
         Test.setMock(HttpCalloutMock.class, new Provider('queued', false));
@@ -97,11 +97,11 @@ private class VpcsWorkingHoursSmsTest {
 
         Test.startTest();
         VpcsRegionalSmsWorker.settle(CLAIM_18, new Set<Id>{notice.Id});
-        System.assertEquals(1, Limits.getCallouts());
+        System.assertEquals(0, Limits.getCallouts());
         notice = find('InitialAttempted');
-        System.assertEquals('Sent', notice.Status__c);
-        System.assertEquals('hours-receipt', notice.Message_Id__c);
-        System.assertEquals(smsAt, notice.Notification_Event__r.First_Released_At__c);
+        System.assertEquals('Canceled', notice.Status__c);
+        System.assertEquals(null, notice.Message_Id__c);
+        System.assertEquals(null, notice.Notification_Event__r.First_Released_At__c);
 
         // The paired email can acknowledge earlier and settle its transaction later.
         Datetime emailAt = smsAt.addMinutes(-1);
@@ -117,7 +117,7 @@ private class VpcsWorkingHoursSmsTest {
             WHERE Id=:delivery.Id WITH SYSTEM_MODE];
         System.assertEquals('Accepted', delivery.Status__c);
         System.assertEquals(emailAt, delivery.Released_At__c);
-        System.assertEquals(emailAt, delivery.Notification_Event__r.First_Released_At__c);
+        System.assertEquals(null, delivery.Notification_Event__r.First_Released_At__c);
         System.assertEquals(false, delivery.Notification_Event__r.Reconciliation_Required__c);
         Lead lead = [SELECT Status, Referral_Initial_Handoff_At__c, Referral_Clock_Adopted_At__c,
             Referral_Clock_Due_At__c, Last_Speed_To_Lead_Reminder__c, Referral_Clock_Issue__c,
@@ -132,10 +132,16 @@ private class VpcsWorkingHoursSmsTest {
     }
 
     @IsTest
-    static void initialSmsClaimCannotReleaseAfterStatusChangesToAttempted() {
+    static void statusTransitionHonorsInFlightClaimAndCancelsAWaitingText() {
         enabledAt(OPENS.addHours(2));
         Test.setMock(HttpCalloutMock.class, new Provider('queued', false));
         SMS_Message_Queue__c notice = find('Initial');
+        Lead attempted = new Lead(Id=notice.Related_Lead__c, Status='New:_Attempted');
+        Database.SaveResult racing = Database.update(attempted, false, AccessLevel.SYSTEM_MODE);
+        Assert.isFalse(racing.isSuccess(), 'An in-flight provider request serializes the status change.');
+        Assert.isTrue(racing.getErrors()[0].getMessage().contains('delivery processing'));
+        // A different legal ordering: the text was deferred before any provider request.
+        update as system new SMS_Message_Queue__c(Id=notice.Id, Status__c='New', Claim_Job_Id__c=null);
         update as system new Lead(Id=notice.Related_Lead__c, Status='New:_Attempted');
 
         Test.startTest();
@@ -144,8 +150,8 @@ private class VpcsWorkingHoursSmsTest {
         Test.stopTest();
 
         SMS_Message_Queue__c held = find('Initial');
-        System.assertEquals('Held', held.Status__c);
-        System.assertEquals('Notification event context changed after queueing.', held.Error_Message__c);
+        System.assertEquals('Canceled', held.Status__c);
+        System.assertEquals('Referral offer closed.', held.Error_Message__c);
         System.assertEquals(null, held.Message_Id__c);
         System.assertEquals(null, held.Notification_Event__r.First_Released_At__c);
     }
@@ -427,6 +433,59 @@ private class VpcsWorkingHoursSmsTest {
         System.assertEquals(0, VpcsReferralClock.reminderCount(lead));
     }
 
+    @IsTest
+    static void bothCommittedClaimsKeepTheirOwnerAcrossAdmissionRollbackAndForward() {
+        Datetime claimedAt=OPENS.addHours(1);
+        enabledAt(claimedAt);
+        VpcsReferralDeliveryPolicy.testPacificAdmission=false;
+        VpcsNotificationEmail.suppressWake=true;
+        SMS_Message_Queue__c sms=find('Initial');
+        Id sourceId=sms.Related_Lead__c;
+        VpcsNotificationEmail.Request request=new VpcsNotificationEmail.Request();
+        request.recordId=String.valueOf(sourceId);
+        request.actionName='Lead.New_Lead_Alert_to_Agent_V2';
+        request.recipientRole='AGENT';
+        request.purpose='INITIAL_AGENT';
+        request.eventKey='INITIAL_AGENT';
+        VpcsNotificationEmail.enqueueRequests(new List<VpcsNotificationEmail.Request>{request});
+        Vpcs_Notification_Email__c mail=[SELECT Id FROM Vpcs_Notification_Email__c
+            WHERE Notification_Event__c=:sms.Notification_Event__c AND Action_Name__c=:request.actionName WITH SYSTEM_MODE LIMIT 1];
+        Id mailJob='707000000000003AAA', wrong='707000000000009AAA';
+        update as system new SMS_Message_Queue__c(Id=sms.Id, Last_Attempt_At__c=claimedAt);
+        update as system new Vpcs_Notification_Email__c(Id=mail.Id,Status__c='Processing',Claim_Job_Id__c=String.valueOf(mailJob),Last_Attempt_At__c=claimedAt);
+        VpcsNotificationEmail.testOutcomes=new Map<Id,String>{mail.Id=>'Accepted'};
+        Test.setMock(HttpCalloutMock.class,new Provider('queued',false));
+        Test.startTest();
+        for (Boolean admission : new List<Boolean>{true,false}) {
+            VpcsReferralDeliveryPolicy.testPacificAdmission=admission;
+            VpcsRegionalSmsWorker.settle(wrong,new Set<Id>{sms.Id});
+            VpcsNotificationEmail.settle(wrong,new Set<Id>{mail.Id});
+            SMS_Message_Queue__c currentSms=[SELECT Status__c,Claim_Job_Id__c,Last_Attempt_At__c FROM SMS_Message_Queue__c WHERE Id=:sms.Id WITH SYSTEM_MODE];
+            Vpcs_Notification_Email__c currentMail=[SELECT Status__c,Claim_Job_Id__c,Last_Attempt_At__c FROM Vpcs_Notification_Email__c WHERE Id=:mail.Id WITH SYSTEM_MODE];
+            Assert.areEqual('Processing',currentSms.Status__c);
+            Assert.areEqual('Processing',currentMail.Status__c);
+            Assert.areEqual(CLAIM_18,(Id)currentSms.Claim_Job_Id__c);
+            Assert.areEqual(mailJob,(Id)currentMail.Claim_Job_Id__c);
+            Assert.areEqual(claimedAt,currentSms.Last_Attempt_At__c);
+            Assert.areEqual(claimedAt,currentMail.Last_Attempt_At__c);
+        }
+        Assert.areEqual(0,Limits.getCallouts());
+        VpcsRegionalSmsWorker.settle(CLAIM_18,new Set<Id>{sms.Id});
+        VpcsNotificationEmail.settle(mailJob,new Set<Id>{mail.Id});
+        VpcsReferralHours.testNow=claimedAt.addMinutes(3);
+        VpcsRegionalSmsWorker.settle(CLAIM_18,new Set<Id>{sms.Id});
+        VpcsNotificationEmail.settle(mailJob,new Set<Id>{mail.Id});
+        VpcsRegionalSmsWorker.claim(new Set<Id>{sms.Id});
+        VpcsNotificationEmail.claim(new Set<Id>{mail.Id});
+        Assert.areEqual(1,Limits.getCallouts());
+        Assert.areEqual('Sent',find('Initial').Status__c);
+        Vpcs_Notification_Email__c finalMail=[SELECT Status__c,Released_At__c FROM Vpcs_Notification_Email__c WHERE Id=:mail.Id WITH SYSTEM_MODE];
+        Assert.areEqual('Accepted',finalMail.Status__c);
+        Assert.areEqual(claimedAt,finalMail.Released_At__c);
+        Assert.areEqual(claimedAt,[SELECT Referral_Initial_Handoff_At__c FROM Lead WHERE Id=:sourceId WITH SYSTEM_MODE].Referral_Initial_Handoff_At__c);
+        Test.stopTest();
+    }
+
     private static SMS_Message_Queue__c find(String marker) {
         String surname = 'Hours SMS ' + marker;
         return [SELECT Id, Status__c, Related_Lead__c, Error_Message__c, Retry_Count__c, Eligible_At__c, Notification_Event__c,
@@ -437,6 +496,7 @@ private class VpcsWorkingHoursSmsTest {
     }
 
     private static void enabledAt(Datetime at) {
+        VpcsNotificationEmail.testIntroductionLinkReadable = true;
         VpcsReferralPolicy.testEnabled = true;
         VpcsRegionalDispatchControl.testBindings = new Map<String,Boolean>{'BETH'=>true, 'STEPHANIE'=>true};
         VpcsReferralHours.useTestCalendar = true;
@@ -459,6 +519,85 @@ private class VpcsWorkingHoursSmsTest {
         }
         public Long workingBetween(Datetime startAt, Datetime endAt) {
             return endAt.getTime() - startAt.getTime();
+        }
+    }
+
+    @IsTest
+    static void rejectedMorningIntroductionUsesTheOvernightEmailAndNeverRetriesItsText() {
+        Datetime morning = Datetime.valueOfGmt('2026-11-29 13:00:00'); // 06:00 Colorado
+        Datetime overnight = morning.addHours(-6);
+        enabledAt(morning);
+        VpcsReferralHours.useTestCalendar = false;
+        SMS_Message_Queue__c initial = find('Initial');
+        insert as system new Vpcs_Notification_Email__c(
+            Delivery_Key__c='morning-rejection-email', Notification_Event__c=initial.Notification_Event__c,
+            Action_Name__c='Lead.New_Lead_Alert_to_Agent_V2', Status__c='Accepted', Released_At__c=overnight);
+        Test.setMock(HttpCalloutMock.class, new Rejected(422));
+        Test.startTest();
+        VpcsRegionalSmsWorker.settle(CLAIM_18, new Set<Id>{initial.Id});
+        VpcsReferralSms.resumeEmailOnly(new Set<Id>{initial.Id});
+        VpcsRegionalSmsWorker.settle(CLAIM_18, new Set<Id>{initial.Id});
+        Assert.areEqual(1, Limits.getCallouts());
+        SMS_Message_Queue__c rejection = [SELECT Status__c, Provider_Status__c, Referral_Email_Fallback_Pending__c,
+            Last_Attempt_At__c, Message_Id__c FROM SMS_Message_Queue__c WHERE Id=:initial.Id WITH SYSTEM_MODE];
+        Assert.areEqual('Error', rejection.Status__c);
+        Assert.areEqual('rejected', rejection.Provider_Status__c);
+        Assert.areEqual(false, rejection.Referral_Email_Fallback_Pending__c);
+        Assert.isNull(rejection.Message_Id__c);
+        Assert.areEqual(morning, rejection.Last_Attempt_At__c);
+        Lead source = VpcsNotificationEvent.loadLeads(new Set<Id>{initial.Related_Lead__c}, false).values()[0];
+        Assert.areEqual(overnight, source.Referral_Initial_Handoff_At__c);
+        Assert.areEqual(morning.addHours(1), source.Referral_Clock_Due_At__c);
+        Assert.isTrue([SELECT COUNT() FROM Task WHERE WhoId=:source.Id AND OwnerId=:source.OwnerId WITH SYSTEM_MODE] > 0);
+        VpcsReferralHours.testNow = morning.addHours(1);
+        VpcsNotificationEmail.suppressWake = true;
+        VpcsReferralProducers.reminders(new List<Lead>{source});
+        Assert.areEqual(1, [SELECT COUNT() FROM Vpcs_Notification_Email__c WHERE Action_Name__c='PORTAL_REMINDER'
+            AND Notification_Event__r.Source_Record_Id__c=:initial.Related_Lead__c WITH SYSTEM_MODE]);
+        Assert.areEqual(0, [SELECT COUNT() FROM SMS_Message_Queue__c WHERE Related_Lead__c=:source.Id
+            AND Event_Key__c LIKE '%:PORTAL_REMINDER:%' WITH SYSTEM_MODE]);
+        Test.stopTest();
+    }
+
+    @IsTest
+    static void deliveryFailureAfterReservationCancelsTheClaimedCompanionReminder() {
+        enabledAt(OPENS.addHours(2));
+        SMS_Message_Queue__c reminder = find('Accepted');
+        Lead lead = VpcsNotificationEvent.loadLeads(new Set<Id>{reminder.Related_Lead__c}, false).values()[0];
+        insert as system new SMS_Message_Queue__c(Related_Lead__c=lead.Id, Related_Partner__c=lead.Agent__c,
+            Event_Key__c=lead.Id + ':INITIAL_AGENT:' + lead.Agent__c,
+            Status__c='Sent', Message_Id__c='synthetic-accepted-then-failed', Provider_Status__c='undelivered',
+            Message__c='Synthetic initial notice', From_Phone_Number__c=FROM_PHONE, To_Phone_Number__c=TO_PHONE);
+        Test.startTest();
+        VpcsRegionalSmsWorker.settle(CLAIM_18,new Set<Id>{reminder.Id});
+        Assert.areEqual(0, Limits.getCallouts());
+        Assert.areEqual('Canceled', [SELECT Status__c FROM SMS_Message_Queue__c WHERE Id=:reminder.Id WITH SYSTEM_MODE].Status__c);
+        Test.stopTest();
+    }
+
+    @IsTest
+    static void uncertainMorningResultRemainsHeldWithNoFallbackClock() {
+        enabledAt(OPENS.addHours(2));
+        SMS_Message_Queue__c initial = find('Initial');
+        Test.setMock(HttpCalloutMock.class, new Rejected(504));
+        Test.startTest();
+        VpcsRegionalSmsWorker.settle(CLAIM_18, new Set<Id>{initial.Id});
+        VpcsRegionalSmsWorker.settle(CLAIM_18, new Set<Id>{initial.Id});
+        Assert.areEqual(1, Limits.getCallouts());
+        Assert.areEqual('Held', find('Initial').Status__c);
+        Lead source = VpcsNotificationEvent.loadLeads(new Set<Id>{initial.Related_Lead__c}, false).values()[0];
+        Assert.isNull(source.Referral_Clock_Due_At__c);
+        Test.stopTest();
+    }
+
+    private class Rejected implements HttpCalloutMock {
+        private final Integer code;
+        Rejected(Integer code) { this.code = code; }
+        public HttpResponse respond(HttpRequest request) {
+            HttpResponse response = new HttpResponse();
+            response.setStatusCode(code);
+            response.setBody('{}');
+            return response;
         }
     }
 

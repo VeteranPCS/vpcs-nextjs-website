@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<EmailTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <available>true</available>
+    <description>TEMPORARY pilot copy of New Lead Alert to Agent, sent only to the test agent while new copy is verified. Remove once rolled out to everyone.</description>
+    <encodingKey>UTF-8</encodingKey>
+    <name>New Lead Alert to Assigned Agent V2</name>
+    <style>none</style>
+    <subject>NEW LEAD: VeteranPCS_Must Accept to View</subject>
+    <textOnly>Hello {!Lead.Agent__c},
+
+Congratulations! You have a new lead from VeteranPCS. Please click the link below to Accept this new lead and view their contact details. It will alert us that you&apos;ve accepted. You&apos;ll get a reminder tomorrow to log an update.
+
+Here is your unique VeteranPCS portal link: https://veteranpcs--webdev.sandbox.my.site.com/s/agent-portal?agentId={!Lead.AgentId__c}&amp;referralId={!Lead.Id}&amp;assignment={!Lead.Referral_Offer_Link_Revision__c}
+
+Note: We send up to four reminders while this referral is unanswered. Each reminder is due after one working hour under the schedule for this referral.
+
+{!$Label.Signature_Block_Admin}</textOnly>
+    <type>custom</type>
+    <uiType>Aloha</uiType>
+</EmailTemplate>

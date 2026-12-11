@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Referral_Conversion_Adopted__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Marks completion of the one-time referral assignment and hold transfer from the converted Lead.</description>
+    <label>Referral Conversion Adopted</label>
+    <type>Checkbox</type>
+</CustomField>

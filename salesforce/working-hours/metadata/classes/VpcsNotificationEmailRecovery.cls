@@ -2,7 +2,7 @@
 public without sharing class VpcsNotificationEmailRecovery implements Database.Batchable<SObject> {
     public Database.QueryLocator start(Database.BatchableContext context) {
         Datetime now = VpcsReferralHours.now();
-        if (!VpcsNotificationEmail.windowOpen(VpcsReferralHours.current(), now)) {
+        if (!VpcsNotificationEmail.dispatchEnabled()) {
             return Database.getQueryLocator([SELECT Id FROM Vpcs_Notification_Email__c WHERE Id = null WITH SYSTEM_MODE]);
         }
         return Database.getQueryLocator([

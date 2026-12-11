@@ -16,7 +16,7 @@ public without sharing class VpcsRoutingSummaryRecovery implements Database.Batc
     public Iterable<String> start(Database.BatchableContext context) {
         List<String> groups = new List<String>();
         Datetime now = VpcsReferralHours.now();
-        if (VpcsNotificationEmail.windowOpen(VpcsReferralHours.current(), now)) {
+        if (VpcsNotificationEmail.dispatchEnabled()) {
             for (AggregateResult result : [
                 SELECT Summary_Group__c FROM Vpcs_Notification_Email__c WHERE Status__c='Pending'
                 AND Summary_Group__c!=null AND (Next_Eligible_At__c = null OR Next_Eligible_At__c <= :now)

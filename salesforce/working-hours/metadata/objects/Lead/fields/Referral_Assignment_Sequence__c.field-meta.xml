@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Referral_Assignment_Sequence__c</fullName>
+    <description>Increments for each distinct assigned agent, including a return to a former agent.</description>
+    <label>Referral Assignment Sequence</label>
+    <precision>7</precision>
+    <scale>0</scale>
+    <type>Number</type>
+</CustomField>

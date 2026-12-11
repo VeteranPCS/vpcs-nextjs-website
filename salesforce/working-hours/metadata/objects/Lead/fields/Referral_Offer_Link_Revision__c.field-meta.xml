@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Referral_Offer_Link_Revision__c</fullName>
+    <description>Assignment revision for links in the native introduction email.</description>
+    <formula>TEXT(BLANKVALUE(Referral_Assignment_Sequence__c, 1))</formula>
+    <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+    <label>Referral Offer Link Revision</label>
+    <type>Text</type>
+</CustomField>

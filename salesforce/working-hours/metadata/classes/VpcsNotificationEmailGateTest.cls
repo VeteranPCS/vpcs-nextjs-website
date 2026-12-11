@@ -49,11 +49,11 @@ private class VpcsNotificationEmailGateTest {
     }
 
     @IsTest
-    static void aValidCapabilityDeferredAtCloseOrPauseCannotBeReplayed() {
+    static void aCapabilitySurvivesClosingButIsConsumedEvenWhenDispatchPauses() {
         workingAt(CLOSES.addSeconds(-1));
         String closing = arm();
         VpcsReferralHours.testNow = CLOSES;
-        assertDeferred(consume(request(closing)));
+        assertAllowed(consume(request(closing)));
         workingAt(OPENS);
         assertDenied(consume(request(closing)));
 
@@ -64,7 +64,7 @@ private class VpcsNotificationEmailGateTest {
         assertDenied(consume(request(paused)));
 
         VpcsReferralHours.testCalendar = null;
-        assertDeferred(consume(request(arm())));
+        assertAllowed(consume(request(arm())));
         workingAt(OPENS);
         VpcsReferralPolicy.testEnabled = false;
         assertDeferred(consume(request(arm())));
@@ -83,7 +83,7 @@ private class VpcsNotificationEmailGateTest {
     static void nativeFlowDeniesDirectLaunchAndReportsAnAuthorizedDeferral() {
         workingAt(CLOSES.addSeconds(-1));
         String valid = arm();
-        VpcsReferralHours.testNow = CLOSES;
+        VpcsRegionalDispatchControl.testBindings.put('BETH', false);
         Invocable.Action flow = Invocable.Action.createCustomAction('flow', 'Vpcs_Referral_Email_Dispatch');
         List<Map<String, Object>> invocations = new List<Map<String, Object>>();
         for (String capability : new List<String>{'unarmed', valid}) {
