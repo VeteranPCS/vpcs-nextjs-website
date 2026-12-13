@@ -1,6 +1,6 @@
 {
-  "contentHash": "1e50f612f7c86141123a9a6596a970545044d36b21eb106701d163ef7fe32bc2",
-  "totalPosts": 434,
+  "contentHash": "4b47c18b81f44b8ceffbd26b03ba178c4437f7c6b6478ee33b65678714ae2183",
+  "totalPosts": 437,
   "byComponent": {
     "Financial Guidance": [
       "2026-bah-rates-what-changed-and-how-to-check-yours",
@@ -124,9 +124,11 @@
       "non-temporary-storage-nts-pcs-guide",
       "offutt-afb-pcs-guide-2025",
       "pcs-advance-pay-guide",
+      "pcs-car-shipping-quotes",
       "pcs-damage-claim-guide",
       "pcs-inconvenience-claim-guide",
       "pcs-moves-buying-or-selling-during-relocation",
+      "pcs-rental-move-out-inspection",
       "pcs-to-charleston-sc-military-family-guide-to-joint-base-charleston",
       "pcs-to-florida-a-military-familys-guide-to-polk-county",
       "pcs-to-fort-belvoir-2026-guide",
@@ -177,6 +179,7 @@
       "pcsing-to-tinker-afb-avoid-costly-housing-mistakes",
       "percheron-colorado-springs-master-planned-community-near-colorado-military-bases",
       "ppm-move-how-to-maximize-your-incentive-2026",
+      "ppm-weight-tickets",
       "prepare-to-pcs-how-do-i-prepare-for-movers",
       "prepare-to-pcs-understanding-your-pcs-entitlements-and-benefits",
       "prepare-to-pcs-what-military-movers-wont-pack-in-2024",
@@ -574,9 +577,11 @@
       "non-temporary-storage-nts-pcs-guide",
       "offutt-afb-pcs-guide-2025",
       "pcs-advance-pay-guide",
+      "pcs-car-shipping-quotes",
       "pcs-damage-claim-guide",
       "pcs-inconvenience-claim-guide",
       "pcs-moves-buying-or-selling-during-relocation",
+      "pcs-rental-move-out-inspection",
       "pcs-to-charleston-sc-military-family-guide-to-joint-base-charleston",
       "pcs-to-florida-a-military-familys-guide-to-polk-county",
       "pcs-to-fort-belvoir-2026-guide",
@@ -627,6 +632,7 @@
       "pcsing-to-tinker-afb-avoid-costly-housing-mistakes",
       "percheron-colorado-springs-master-planned-community-near-colorado-military-bases",
       "ppm-move-how-to-maximize-your-incentive-2026",
+      "ppm-weight-tickets",
       "prepare-to-pcs-how-do-i-prepare-for-movers",
       "prepare-to-pcs-understanding-your-pcs-entitlements-and-benefits",
       "prepare-to-pcs-what-military-movers-wont-pack-in-2024",
@@ -1320,10 +1326,12 @@
       "navigating-your-pcs-move-with-pets-a-comprehensive-guide",
       "non-temporary-storage-nts-pcs-guide",
       "pcs-advance-pay-guide",
+      "pcs-car-shipping-quotes",
       "pcs-damage-claim-guide",
       "pcs-inconvenience-claim-guide",
       "pcs-moves-buying-or-selling-during-relocation",
       "pcs-redstone-arsenal-huntsville-guide",
+      "pcs-rental-move-out-inspection",
       "pcs-to-bremerton-naval-base-kitsap-2026-guide",
       "pcs-to-kitsap-county-five-things-military-families",
       "pcs-to-your-first-duty-station-guide",
@@ -6619,6 +6627,34 @@
       ]
     },
     {
+      "slug": "pcs-car-shipping-quotes",
+      "title": "How to Compare Car Shipping Quotes for a Military PCS",
+      "url": "/blog/pcs-car-shipping-quotes",
+      "component": "PCS Help",
+      "componentSlug": "pcs-help",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "PCS Help"
+      ],
+      "description": "Before you put down a deposit, find out who will pick up your car and what happens if your orders change.",
+      "publishedAt": "2026-12-06T02:00:00-08:00",
+      "updatedAt": "2026-12-13",
+      "primaryKeyword": "PCS car shipping quotes",
+      "secondaryKeywords": [
+        "car carrier pickup window",
+        "interstate auto transport broker",
+        "private military car shipment"
+      ],
+      "h2Outline": [
+        "Give each company the same trip",
+        "Find the company that will carry the car",
+        "Put the offers side by side",
+        "Compare the cost of being without the car",
+        "Agree on what happens at delivery"
+      ]
+    },
+    {
       "slug": "pcs-damage-claim-guide",
       "title": "PCS Damage Claim: How to File in DPS and Get Paid",
       "url": "/blog/pcs-damage-claim-guide",
@@ -6756,6 +6792,33 @@
         "Is Now a Good Time to Buy?",
         "Things to Do",
         "Putting It All Together"
+      ]
+    },
+    {
+      "slug": "pcs-rental-move-out-inspection",
+      "title": "A PCS Renter’s Checklist for the Move-Out Inspection",
+      "url": "/blog/pcs-rental-move-out-inspection",
+      "component": "PCS Help",
+      "componentSlug": "pcs-help",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "PCS Help"
+      ],
+      "description": "Match each room to its move-in record and leave the keys with a receipt you can find after you change states.",
+      "publishedAt": "2026-12-12T02:00:00-08:00",
+      "updatedAt": "2026-12-13",
+      "primaryKeyword": "PCS rental move-out inspection",
+      "secondaryKeywords": [
+        "military rental walk-through",
+        "move-out condition photos",
+        "returning rental keys during a PCS"
+      ],
+      "h2Outline": [
+        "Book the walk-through around pack-out",
+        "Build a record you can read later",
+        "Walk the property together if possible",
+        "Close out the keys and mailing address"
       ]
     },
     {
@@ -10837,6 +10900,34 @@
       ]
     },
     {
+      "slug": "ppm-weight-tickets",
+      "title": "How to Get Weight Tickets for a Personally Procured Move",
+      "url": "/blog/ppm-weight-tickets",
+      "component": "PCS Help",
+      "componentSlug": "pcs-help",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "PCS Help"
+      ],
+      "description": "Know where to stop before you load the truck, what to check on each ticket, and how to keep the right pair together.",
+      "publishedAt": "2026-12-09T02:00:00-08:00",
+      "updatedAt": "2026-12-13",
+      "primaryKeyword": "PPM weight tickets",
+      "secondaryKeywords": [
+        "certified moving truck scale",
+        "empty and full weight tickets",
+        "partial PPM weigh-in"
+      ],
+      "h2Outline": [
+        "Plan the stops before you load",
+        "Read one pair of tickets",
+        "Keep separate trips separate",
+        "Save a copy before the next stop",
+        "What if a ticket is missing?"
+      ]
+    },
+    {
       "slug": "prepare-to-pcs-how-do-i-prepare-for-movers",
       "title": "Prepare to PCS: How do I prepare for movers?",
       "url": "/blog/prepare-to-pcs-how-do-i-prepare-for-movers",
@@ -14554,7 +14645,7 @@
     },
     {
       "slug": "what-military-bases-are-in-new-york",
-      "title": "What Military Bases are in New York?",
+      "title": "Where Are the Military Bases in New York?",
       "url": "/blog/what-military-bases-are-in-new-york",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -14563,17 +14654,23 @@
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "New York has played a pivotal role in U.S. military history, dating back to the Revolutionary War. The state is home to West Point, the oldest continuously occupied military post in the United States, which served as a key stronghold for...",
+      "description": "Orders to Brooklyn and orders to Fort Drum lead to very different house hunts. Find the area that matches your assignment.",
       "publishedAt": "2024-07-10T14:45:55.000Z",
-      "updatedAt": "2026-10-18T00:00:00.000Z",
+      "updatedAt": "2026-12-13",
       "primaryKeyword": "military bases in new york",
       "secondaryKeywords": [
-        "army base in new york",
-        "military base in new york",
-        "military base near me",
-        "new york military bases"
+        "military bases near New York City",
+        "military housing near Fort Drum",
+        "New York Air National Guard locations",
+        "New York military installations by city"
       ],
-      "h2Outline": []
+      "h2Outline": [
+        "Match the installation to the area",
+        "Fort Drum and northern New York",
+        "Fort Hamilton and New York City",
+        "West Point and the Hudson Valley",
+        "Saratoga Springs and Air Guard assignments"
+      ]
     },
     {
       "slug": "what-military-bases-are-in-north-carolina",
