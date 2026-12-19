@@ -1,5 +1,7 @@
 # One-time WebDev callback canary
 
+**Completed.** The [workflow test branch was archived](../../docs/salesforce-webdev-environment.md#workflow-test-archive). These steps record the prior run. Do not recreate the branch or reuse its retained deployment for a new canary.
+
 This is a temporary test of Salesforce's Account revalidation callback to the protected workflow-test Preview. With the sandbox adapter restored and the website canary window absent, Salesforce captures the callback locally. Approval of the website Preview does not establish that Salesforce reached it.
 
 ## Prepare and validate

@@ -6,6 +6,12 @@ PR #240 established WebDev and protected `test.veteranpcs.com` in capture mode w
 
 This runbook establishes the website's isolated Salesforce development connection. Salesforce remains cloud-hosted. Spam enforcement, regional routing corrections, new working hours, and timer policy changes are separate releases.
 
+## Workflow test archive
+
+On December 19, 2026, the team archived `codex/salesforce-workflow-test` at `c162eb7` under the Git tag `archive/salesforce-workflow-test-2026-12-19` and deleted the local and remote branches. After deletion, `test.veteranpcs.com` still served the same protected Preview. Anonymous requests redirected to Vercel sign-in and an authenticated request returned HTTP 200.
+
+Seven Preview settings and the hostname remain bound to that branch name. The application also checks that exact name for hosted sandbox access. Leave the name reserved and the retained deployment read-only. Use local WebDev for approved sandbox submissions. A new hosted rehearsal requires a fresh review of the branch guard, credential scope, access protection and containment before any writes.
+
 ## Execution ledger
 
 | Item | Observed state |
@@ -19,7 +25,7 @@ This runbook establishes the website's isolated Salesforce development connectio
 | Actual sandbox identity | `00Djg000000EK8YEAW` at `https://veteranpcs--webdev.sandbox.my.salesforce.com`. The approved CLI login is authenticated as `vpcs-webdev`. The Organization query returned this ID and `IsSandbox=true`. |
 | Salesforce baseline | Metadata retrieval `09Sjg000000BrfJEAS` stored 257 files in ignored `salesforce/retrieved-private/`. Separate inventory queries returned 14 record types and 12 scheduled jobs. Capture deployment `0Afjg0000004c58CAA` passed 66 tests; native email overlay `0Afjg0000004azOCAQ` passed 28 tests. Detailed receipts remain private. |
 | Vercel Production variables | Verified all nine existing Salesforce variables are scoped to Production. Added the explicit production profile, org ID, `password` grant, Web-to-Lead URL and `live` delivery controls. |
-| Vercel Development and Preview variables | Both environments use `webdev`, `client_credentials`, `capture`, writes `0`, isolation attestation `0`, and API version `v62.0`. Development has workflow app credentials and ordinary Preview has read-only app credentials. The two workflow OAuth variables are saved on the published `codex/salesforce-workflow-test` branch. Keep writes off outside an approved protected Preview test window. |
+| Vercel Development and Preview variables | Both environments use `webdev`, `client_credentials`, `capture`, writes `0`, isolation attestation `0`, and API version `v62.0`. Development has workflow app credentials and ordinary Preview has read-only app credentials. The two workflow OAuth variables were scoped to `codex/salesforce-workflow-test`. Keep writes off outside an approved protected Preview test window. |
 | Production deployment | `DaKuhAE5WYSTv8tPgFfM4vGFzKf4` still serves `main` at `3a8875166e9741aee3bc10449310c269cb32dbd2`. Existing deployment URL is `vpcs-nextjs-website-2rsx54rie-veteranpcs.vercel.app`. |
 | Deployment protection | Standard Vercel Authentication is enabled. The `c8db80acdc93` Preview passed two HTTP passes covering seven check groups, three anonymous `302` redirects, and two callback `401` rejection checks. Callback run 01 reached the protected route with `409`. Run 02 on `0512600bbae6` passed three pre-window and three in-window negative checks and one native positive callback. `www.veteranpcs.com` continues to return `200`. |
 | Preview cutover and retirement | At 21:48 UTC on November 25, `test.veteranpcs.com` moved to the Ready workflow Preview. Exact alias readback was verified with anonymous `302` and authenticated synthetic `200`. The legacy deployment and the 28 other original Ready Previews have been retired. The domain's persistent Git branch mapping was corrected from `dev` to `codex/salesforce-workflow-test`. The workflow branch mapping is retained. The alias was verified against final capture deployment `dpl_3rGSWimhVVeVVgFavcUXxghd36TX`. Both callback canary artifacts and the write-enabled Contact Agent artifact were retired. The `c8db80acdc93` capture backup is retained. |
@@ -55,7 +61,7 @@ Do not replace unknowns with plausible IDs. `config/salesforce/webdev.example.js
 | Local build/start | `webdev` | Same gate | Capture |
 | Automated tests/build/browser | `mock` | Synthetic mocks | Capture, external Node sockets blocked |
 | Ordinary Vercel Preview | `webdev` | Off; read-only integration user | Capture |
-| Protected `codex/salesforce-workflow-test` Preview | `webdev` | Explicit bounded test gate | Capture, later approved controlled delivery |
+| Retained workflow Preview (branch archived) | `webdev` | Off | Capture |
 | Vercel Production from `main` | `production` | Existing production behavior | `live` |
 
 `NODE_ENV` never selects an org. Local `main` is still sandbox. The production profile requires all of `VERCEL=1`, `VERCEL_ENV=production`, `VERCEL_GIT_COMMIT_REF=main` and an explicit production profile. These checks supplement credential separation; manually forged environment variables are not a credential boundary.
@@ -136,7 +142,7 @@ Keep real Salesforce SMS services, queues and workers executing after redirectin
 
 The Salesforce worker evidence is in ignored `salesforce/retrieved-private/sms-live-capture-20261125/completed.json`. The operator added two marked queue rows, observed one capture, one blocked override, zero provider receipts and no worker errors, then verified revocation of the temporary operator permission. The capture marker returned to its baseline in deployment `0Afjg0000004emrCAA`. Live provider timing and the dedicated handset remain separate checks.
 
-Use the protected workflow Preview and dedicated credentials for any sandbox callback. The Salesforce callback runs only during an authorized canary window. Native run 02 verified one HTTP `200` after the Area Assignment save and one matching Preview revalidation for its Account. The operator restored capture and removed temporary access after the canary. Use a separately approved window for other callback scenarios.
+The completed sandbox callback used a protected workflow Preview and dedicated credentials. The Salesforce callback runs only during an authorized canary window. Native run 02 verified one HTTP `200` after the Area Assignment save and one matching Preview revalidation for its Account. The operator restored capture and removed temporary access after the canary. Use a separately approved window for other callback scenarios.
 
 Inventory each schedule's class or Flow, expression, execution user, timezone and next fire time. Use the [WebDev schedule restore script](../salesforce/scripts/restore-webdev-schedules.apex) after the live sandbox capture preflight and focused scheduler tests pass. All six jobs were restored and read back. The 21:45 portal capture and the 22:00 debounce are verified. The hourly sender capture is verified. The daily sender schedule and other timer scenarios remain pending. The [workflow matrix](salesforce-webdev-workflow-matrix.md#apex-reminders-and-sender-refresh) records the exact cadence and controls. Verify scheduled Flows separately using their actual timing.
 
@@ -176,7 +182,7 @@ For a real website rehearsal, the current guard requires:
 - `VPCS_WEBDEV_TEST_RUN_ID`, a unique run marker, and `VPCS_WEBDEV_TEST_EXPIRES_AT`, an ISO expiry no more than 24 hours away.
 - Exact `VPCS_WEBDEV_TEST_EMAILS` and `VPCS_WEBDEV_TEST_PHONES`; reserved fixture numbers are capture-only.
 - Both write/isolation flags, a verified sandbox OAuth identity, and verified sandbox partner IDs.
-- A local session or the exact protected workflow-test preview branch.
+- Use a local session. The exact hosted branch recognized by the guard has been archived.
 
 After fixtures and transport evidence exist:
 
@@ -193,9 +199,9 @@ Preserve Run A alongside the successful Run B. The successful run validated one 
 1. Project `vpcs-nextjs-website`, team VeteranPCS, production branch `main`, and the current deployment are verified. See the execution ledger for the baseline.
 2. The nine existing Salesforce variables and the remaining 11 shared variables are Production-only. The three removed Preview variables were for AI, Concierge and BotID. Verify these scopes on the fresh builds.
 3. The Production profile, org ID, grant, Web-to-Lead URL and live delivery settings are in place for a future approved build.
-4. Development and Preview have sandbox targets, verified mappings and separate app credentials. The workflow-test branch is published and its OAuth pair is saved. Keep write gates off until hosted protection and containment are verified.
-5. Use the verified protection on the current workflow deployment. Recheck anonymous denial and authorized access on each replacement before enabling its write flag.
-6. Keep capture mode with the sandbox Redis database disconnected. The callback canary used a separate deployment, isolated credentials and a bounded window. Run 02 verified the native path and completed cleanup. The write-enabled Contact Agent canary verified persistence and owner routing. The welcome Flow trace, fixture closure, temporary settings removal, and final capture Preview checks are recorded in the ledger. Build fresh after environment changes because existing deployment snapshots retain their variables. `test.veteranpcs.com` now points to the protected workflow Preview, and all 29 original Previews are retired.
+4. Development and Preview have sandbox targets, verified mappings and separate app credentials. Keep Preview write gates off. See the [workflow test archive](#workflow-test-archive) before planning hosted tests.
+5. Verify anonymous denial and authorized access on each new protected Preview. Do not use the retained test deployment for a new canary.
+6. Keep capture mode with the sandbox Redis database disconnected. The callback canary used a separate deployment, isolated credentials and a bounded window. Run 02 verified the native path and completed cleanup. The write-enabled Contact Agent canary verified persistence and owner routing. The welcome Flow trace, fixture closure, temporary settings removal, and final capture Preview checks are recorded in the ledger. Build fresh after environment changes because existing deployment snapshots retain their variables. The cutover assigned `test.veteranpcs.com` to the protected workflow Preview and retired the original 29 Previews.
 7. Complete local and protected Preview tests, restore capture mode and review the exact PR commit and CI results. Confirm that any Salesforce dependencies are ready before authorizing a merge.
 8. Vercel builds the merge commit with Production variables and assigns the live domains automatically. Verify the deployment, domains and affected routes as described in [Website releases](../CLAUDE.md#website-releases). Keep sandbox Preview builds isolated.
 
