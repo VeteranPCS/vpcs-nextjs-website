@@ -38,7 +38,7 @@
     "@vercel/speed-insights": "^1.2.0",
     "ai": "^6.0.188",
     "aos": "^2.3.4",
-    "axios": "^1.16.0",
+    "axios": "^1.22.0",
     "botid": "^1.5.11",
     "chart.js": "^4.4.8",
     "cheerio": "^1.1.0",
@@ -63,7 +63,7 @@
     "styled-components": "^6.1.13",
     "yup": "^1.6.1",
     "zipcodes": "^8.0.0",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@google-analytics/data": "^5.2.1",
@@ -89,7 +89,7 @@
     "postcss": "8.5.23",
     "tailwindcss": "^3.4.1",
     "typescript": "^5",
-    "vitest": "^4.1.8"
+    "vitest": "^4.1.12"
   },
   "overridesComments": {
     "@grpc/grpc-js": "PR #88 audit triage / GHSA-5375-pq7m-f5r2 + GHSA-99f4-grh7-6pcq (high). google-gax allows ^1.12.6, so pin to the patched 1.14.4 release without changing majors.",
