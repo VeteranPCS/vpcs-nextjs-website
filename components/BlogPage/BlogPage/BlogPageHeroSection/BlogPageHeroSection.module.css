@@ -1,6 +1,20 @@
-.blogpageherosectioncontainer {
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    padding: 150px 30px;
-  }
+.hero { background:#061c40; color:white; padding:calc(var(--legacy-nav-height,80px) + 38px) 6% 50px; }
+.inner { display:grid; grid-template-columns:1.55fr 1fr; gap:6%; align-items:center; max-width:1220px; margin:auto; }
+.inner > img { width:100%; object-fit:cover; aspect-ratio:1; }
+.inner h1 { font-weight:800; line-height:1.12; letter-spacing:-.035em; font-size:clamp(36px,4.6vw,68px); margin:24px 0 36px; }
+.inner h1 span { white-space:nowrap; position:relative; }
+.inner h1 span::after { content:''; position:absolute; inset:100% -5% auto; height:.22em; background:url('/images/steph/vet-679/underline.svg') center / 100% 100% no-repeat; }
+.inner p { font-size:clamp(16px,1.55vw,22px); }
+.inner form { margin-top:clamp(30px,4vw,60px); gap:16px; max-width:570px; }
+.inner input { border-radius:5px; min-width:0; padding-left:48px; color:#061c40; background:white url('/images/steph/vet-675/icons/search.svg') 15px center / 21px no-repeat; }
+.inner button { background:#a91f23; border-radius:5px; padding-inline:clamp(16px,3vw,46px); font-weight:700; }
+.inner button:hover { background:#861719; }
+.inner form :focus-visible { outline:3px solid white; outline-offset:4px; }
+@media (max-width:767px) {
+  .inner { grid-template-columns:1fr; gap:28px; }
+  .inner > img { aspect-ratio:1.8; object-position:50% 40%; }
+  .inner h1 { font-size:clamp(29px,8.6vw,48px); }
+  .inner form { gap:10px; }
+  .inner input { padding:12px 6px 12px 35px; background-position:10px center; background-size:17px; }
+  .hero { padding-bottom:24px; }
+}

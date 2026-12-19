@@ -10,7 +10,8 @@ import LeadCaptureDialog from '@/components/redesign/LeadCaptureDialog';
 import HomeSearch from './HomeSearch';
 import HomeMap, { Benefits, SectionStar } from './HomeMap';
 import HomeReviews from './HomeReviews';
-import HomeBonus from './HomeBonus';
+import Mission from './Mission';
+import MovingBonusCalculator from '@/components/PcsResources/MovingBonusCalculator/MovingBonusCalculator';
 import HomeCta from './HomeCta';
 import HomeImpact, { LenderImpactBadge } from './HomeImpact';
 import styles from './StephHomepage.module.css';
@@ -21,11 +22,10 @@ function Guide({ lender = false }: { lender?: boolean }) {
 export default async function StephHomepage() {
   const { reviews } = await fetchGoogleReviews();
   const written = reviews.filter((review) => review.comment?.trim()).slice(0, 6);
-  const steps = [ ['location.svg', 'Tell us where you’re moving', 'Share a few details about your move.'], ['people.svg', 'Agent & VA Loan Expert', 'We connect you with trusted experts.'], ['Loanred.svg', 'Receive your VeteranPCS Bonus', 'Get cash back up to $4,000 at closing.'], ['Giveback.svg', '10% back', 'A portion of every closing goes back to military charities.'] ];
   return <main className={styles.home}>
     <section className={styles.hero} aria-labelledby="home-hero-title"><div className={styles.heroInner}><div className={styles.heroCopy}><p className={styles.heroEyebrow}><span aria-hidden="true">★</span> Free Military-Friendly Agent Matching</p><h1 id="home-hero-title">Together,<br />We’ll Make <span className={styles.brush}>It Home.</span></h1><p className={styles.heroSubtitle}>Veteran & Military Spouse Real Estate Agents and VA Loan Experts.</p><div className={styles.heroChecks}><p><HomeIcon name="check" />Free to Use</p><p><HomeIcon name="check" />Get Cash Back</p></div></div><div className={styles.heroArt}><Image className={styles.heroComposite} src="/images/steph/vet-675/hero-house-check.webp" alt="Military family holding their VeteranPCS Bonus check in front of their home" width={2200} height={1595} sizes="(max-width:767px) 100vw, 55vw" priority /></div></div><div className={styles.heroSearch}><HomeSearch guide={<Guide />} /></div></section>
-    <section className={styles.mission} aria-labelledby="homepage-mission"><div className={styles.missionIntro}><h2 id="homepage-mission">Our Mission. Your <span>Move.</span></h2><p>We make your PCS move easier, more rewarding, and give back along the way.</p><small><Image src="/icon/Loan.svg" width={16} height={16} alt="" />Our service is 100% FREE for military families.</small></div><ol>{steps.map(([icon, title, copy], index) => <li key={title}><span className={styles.stepNumber}>{index + 1}</span><span aria-hidden="true" data-mission-pictogram={icon} className={styles.missionPictogram} style={{ maskImage: `url(${icon === 'Loanred.svg' || icon === 'Giveback.svg' ? `/icon/${icon}` : `/images/steph/vet-675/icons/${icon}`})` }}/><div><h3>{title}</h3><p>{copy}</p></div></li>)}</ol><small className={styles.missionMobileFree}>Our service is 100% FREE<br /> for military families.</small></section>
-    <HomeMap /><HomeBonus /><HomeReviews reviews={written} />
+    <Mission />
+    <HomeMap /><MovingBonusCalculator surface="homepage" /><HomeReviews reviews={written} />
     <HomeImpact />
     <HomePartners partners={HOME_PARTNERS} />
     <section className={styles.lender} aria-labelledby="home-lender-title"><div className={styles.lenderInner}><div className={styles.lenderPhoto}><LenderImpactBadge/><Image src="/images/redesign/home-lender-family.webp" width={560} height={560} alt="VeteranPCS military family holding their VeteranPCS Bonus check" loading="eager" /></div><div className={styles.lenderCopy}><SectionStar /><h2 id="home-lender-title">Together, We’ll<br /> Make It <span className={styles.brush}>Home.</span></h2><p>Connect with our veteran and military spouse<br className={styles.desktopOnly} /> VA loan experts to guide you through your next move.</p><Benefits lender /><HomeCta href="/contact-lender" id="homepage_lender_expert" intent="contact_lender">Contact a VA Loan Expert</HomeCta><small>Our service is 100% FREE</small><Guide lender /></div></div></section>

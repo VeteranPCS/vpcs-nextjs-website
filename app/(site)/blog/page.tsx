@@ -1,3 +1,4 @@
+import FeaturedReads from '@/components/BlogPage/BlogPage/FeaturedReads';
 import BlogPageHeroSection from "@/components/BlogPage/BlogPage/BlogPageHeroSection/BlogPageHeroSection";
 import CategoryNavStrip from "@/components/BlogPage/BlogPage/CategoryNavStrip";
 import StartHereRow from "@/components/BlogPage/BlogPage/StartHereRow";
@@ -76,11 +77,9 @@ export default async function Home() {
     return <p>Failed to load the blog.</p>;
   }
 
-  // usedSlugs dedupes the editorial sections (hero, start-here, category
-  // rails) against each other (fixes the old duplicate-hero bug). The
-  // "Latest guides" grid is exempt: it is archive page 1 (see below).
-  const hero = blogs[0]!; // non-empty: length checked above
-  const usedSlugs = new Set<string>([hero.slug]);
+  // Keep the four editorial picks intact even if one is also a new release.
+  const featured = blogs.slice(0, 3);
+  const usedSlugs = new Set<string>();
   const blogsBySlug = new Map(blogs.map((blog) => [blog.slug, blog]));
 
   // Start-here row: editorial pillar picks, newest-unused fallback.
@@ -93,6 +92,7 @@ export default async function Home() {
     startHerePosts.push(post);
     usedSlugs.add(post.slug);
   }
+  for (const post of featured) usedSlugs.add(post.slug);
   for (const post of blogs) {
     if (startHerePosts.length >= START_HERE_MAX) break;
     if (usedSlugs.has(post.slug)) continue;
@@ -152,7 +152,7 @@ export default async function Home() {
   });
 
   return (
-    <>
+    <main>
       {/* Plain script tags (not next/script) so the JSON-LD is in the SSR HTML. */}
       <script
         id="json-ld-blog-collection"
@@ -164,17 +164,15 @@ export default async function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
       />
-      <BlogPageHeroSection blog={hero} />
-      <CategoryNavStrip items={navItems} />
+      <BlogPageHeroSection />
       <StartHereRow items={startHerePosts.map(toBlogCardData)} />
+      <FeaturedReads posts={featured.map(toBlogCardData)} />
+      <CategoryNavStrip items={navItems} />
       {rails.map(({ component, items }) => (
-        <section
-          key={component.slug}
-          className={component.slug === "pcs-help" ? undefined : "bg-[#F4F5F9]"}
-        >
+        <section key={component.slug}>
           <BlogCardRail
             items={items}
-            variant={component.slug === "pcs-help" ? "default" : "compact"}
+            variant={component.slug === "pcs-help" ? "default" : "topic"}
             heading={component.label}
             headingHref={`/blog/category/${component.slug}`}
             headingLinkLabel="View all"
@@ -189,7 +187,7 @@ export default async function Home() {
       ))}
       <BlogCta />
       <StateBrowseRail states={stateItems} />
-      <section className="border-t border-[#E2E4E5]">
+      <section id="latest-guides" className="border-t border-[#E2E4E5]">
         <BlogCardRail
           items={latestPosts.map(toBlogCardData)}
           variant="compact"
@@ -211,6 +209,6 @@ export default async function Home() {
         </div>
       </section>
       <KeepInTouch />
-    </>
+    </main>
   );
 }

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 19.87 19.86">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #282e6d;
+      }
+    </style>
+    <symbol id="x" viewBox="0 0 89.07 89.05">
+      <g id="rJbCrS.tif">
+        <g>
+          <path class="cls-1" d="M47.05,89.05h-4.95l-8.11-1.33C17.7,83.7,4.67,70.48,1.18,54.03L.04,46.97c.08-1.64-.11-3.32,0-4.95C2.98.16,56.83-15.7,81.02,19.02c19.88,28.53.77,67.61-33.48,69.74l-.49.29ZM64.37,18.81c-.02.37-.19.67-.44.93-5.6,5.75-10.95,11.74-16.41,17.63l-13.92-18.56h-16.24l20.95,28.32-20.95,23.05h4.48l19.02-20.11,14.54,20.11h16.39l-21.97-29.86,19.5-21.51h-4.95Z"/>
+          <polygon class="cls-1" points="64.99 66.77 57.72 66.77 34.56 36.1 24.47 22.21 31.74 22.21 64.99 66.77"/>
+        </g>
+      </g>
+    </symbol>
+  </defs>
+  <g id="Layer_1-2" data-name="Layer 1">
+    <use width="89.07" height="89.05" transform="scale(.22)" xlink:href="#x"/>
+  </g>
+</svg>

@@ -6,6 +6,7 @@ type Props = {
   inputClassName?: string;
   buttonClassName?: string;
   defaultQuery?: string;
+  buttonLabel?: string;
 };
 
 export default function BlogSearchForm({
@@ -14,6 +15,7 @@ export default function BlogSearchForm({
   inputClassName = '',
   buttonClassName = '',
   defaultQuery = '',
+  buttonLabel,
 }: Props) {
   return (
     <form className={`flex w-full ${className}`} method="GET" action="/blog-search">
@@ -31,7 +33,7 @@ export default function BlogSearchForm({
         aria-label="Search guides"
         className={`min-h-11 bg-[#292F6C] hover:bg-[#20275c] text-white px-4 py-3 rounded-r-md focus:outline-none focus:ring-2 focus:ring-[#292F6C] focus:ring-offset-2 ${buttonClassName}`}
       >
-        <Image src="/icon/search.svg" width={20} height={20} alt="" loading="eager" />
+        {buttonLabel ?? <Image src="/icon/search.svg" width={20} height={20} alt="" loading="eager" />}
       </button>
     </form>
   );

@@ -1,11 +1,8 @@
 import { Metadata } from "next";
 import HowItWorkHeroSection from "@/components/HowItWork/HowItWorkHeroSection/HowItWorkHeroSection";
-import Covered from "@/components/homepage/Covered/Covered";
 import HowItWorksDetails from "@/components/HowItWork/HowItWorksDetails/HowItWorksDetails";
 import HowItWorksJsonLd from "@/components/HowItWork/HowItWorksDetails/HowItWorksJsonLd";
 import KeepInTouch from "@/components/homepage/KeepInTouch/KeepInTouch";
-import StateMap from "@/components/homepage/StateMap";
-import MovingBonusCalculator from "@/components/PcsResources/MovingBonusCalculator/MovingBonusCalculator";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 const META_TITLE = "How VeteranPCS Works: Free, Vetted Military Agents & Bonus";
@@ -48,18 +45,6 @@ export default function HowItWorksPage() {
     <main>
       <HowItWorksJsonLd />
       <HowItWorkHeroSection />
-      <div className="mt-10">
-        <MovingBonusCalculator />
-      </div>
-      <div id="agent-map" className="bg-[#aeb0c7] pt-24 lg:pt-32 xl:pt-40">
-        <StateMap
-          title="Buying or Selling?"
-          subTitle="Choose a state below to connect with our veteran and military spouse agents and lenders"
-          buttonText="Don't want to browse? Find an Agent For Me"
-          buttonLink="/contact-agent"
-        />
-      </div>
-      <Covered />
       <HowItWorksDetails />
       <KeepInTouch />
     </main>

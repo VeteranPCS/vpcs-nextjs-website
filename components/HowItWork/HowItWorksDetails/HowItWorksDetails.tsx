@@ -5,10 +5,10 @@ import TrackedCtaLink from "@/components/common/TrackedCtaLink";
 import { MOVE_IN_BONUS } from "@/lib/content/how-it-works";
 import {
   HOW_IT_WORKS_CONTENT,
+  SERVICE_CONNECTION,
   MOVE_IN_BONUS_CONTENT,
 } from "./howItWorksContent";
 
-const SERVICE = HOW_IT_WORKS_CONTENT["4f9600b4-0e71-492e-a8ce-2b7036b7d844"];
 const ELIGIBILITY = HOW_IT_WORKS_CONTENT["05606310-8d1a-4c67-ae2f-a9aaad24dc2f"];
 const DIFFERENT = HOW_IT_WORKS_CONTENT["117273c4-d4b5-44ef-954e-81b73dc6dbfe"];
 const AGENTS = HOW_IT_WORKS_CONTENT["4762721d-0adf-43f8-b574-60f1d9ea5cb2"];
@@ -27,16 +27,6 @@ const bodyClasses = [
   "[&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-6 [&_ul]:space-y-2",
   "[&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-6 [&_ol]:space-y-2",
   "[&_li]:leading-relaxed",
-].join(" ");
-
-// Section A only: restyle the body's FIRST <ul> (the key-facts strip) as
-// check-icon rows. Higher-specificity selectors override the generic list
-// styling above; the check icon is decorative chrome drawn with ::before.
-const keyFactsClasses = [
-  "[&>ul:first-of-type]:list-none [&>ul:first-of-type]:pl-0 [&>ul:first-of-type]:mb-10 [&>ul:first-of-type]:space-y-4",
-  "[&>ul:first-of-type>li]:relative [&>ul:first-of-type>li]:pl-11",
-  "[&>ul:first-of-type>li]:font-poppins [&>ul:first-of-type>li]:font-medium [&>ul:first-of-type>li]:text-primary [&>ul:first-of-type>li]:text-[17px] [&>ul:first-of-type>li]:leading-7",
-  "[&>ul:first-of-type>li]:before:content-[''] [&>ul:first-of-type>li]:before:absolute [&>ul:first-of-type>li]:before:left-0 [&>ul:first-of-type>li]:before:top-0.5 [&>ul:first-of-type>li]:before:h-7 [&>ul:first-of-type>li]:before:w-7 [&>ul:first-of-type>li]:before:bg-[url('/icon/checkred.svg')] [&>ul:first-of-type>li]:before:bg-contain [&>ul:first-of-type>li]:before:bg-no-repeat",
 ].join(" ");
 
 const tableHeaderCell =
@@ -64,10 +54,8 @@ function SectionBand({
 export default function HowItWorksDetails() {
   return (
     <>
-      {/* A - How the VeteranPCS Service Works */}
-      <SectionBand id={SERVICE.slug}>
-        <h2 className={headingClasses}>{SERVICE.title}</h2>
-        <div className={`${bodyClasses} ${keyFactsClasses}`}>{SERVICE.body}</div>
+      <SectionBand id="connecting-with-an-agent">
+        <div className={bodyClasses}>{SERVICE_CONNECTION}</div>
         <TrackedCtaLink
           href="#agent-map"
           cta={{

@@ -1,110 +1,85 @@
-import React from "react";
-import classes from "./HowItWorkHeroSection.module.css";
-import Image from "next/image";
-import howItWorksService from "@/services/howItWorksService";
-import { HowItWorksContentProps } from '@/services/howItWorksService';
-import Button from "@/components/common/Button";
-import Link from "next/link";
+import Image from 'next/image';
+import Link from 'next/link';
+import { getHowItWorksSection } from '@/lib/content/how-it-works';
+import HomeMap, { SectionStar } from '@/components/homepage/StephHomepage/HomeMap';
+import Mission from '@/components/homepage/StephHomepage/Mission';
+import MovingBonusCalculator from '@/components/PcsResources/MovingBonusCalculator/MovingBonusCalculator';
+import home from '@/components/homepage/StephHomepage/StephHomepage.module.css';
+import { HOW_IT_WORKS_CONTENT, SERVICE_COST, SERVICE_FACTS } from '../HowItWorksDetails/howItWorksContent';
+import styles from './HowItWorkHeroSection.module.css';
 
-const militaryBonusNotes = [
-  "Note: You will be eligible for the military bonus or relocation grant when you contact an agent through the VeteranPCS website. If you do not use the website to sign up with your agent you may not be eligible for the military bonus.",
-  "Note: the $200-$4,000 military bonus only applies when you work with a real estate agent from VeteranPCS. The lenders associated with VeteranPCS can save you additional money. The $200-$4,000 military bonus only applies if you connect with your agent through our website.",
-];
+const service = HOW_IT_WORKS_CONTENT['4f9600b4-0e71-492e-a8ce-2b7036b7d844'];
 
-const getBlockText = (block: HowItWorksContentProps["description"][number]) =>
-  block.children.map((child) => child.text).join(" ").replace(/\s+/g, " ").trim();
-
-async function HowItWorkHeroSection() {
-  let overviewSection: HowItWorksContentProps | null = null;
-
-  try {
-    overviewSection = await howItWorksService.fetchOverviewSection("how-veteranpcs-works");
-  } catch (error) {
-    console.error("Error fetching blogs", error);
-  }
-
-  if (!overviewSection) {
-    return <p>Failed to load the How It Works Overview Section.</p>;
-  }
-
-  const heroBullets = overviewSection.description.map((item) => ({
-    key: item._key,
-    text: getBlockText(item),
-  })).filter(({ text }) => text);
+export default function HowItWorkHeroSection() {
+  const overview = getHowItWorksSection('how-veteranpcs-works');
+  if (!overview) throw new Error('Missing How VeteranPCS Works overview');
+  const [intro, ...conditions] = overview.description;
+  const title = overview.component_header
+    .flatMap((block) => block.children.map((span) => span.text))
+    .join('');
 
   return (
-    <div className="relative">
-      <div className={classes.HowitworkHeroSectionContainer}>
-        <div className="container mx-auto">
-          <div className="items-start justify-between gap-4">
-            <div className="mx-auto text-left w-full order-2 md:order-none">
-              <h1 className="text-white md:text-[52px] text-[32px] poppins leading-[1.3]">
-                {overviewSection.component_header[0]?.children.map((child) =>
-                  child.marks.includes("strong") ? (
-                    <span key={child._key} className="font-bold">
-                      {child.text}
-                    </span>
-                  ) : (
-                    child.text
-                  )
-                )}
-              </h1>
-              <div className="mb-10 mt-10">
-                <ol className="flex list-none flex-col md:flex-row md:flex-wrap md:justify-between">
-                  {heroBullets.map((item) => (
-                    <li key={item.key} className="flex items-start gap-4 my-4 md:w-[48%]">
-                      <Image
-                        width={100}
-                        height={100}
-                        src="/icon/checkred.svg"
-                        alt=""
-                        className="w-7 h-7 mt-2"
-                        loading="eager"
-                      />
-                      <p className="text-white poppins lg:text-[24px] md:text-[20px] sm:text-[16px] text-[16px] font-medium text-sm lg:w-[450px] w-full leading-8">
-                        {item.text}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-                <div className="mt-5 flex flex-col items-center gap-3 sm:mt-6">
-                  <p className="text-center text-white poppins text-[18px] md:text-[20px] lg:text-[22px] font-semibold">
-                    It&apos;s that easy!
-                  </p>
-                  <Link href="/how-it-works#agent-map">
-                    <Button buttonText="Find an Agent" />
-                  </Link>
-                </div>
-                <details className="mx-auto mt-5 max-w-3xl border-t border-white/20 pt-4 text-white/85">
-                  <summary className="mx-auto w-fit cursor-pointer poppins text-[14px] font-semibold text-white/90 underline decoration-white/30 underline-offset-4 marker:text-white/70">
-                    Military bonus eligibility details
-                  </summary>
-                  <div className="mt-4 space-y-3 text-left">
-                    {militaryBonusNotes.map((note) => (
-                      <p key={note} className="poppins text-[13px] sm:text-[14px] leading-6">
-                        {note}
-                      </p>
-                    ))}
-                  </div>
-                </details>
-
-              </div>
-              <div className="absolute bottom-[-15%] left-1/2 transform -translate-x-1/2 pointer-events-none">
-                <Image
-                  width={1000}
-                  height={1000}
-                  src="/icon/VeteranPCS-logo_wht-outline.svg"
-                  alt=""
-                  className="sm:w-[250px] w-[200px] h-auto"
-                  loading="eager"
-                />
-              </div>
-            </div>
+    <div className={home.home}>
+      <section className={styles.hero}>
+        <Image
+          src="/images/steph/vet-679/how-it-works.webp"
+          alt="A service member talking with a real estate agent"
+          width={1688}
+          height={1118}
+          priority
+          sizes="(max-width:767px) 100vw, 60vw"
+        />
+        <div className={styles.heroInner}>
+          <h1>{title}</h1>
+          <p>{intro?.children.map((span) => span.text)}</p>
+          <div className={styles.actions}>
+            <Link href="#agent-map" className={home.button}>
+              Find an Agent <span aria-hidden="true">›</span>
+            </Link>
+            <Link href="#estimate-bonus">
+              Estimate my bonus <span aria-hidden="true">›</span>
+            </Link>
           </div>
         </div>
-      </div>
+      </section>
+      <Mission />
+      <MovingBonusCalculator surface="how-it-works">
+        <div className={styles.eligibility}>
+          <SectionStar />
+          <h2>Your VeteranPCS Bonus</h2>
+          <p>
+            Eligible buyers and sellers can receive $200 to $4,000 at closing when they buy or sell with a
+            VeteranPCS agent.
+          </p>
+          <div className={styles.conditions}>
+            <h3>Military bonus eligibility details</h3>
+            <ul>
+              {conditions.map((block) => (
+                <li key={block._key}>{block.children.map((span) => span.text)}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </MovingBonusCalculator>
+      <section className={styles.service} id={service.slug}>
+        <div className={styles.summary}>
+          <div>
+            <SectionStar />
+            <h2>{service.title}</h2>
+            <p>Military families helping military families move.</p>
+            {SERVICE_FACTS}
+          </div>
+          <Image
+            src="/images/steph/vet-679/service.webp"
+            alt="A military family receiving their VeteranPCS Bonus check"
+            width={850}
+            height={904}
+            sizes="(max-width:767px) 80vw, 360px"
+          />
+        </div>
+        <div className={styles.cost}>{SERVICE_COST}</div>
+      </section>
+      <HomeMap pageType="how_it_works" />
     </div>
   );
-};
-
-export default HowItWorkHeroSection;
+}

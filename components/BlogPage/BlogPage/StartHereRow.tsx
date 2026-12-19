@@ -1,46 +1,58 @@
-import BlogCard from "@/components/Blog/BlogCard/BlogCard";
-import type { BlogCardData } from "@/lib/blog/cards";
+import Image from 'next/image';
+import TrackedCtaLink from '@/components/common/TrackedCtaLink';
+import { buildBlogCardCta, type BlogCardData } from '@/lib/blog/cards';
+import styles from './Landing.module.css';
 
-type Props = {
-  items: BlogCardData[];
-};
+function pillarIcon(post: BlogCardData) {
+  if (post.badge === 'VA Loan Help') return 'shield';
+  if (post.slug.includes('bah-rates')) return 'calculator';
+  if (post.badge === 'U.S. Military Bases') return 'pin';
+  return 'house';
+}
 
-/**
- * Editorial "start here" row: 3-4 pillar guides for first-time visitors.
- * The page assembles the list (pillar picks with newest-unused fallback);
- * this component only renders it.
- */
-export default function StartHereRow({ items }: Props) {
+export default function StartHereRow({ items }: { items: BlogCardData[] }) {
   if (!items.length) return null;
-
   return (
-    <section className="bg-[#F4F5F9] px-5 py-10">
-      <div className="container mx-auto">
-        <h2 className="text-[#292F6C] md:text-[42px] text-[30px] font-bold">
-          Start here
-        </h2>
-        <p className="mt-3 max-w-2xl text-[#495057] roboto text-base leading-7">
-          New to military moves or VA loans? These guides cover the basics
-          before you dig into a specific base or state.
-        </p>
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {items.map((item) => (
-            <div
-              key={item.slug}
-              className="overflow-hidden rounded-lg border border-[#E2E4E5]"
-            >
-              <BlogCard
-                data={item}
-                variant="compact"
-                cta={{
-                  ctaId: "blog_landing_start_here",
-                  ctaPosition: "blog_landing_start_here",
-                  pageType: "blog_landing",
-                }}
+    <section className={styles.pillars} aria-labelledby="recommended-reads">
+      <p className={styles.eyebrow}>Recommended reads</p>
+      <h2 id="recommended-reads">A confident move starts here.</h2>
+      <p>
+        Planning a PCS or buying your first home? Start with these essential guides for military families.
+      </p>
+      <div className={styles.cards}>
+        {items.map((item) => (
+          <TrackedCtaLink
+            key={item.slug}
+            href={'/blog/' + item.slug}
+            className={styles.card}
+            cta={buildBlogCardCta(
+              {
+                ctaId: 'blog_landing_start_here',
+                ctaPosition: 'blog_landing_start_here',
+                pageType: 'blog_landing',
+              },
+              item.slug,
+            )}
+          >
+            <div className={styles.eyebrow}>
+              <Image
+                src={'/images/steph/vet-679/pillar-' + pillarIcon(item) + '.svg'}
+                width={58}
+                height={58}
+                alt=""
               />
+              {item.badge}
             </div>
-          ))}
-        </div>
+            <h3>{item.shortTitle || item.title}</h3>
+            <p>{item.description}</p>
+            <div className={styles.cardFooter}>
+              <strong>
+                Read the guide <span aria-hidden="true">›</span>
+              </strong>
+              <span>{item.readTimeMinutes} min read</span>
+            </div>
+          </TrackedCtaLink>
+        ))}
       </div>
     </section>
   );
