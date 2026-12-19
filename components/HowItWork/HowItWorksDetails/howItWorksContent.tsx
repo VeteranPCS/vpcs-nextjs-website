@@ -40,6 +40,123 @@ export type HowItWorksSectionContent = {
   body: ReactNode;
 };
 
+export const SERVICE_FACTS = (
+  <>
+    {/* first <ul> is the key-facts strip */}
+    <ul>
+      <li>
+        The VeteranPCS service is <strong>free to use</strong>.
+      </li>
+      <li>
+        Your agent pays VeteranPCS a <strong>30% referral fee</strong> at closing.
+      </li>
+      <li>
+        You receive a <strong>VeteranPCS Bonus</strong> of $200 to $4,000 when
+        your state allows it.
+      </li>
+      <li>
+        10% of your bonus amount also goes to <strong>military charities</strong>.
+      </li>
+    </ul>
+  </>
+);
+
+export const SERVICE_COST = (
+  <>
+    <h3>What does it cost?</h3>
+    <p className={bodyParagraph}>
+      The VeteranPCS service is free to use. Your agent pays VeteranPCS a referral fee.
+      The fee comes out of the commission they earn when you buy or sell a home through
+      the site.
+    </p>
+    <p className={bodyParagraph}>
+      VeteranPCS then shares part of that referral fee with you as your VeteranPCS Bonus
+      at or after closing.
+    </p>
+  </>
+);
+
+export const SERVICE_CONNECTION = (
+  <>
+    <h3>Connecting with an agent</h3>
+    <p className={bodyParagraph}>
+      You can{' '}
+      <a href="#agent-map" className={bodyLink}>
+        browse agents by state
+      </a>{' '}
+      and contact them through the website. Click the “Get in Contact” button and fill
+      out a short form to connect with that agent.
+    </p>
+    <ul>
+      <li>
+        Your information is <strong>never shared or sold</strong>. The only purpose of
+        the form is to connect you with that agent.
+      </li>
+      <li>
+        When you submit the form, you receive an auto-email with that agent’s contact
+        information. The agent receives an email with your information. You can start
+        talking right away.
+      </li>
+      <li>
+        If you sign an agency agreement with an agent, that contract happens outside the
+        website. VeteranPCS is not a party to it.
+      </li>
+      <li>
+        You <strong>must agree to receive periodic communications</strong> from us to
+        use the service and receive the VeteranPCS Bonus. We track key dates to make
+        sure you receive your bonus.
+      </li>
+    </ul>
+    <h3>Interviewing agents</h3>
+    <p className={bodyParagraph}>
+      Fill out forms for as many agents as you like. Interview them yourself and pick
+      the one who fits you best.
+    </p>
+    <ul>
+      <li>
+        Agents are not entitled to every lead from the website. You choose your agent.
+        VeteranPCS tells each agent your decision so communication stays clear.
+      </li>
+      <li>
+        Already signed a valid agency agreement with another agent? VeteranPCS is not a
+        party to that contract and will not attempt to break it.
+      </li>
+    </ul>
+    <h3>Follow up</h3>
+    <p className={bodyParagraph}>
+      We keep in contact with you and your agent through the whole process. We want to
+      be sure you receive the quality of service we expect from every agent on
+      VeteranPCS.
+    </p>
+    <ul>
+      <li>
+        If you are ever dissatisfied with the level of service, let us know. We will
+        investigate and may suspend that agent’s use of our services.
+      </li>
+      <li>
+        When you close on your home, your agent pays VeteranPCS a 30% referral fee from
+        their total commission. VeteranPCS then sends your VeteranPCS Bonus to you if
+        your state allows it (see How the VeteranPCS Bonus Works).
+      </li>
+    </ul>
+  </>
+);
+
+const BONUS_FAQS = [
+  {
+    question: 'Is VeteranPCS free to use?',
+    answer: 'Yes. VeteranPCS is free for military families to use to connect with agents and VA loan experts.',
+  },
+  {
+    question: 'Can I qualify if I already know the agent?',
+    answer: 'Connect with your agent through the VeteranPCS website. If you connected independently, ask VeteranPCS to confirm your options.',
+  },
+  {
+    question: 'What if the Bonus is unavailable in my state?',
+    answer: 'VeteranPCS may offer a Relocation Grant, subject to application and approval.',
+  },
+];
+
 export const HOW_IT_WORKS_CONTENT: Readonly<
   Record<HowItWorksSectionId, HowItWorksSectionContent>
 > = {
@@ -50,93 +167,9 @@ export const HOW_IT_WORKS_CONTENT: Readonly<
     title: 'How the VeteranPCS Service Works',
     body: (
       <>
-        {/* first <ul> is the key-facts strip */}
-        <ul>
-          <li>
-            The VeteranPCS service is <strong>free to use</strong>.
-          </li>
-          <li>
-            Your agent pays VeteranPCS a <strong>30% referral fee</strong> at closing.
-          </li>
-          <li>
-            You receive a <strong>VeteranPCS Bonus</strong> of $200 to $4,000 when
-            your state allows it.
-          </li>
-          <li>
-            10% of your bonus amount also goes to <strong>military charities</strong>.
-          </li>
-        </ul>
-        <h3>What does it cost?</h3>
-        <p className={bodyParagraph}>
-          The VeteranPCS service is free to use. Your agent pays VeteranPCS a referral fee.
-          The fee comes out of the commission they earn when you buy or sell a home through
-          the site.
-        </p>
-        <p className={bodyParagraph}>
-          VeteranPCS then shares part of that referral fee with you as your VeteranPCS Bonus
-          at or after closing.
-        </p>
-        <h3>Connecting with an agent</h3>
-        <p className={bodyParagraph}>
-          You can{' '}
-          <a href="#agent-map" className={bodyLink}>
-            browse agents by state
-          </a>{' '}
-          and contact them through the website. Click the “Get in Contact” button and fill
-          out a short form to connect with that agent.
-        </p>
-        <ul>
-          <li>
-            Your information is <strong>never shared or sold</strong>. The only purpose of
-            the form is to connect you with that agent.
-          </li>
-          <li>
-            When you submit the form, you receive an auto-email with that agent’s contact
-            information. The agent receives an email with your information. You can start
-            talking right away.
-          </li>
-          <li>
-            If you sign an agency agreement with an agent, that contract happens outside the
-            website. VeteranPCS is not a party to it.
-          </li>
-          <li>
-            You <strong>must agree to receive periodic communications</strong> from us to
-            use the service and receive the VeteranPCS Bonus. We track key dates to make
-            sure you receive your bonus.
-          </li>
-        </ul>
-        <h3>Interviewing agents</h3>
-        <p className={bodyParagraph}>
-          Fill out forms for as many agents as you like. Interview them yourself and pick
-          the one who fits you best.
-        </p>
-        <ul>
-          <li>
-            Agents are not entitled to every lead from the website. You choose your agent.
-            VeteranPCS tells each agent your decision so communication stays clear.
-          </li>
-          <li>
-            Already signed a valid agency agreement with another agent? VeteranPCS is not a
-            party to that contract and will not attempt to break it.
-          </li>
-        </ul>
-        <h3>Follow up</h3>
-        <p className={bodyParagraph}>
-          We keep in contact with you and your agent through the whole process. We want to
-          be sure you receive the quality of service we expect from every agent on
-          VeteranPCS.
-        </p>
-        <ul>
-          <li>
-            If you are ever dissatisfied with the level of service, let us know. We will
-            investigate and may suspend that agent’s use of our services.
-          </li>
-          <li>
-            When you close on your home, your agent pays VeteranPCS a 30% referral fee from
-            their total commission. VeteranPCS then sends your VeteranPCS Bonus to you if
-            your state allows it (see How the VeteranPCS Bonus Works).
-          </li>
-        </ul>
+        {SERVICE_FACTS}
+        {SERVICE_COST}
+        {SERVICE_CONNECTION}
       </>
     ),
   },
@@ -170,6 +203,13 @@ export const HOW_IT_WORKS_CONTENT: Readonly<
           </Link>
           .
         </p>
+        <h3>Frequently asked questions</h3>
+        {BONUS_FAQS.map(({ question, answer }) => (
+          <div key={question}>
+            <h3>{question}</h3>
+            <p className={bodyParagraph}>{answer}</p>
+          </div>
+        ))}
       </>
     ),
   },
@@ -426,6 +466,7 @@ export type FaqJsonLdPair = {
  * page copy; a consistency test asserts that.
  */
 export const FAQ_JSONLD: ReadonlyArray<FaqJsonLdPair> = [
+  ...BONUS_FAQS,
   {
     question: 'What does it cost?',
     answer:

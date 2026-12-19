@@ -3,7 +3,7 @@
     "_id": "05606310-8d1a-4c67-ae2f-a9aaad24dc2f",
     "_type": "how_veterence_pcs_works",
     "_createdAt": "2024-12-18T10:33:47Z",
-    "_updatedAt": "2026-07-20T00:00:00Z",
+    "_updatedAt": "2026-12-19T19:45:00Z",
     "component_header": [
       {
         "_key": "4395e3cdfeea",
@@ -157,6 +157,104 @@
             "href": "/terms-of-use"
           }
         ],
+        "style": "normal"
+      },
+      {
+        "_key": "bonus-faq",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "bonus-faq-text",
+            "_type": "span",
+            "marks": [],
+            "text": "Frequently asked questions"
+          }
+        ],
+        "markDefs": [],
+        "style": "h3"
+      },
+      {
+        "_key": "bonus-q0",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "bonus-q0-text",
+            "_type": "span",
+            "marks": [],
+            "text": "Is VeteranPCS free to use?"
+          }
+        ],
+        "markDefs": [],
+        "style": "h3"
+      },
+      {
+        "_key": "bonus-a0",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "bonus-a0-text",
+            "_type": "span",
+            "marks": [],
+            "text": "Yes. VeteranPCS is free for military families to use to connect with agents and VA loan experts."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      },
+      {
+        "_key": "bonus-q1",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "bonus-q1-text",
+            "_type": "span",
+            "marks": [],
+            "text": "Can I qualify if I already know the agent?"
+          }
+        ],
+        "markDefs": [],
+        "style": "h3"
+      },
+      {
+        "_key": "bonus-a1",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "bonus-a1-text",
+            "_type": "span",
+            "marks": [],
+            "text": "Connect with your agent through the VeteranPCS website. If you connected independently, ask VeteranPCS to confirm your options."
+          }
+        ],
+        "markDefs": [],
+        "style": "normal"
+      },
+      {
+        "_key": "bonus-q2",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "bonus-q2-text",
+            "_type": "span",
+            "marks": [],
+            "text": "What if the Bonus is unavailable in my state?"
+          }
+        ],
+        "markDefs": [],
+        "style": "h3"
+      },
+      {
+        "_key": "bonus-a2",
+        "_type": "block",
+        "children": [
+          {
+            "_key": "bonus-a2-text",
+            "_type": "span",
+            "marks": [],
+            "text": "VeteranPCS may offer a Relocation Grant, subject to application and approval."
+          }
+        ],
+        "markDefs": [],
         "style": "normal"
       }
     ],
@@ -1415,33 +1513,17 @@
     "_id": "845ffc52-f46f-4aad-8c7e-b1b3571c698f",
     "_type": "how_veterence_pcs_works",
     "_createdAt": "2024-12-18T09:23:14Z",
-    "_updatedAt": "2026-07-20T00:00:00Z",
+    "_updatedAt": "2026-12-19T19:45:00Z",
     "component_header": [
       {
-        "_key": "88865c5328b2",
+        "_key": "overview-title",
         "_type": "block",
         "children": [
           {
-            "_key": "dcc3ee078f780",
-            "_type": "span",
-            "marks": [
-              "strong"
-            ],
-            "text": "How"
-          },
-          {
-            "_key": "fee666740c61",
+            "_key": "overview-title-text",
             "_type": "span",
             "marks": [],
-            "text": " Veteran"
-          },
-          {
-            "_key": "72cc8d768dca",
-            "_type": "span",
-            "marks": [
-              "strong"
-            ],
-            "text": "PCS works"
+            "text": "How VeteranPCS Works"
           }
         ],
         "markDefs": [],
@@ -1450,66 +1532,58 @@
     ],
     "description": [
       {
-        "_key": "1c185d3f6d2c",
+        "_key": "intro",
         "_type": "block",
         "children": [
           {
-            "_key": "129ffcbf900b0",
+            "_key": "intro-text",
             "_type": "span",
             "marks": [],
-            "text": "Use the map on our homepage to find a real estate agent or lender"
+            "text": "Connect with a veteran or military spouse real estate agent and a VA loan expert who understand your move. The service is free. Eligible buyers and sellers can get $200 to $4,000 back at closing."
           }
         ],
-        "level": 1,
-        "listItem": "bullet",
         "markDefs": [],
         "style": "normal"
       },
       {
-        "_key": "3f3f434d11fb",
+        "_key": "connection",
         "_type": "block",
         "children": [
           {
-            "_key": "8dc7c894f0c40",
+            "_key": "connection-text",
             "_type": "span",
             "marks": [],
-            "text": "Connect with an agent and lender that is the best fit for you"
+            "text": "Connect with your agent through the VeteranPCS website. If you connect independently, you may be ineligible."
           }
         ],
-        "level": 1,
-        "listItem": "bullet",
         "markDefs": [],
         "style": "normal"
       },
       {
-        "_key": "b4f07bcbb8bb",
+        "_key": "grant",
         "_type": "block",
         "children": [
           {
-            "_key": "d1b77ee121110",
+            "_key": "grant-text",
             "_type": "span",
             "marks": [],
-            "text": "We follow up with you to ensure you’re having a good experience"
+            "text": "Where the bonus is unavailable, a Relocation Grant may be offered, subject to application and approval."
           }
         ],
-        "level": 1,
-        "listItem": "bullet",
         "markDefs": [],
         "style": "normal"
       },
       {
-        "_key": "54f25cce8fe5",
+        "_key": "closing",
         "_type": "block",
         "children": [
           {
-            "_key": "a85b2bfa1526",
+            "_key": "closing-text",
             "_type": "span",
             "marks": [],
-            "text": "After closing receive a military bonus of $200-$4,000 when working with an agent from VeteranPCS"
+            "text": "Buy or sell with the agent VeteranPCS introduced you to. A VA loan expert can help you explore additional savings."
           }
         ],
-        "level": 1,
-        "listItem": "bullet",
         "markDefs": [],
         "style": "normal"
       }
