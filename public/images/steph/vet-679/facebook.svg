@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 20.18 20.19">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #292f6b;
+      }
+    </style>
+    <symbol id="facebook" viewBox="0 0 9.24 9.25">
+      <path class="cls-1" d="M0,4.61C.04,1.97,2.11-.04,4.76,0c2.51.03,4.52,2.15,4.49,4.71-.04,2.53-2.15,4.58-4.67,4.54C2.03,9.2-.03,7.11,0,4.61M6.31,2.86c0-.29,0-.56,0-.82,0-.14-.05-.19-.18-.21-1.14-.22-2.07.2-2.22,1.49-.03.29-.04.57-.06.88h-.89v1.02h.92v2.22h1.14v-2.23c.27,0,.52,0,.77,0,.07,0,.18-.06.2-.12.11-.28.2-.57.31-.89h-1.27c-.09-1.24.27-1.51,1.27-1.34"/>
+    </symbol>
+  </defs>
+  <g id="Layer_1-2" data-name="Layer 1">
+    <use width="9.24" height="9.25" transform="scale(2.1835)" xlink:href="#facebook"/>
+  </g>
+</svg>

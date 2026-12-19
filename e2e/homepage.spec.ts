@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import sharp from 'sharp';
 import { fixtureImpact } from './helpers';
 test('homepage keeps its core mobile and desktop paths usable', async ({ page }, testInfo) => {
@@ -141,31 +141,39 @@ test('homepage resources search preserves inputs and navigates with normalized q
   await expect(page).toHaveURL(/\/pcs-resources\?view=all#resource-library$/);
 });
 
-test('partner carousel contains seventeen distinct verified organizations and accessible controls', async ({ page }, testInfo) => {
+async function expectPartnerColumns(partners: Locator, width: number) {
+  // The entire list stays keyboard accessible. Measure how many full items fit.
+  const columns = await partners.locator('ul').evaluate(row => {
+    const item = row.querySelector('li');
+    if (!item) throw new Error('Missing partner logos');
+    return row.clientWidth / item.getBoundingClientRect().width;
+  });
+  expect(columns).toBeCloseTo(width >= 1280 ? 5 : width >= 768 ? 3 : 2, 1);
+}
+
+test('partner carousel contains seventeen keyboard-accessible organizations without the old controls', async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const partners = page.getByRole('region', { name: 'Features & Partners' });
   await partners.scrollIntoViewIfNeeded();
   await expect(partners.locator('li')).toHaveCount(17);
   const width = page.viewportSize()!.width;
-  await expect(partners.getByRole('link')).toHaveCount(width >= 1280 ? 5 : width >= 768 ? 3 : 2);
+  await expect(partners.getByRole('button')).toHaveCount(0);
+  const links = partners.getByRole('link');
+  await expect(links).toHaveCount(17);
+  await expectPartnerColumns(partners, width);
   const ids = await partners.locator('li').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-partner-id')));
   expect(new Set(ids).size).toBe(17);
   await expect(partners.locator('a[href="https://ivmf.syracuse.edu/news/veteran-and-military-spouse-owned-businesses-to-help-your-next-pcs-move"]')).toHaveCount(1);
-  const visited = new Set<string>();
-  for (let index = 0; index < 17; index++) {
-    for (const name of await partners.getByRole('link').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label') ?? ''))) visited.add(name);
-    await partners.getByRole('button', { name: 'Next partners' }).click();
+  const names = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
+  expect(new Set(names).size).toBe(17);
+  expect(names).toEqual(expect.arrayContaining(['Hiring Our Heroes', 'Hire Heroes USA']));
+  await links.first().focus();
+  for (let index = 1; index < 17; index++) {
+    await page.keyboard.press('Tab');
+    await expect(links.nth(index)).toBeFocused();
+    await expect(links.nth(index)).toBeInViewport();
   }
-  expect(visited.size).toBe(17); expect(visited.has('Hiring Our Heroes')).toBe(true); expect(visited.has('Hire Heroes USA')).toBe(true);
-  const visibleLinks = partners.getByRole('link');
-  await visibleLinks.first().focus();
-  for (let index = 1; index < await visibleLinks.count(); index++) { await page.keyboard.press('Tab'); await expect(visibleLinks.nth(index)).toBeFocused(); }
-  await page.keyboard.press('Tab'); await expect(partners.getByRole('button', { name: 'Previous partners' })).toBeFocused();
-  await expect(partners.getByRole('button', { name: 'Pause partner carousel' })).toBeVisible();
-  await partners.getByRole('button', { name: 'Pause partner carousel' }).click();
-  await expect(partners.getByRole('button', { name: 'Play partner carousel' })).toHaveAttribute('aria-pressed', 'true');
-  await partners.getByRole('button', { name: 'Previous partners' }).click();
   await partners.locator('img:visible').evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())));
   await testInfo.attach('partners', { body: await partners.screenshot(), contentType: 'image/png' });
 });
@@ -173,17 +181,17 @@ test('partner carousel contains seventeen distinct verified organizations and ac
 test('partner autoplay pauses on hover, focus, hidden documents and reduced motion', async ({ page }) => {
   await page.clock.install(); await page.goto('/');
   const partners = page.getByRole('region', { name: 'Features & Partners' });
-  const visibleNames = () => partners.getByRole('link').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
+  const scrollPosition = () => partners.locator('ul').evaluate(row => row.parentElement?.scrollLeft);
   await partners.scrollIntoViewIfNeeded(); await page.mouse.move(0, 0);
-  const initial = await visibleNames(); await page.clock.runFor(3100); expect(await visibleNames()).not.toEqual(initial);
-  await partners.hover(); const hovered = await visibleNames(); await page.clock.runFor(6100); expect(await visibleNames()).toEqual(hovered);
-  await partners.getByRole('button', { name: 'Next partners' }).focus(); await page.mouse.move(0, 0);
-  const focused = await visibleNames(); await page.clock.runFor(6100); expect(await visibleNames()).toEqual(focused);
+  const initial = await scrollPosition(); await page.clock.runFor(3100); await expect.poll(scrollPosition).not.toEqual(initial); await page.waitForTimeout(600);
+  await partners.hover(); const hovered = await scrollPosition(); await page.clock.runFor(6100); expect(await scrollPosition()).toEqual(hovered);
+  await partners.getByRole('link').nth(1).focus(); await page.mouse.move(0, 0);
+  const focused = await scrollPosition(); await page.clock.runFor(6100); expect(await scrollPosition()).toEqual(focused);
   await page.getByRole('heading', { name: 'Where are you moving?' }).focus();
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
-  const hidden = await visibleNames(); await page.clock.runFor(6100); expect(await visibleNames()).toEqual(hidden);
+  const hidden = await scrollPosition(); await page.clock.runFor(6100); expect(await scrollPosition()).toEqual(hidden);
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: false }); document.dispatchEvent(new Event('visibilitychange')); });
-  await page.emulateMedia({ reducedMotion: 'reduce' }); const reduced = await visibleNames(); await page.clock.runFor(6100); expect(await visibleNames()).toEqual(reduced);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); const reduced = await scrollPosition(); await page.clock.runFor(6100); expect(await scrollPosition()).toEqual(reduced);
 });
 
 test('homepage responsive boundaries keep only the experts impact column mobile-hidden', async ({ page }, testInfo) => {
@@ -193,7 +201,7 @@ test('homepage responsive boundaries keep only the experts impact column mobile-
     const experts = page.locator('section[aria-label="Our community impact"] > div').filter({ hasText: 'Veteran & Military' });
     if (width < 768) await expect(experts).toBeHidden(); else await expect(experts).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Estimated VeteranPCS Bonus' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Features & Partners' }).getByRole('link')).toHaveCount(width >= 1280 ? 5 : width >= 768 ? 3 : 2);
+    await expectPartnerColumns(page.getByRole('region', { name: 'Features & Partners' }), width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await testInfo.attach(`boundary-${width}`, { body: await page.locator('section[aria-label="Our community impact"]').screenshot(), contentType: 'image/png' });
   }

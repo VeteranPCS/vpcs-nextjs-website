@@ -1,224 +1,178 @@
-"use client";
-import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import styles from "./MovingBonusCalculator.module.css";
-import Button from "@/components/common/Button";
-import { sendGTMEvent } from "@next/third-parties/google";
-import { captureAnalyticsEvent } from "@/lib/analytics/client";
+'use client';
 
+import { useEffect, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { sendGTMEvent } from '@next/third-parties/google';
+import { captureAnalyticsEvent } from '@/lib/analytics/client';
 import { calculateMovingBonus } from '@/lib/bonus/calculate';
+import HomeIcon from '@/components/homepage/StephHomepage/HomeIcon';
+import HomeCta from '@/components/homepage/StephHomepage/HomeCta';
+import styles from '@/components/homepage/StephHomepage/StephHomepage.module.css';
 
-// Figma assets
-const imgHouse = "/icon/home-calculator-icon.webp";
+const currency = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
 
-const MovingBonusCalculator = () => {
-    const [homeValue, setHomeValue] = useState(300000); // Default to $300k
-    const sliderMinValue = 50000; // $50k - slider starts moving after this
-    const sliderMaxValue = 1000000; // $1M - slider maxes out at this
-    const absoluteMaxValue = 10000000; // $10M - maximum input allowed
-
-    const movingBonus = calculateMovingBonus(homeValue);
-
-    // Calculate charity donation (10% of VeteranPCS Bonus)
-    const charityDonation = Math.round(movingBonus * 0.1);
-
-    // Format currency
-    const formatCurrency = (amount: number) => {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD',
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0,
-        }).format(amount);
-    };
-
-    const homeValueBucket = (value: number): string => {
-        if (value < 100000) return 'under_100k';
-        if (value < 200000) return '100k_199k';
-        if (value < 300000) return '200k_299k';
-        if (value < 400000) return '300k_399k';
-        if (value < 500000) return '400k_499k';
-        if (value < 650000) return '500k_649k';
-        if (value < 800000) return '650k_799k';
-        if (value < 1000000) return '800k_999k';
-        return '1m_plus';
-    };
-
-    const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setHomeValue(parseInt(e.target.value));
-    };
-
-    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const cleanValue = e.target.value.replace(/[^0-9]/g, '');
-
-        // Allow empty input (user is clearing the field)
-        if (cleanValue === '') {
-            setHomeValue(0);
-            return;
-        }
-
-        const value = parseInt(cleanValue);
-        if (!isNaN(value) && value >= 0 && value <= absoluteMaxValue) {
-            setHomeValue(value);
-        }
-    };
-
-    // Calculate percentage for slider position
-    const getSliderPercentage = () => {
-        if (homeValue <= sliderMinValue) return 0;
-        if (homeValue >= sliderMaxValue) return 100;
-        return ((homeValue - sliderMinValue) / (sliderMaxValue - sliderMinValue)) * 100;
-    };
-
-    const sliderPercentage = getSliderPercentage();
-
-    // Track calculator interactions with debounce
-    useEffect(() => {
-        // Only track if there's a meaningful value (not zero or initial load)
-        if (homeValue === 300000) {
-            // Skip tracking the initial default value on mount
-            return;
-        }
-
-        // Debounce the GTM event to avoid excessive tracking
-        const timer = setTimeout(() => {
-            sendGTMEvent({
-                event: 'moving_bonus_calculator_interaction',
-                home_value: homeValue,
-                bonus_amount: movingBonus
-            });
-            captureAnalyticsEvent('moving_bonus_calculated', {
-                home_value_bucket: homeValueBucket(homeValue),
-                bonus_amount: movingBonus,
-                charity_amount: charityDonation,
-            });
-        }, 750); // 750ms debounce
-
-        return () => clearTimeout(timer);
-    }, [charityDonation, homeValue, movingBonus]);
-
-    // Handle Connect Now button click
-    const handleConnectClick = () => {
-        sendGTMEvent({
-            event: 'moving_bonus_calculator_cta_click',
-            home_value: homeValue,
-            bonus_amount: movingBonus
-        });
-        captureAnalyticsEvent('calculator_cta_clicked', {
-            calculator_id: 'moving_bonus',
-            calculator_name: 'Moving Bonus Calculator',
-            cta_id: 'moving_bonus_find_agent',
-            cta_intent: 'contact_agent',
-            cta_position: 'calculator',
-            destination_path: '/contact-agent',
-            home_value_bucket: homeValueBucket(homeValue),
-            bonus_amount: movingBonus,
-        });
-    };
-
-    return (
-        <div className="bg-white py-16 px-5">
-            <div className="container mx-auto">
-                <div className="max-w-4xl mx-auto">
-                    {/* Calculator Card - Matching Figma Design */}
-                    <div className="bg-[#F5F5F5] rounded-xl shadow-lg p-8 lg:p-12 relative">
-                        <div className="flex flex-col md:flex-row items-center md:items-start gap-8">
-                            {/* House Icon */}
-                            <div className="flex-shrink-0">
-                                <Image
-                                    src={imgHouse}
-                                    alt=""
-                                    className="w-16 lg:w-20"
-                                    style={{ height: "auto" }}
-                                    width={80}
-                                    height={80}
-                                />
-                            </div>
-
-                            {/* Main Content */}
-                            <div className="flex-1">
-                                {/* Header */}
-                                <div className="mb-8">
-                                    <h2 className="text-[#27306d] font-bold text-2xl lg:text-3xl mb-2">
-                                        Estimated <span className="font-normal">Veteran</span>PCS Bonus
-                                    </h2>
-                                    <p className="text-[#231f20] text-sm">
-	                                        Adjust the slider to estimate your VeteranPCS bonus. We can confirm your options when we match you with an agent.
-                                    </p>
-                                </div>
-
-                                {/* Slider */}
-                                <div className="mb-8">
-                                    <div className="relative">
-                                        <input
-                                            type="range"
-                                            min={sliderMinValue}
-                                            max={sliderMaxValue}
-                                            value={Math.min(Math.max(homeValue, sliderMinValue), sliderMaxValue)}
-	                                            onChange={handleSliderChange}
-	                                            aria-label="Estimated home price"
-                                            className={`w-full h-3 rounded-md appearance-none cursor-pointer outline-none ${styles.sliderThumb}`}
-                                            style={{
-                                                background: `linear-gradient(to right, #a91f23 0%, #a91f23 ${sliderPercentage}%, #8B8B8B ${sliderPercentage}%, #8B8B8B 100%)`
-                                            }}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Bottom Section */}
-                                <div className="flex flex-col md:grid md:grid-cols-3 gap-6 md:items-center">
-                                    {/* Home Price Input */}
-                                    <div>
-                                        <label className="block text-[#231f20] text-sm mb-2">
-                                            Home Price
-                                        </label>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            value={homeValue === 0 ? '' : formatCurrency(homeValue)}
-                                            onChange={handleInputChange}
-                                            placeholder="$0"
-                                            className="w-full px-3 py-2 border border-gray-300 rounded text-[#231f20] text-base"
-                                        />
-                                    </div>
-
-                                    {/* VeteranPCS Bonus Display */}
-                                    <div className="text-center">
-                                        <p className="text-[#231f20] text-sm mb-1">
-                                            VeteranPCS Bonus
-                                        </p>
-                                        <p className="text-[#27306d] font-bold text-2xl">
-                                            {formatCurrency(movingBonus)}
-                                        </p>
-                                    </div>
-
-                                    {/* CTA Button */}
-                                    <div className="text-center">
-                                        <Link href="/contact-agent" onClick={handleConnectClick}>
-                                            <Button
-                                                buttonText="Find An Agent"
-                                                divClassName="py-0"
-                                            />
-                                        </Link>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Disclaimer */}
-                    <div className="mt-8 text-center">
-                        <p className="text-gray-500 text-sm max-w-2xl mx-auto">
-                            * Bonus amounts are estimates and may vary based on final purchase price and actual commission rates.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-
-        </div>
-    );
+const homeValueBucket = (value: number): string => {
+  if (value < 100000) return 'under_100k';
+  if (value < 200000) return '100k_199k';
+  if (value < 300000) return '200k_299k';
+  if (value < 400000) return '300k_399k';
+  if (value < 500000) return '400k_499k';
+  if (value < 650000) return '500k_649k';
+  if (value < 800000) return '650k_799k';
+  if (value < 1000000) return '800k_999k';
+  return '1m_plus';
 };
 
-export default MovingBonusCalculator;
+type Props = {
+  surface: 'homepage' | 'how-it-works' | 'resources';
+  children?: ReactNode;
+};
+
+export default function MovingBonusCalculator({ surface, children }: Props) {
+  const [price, setPrice] = useState('300000');
+  const homeValue = Number(price);
+  const movingBonus = calculateMovingBonus(homeValue);
+  const charityDonation = Math.round(movingBonus * 0.1);
+  const onHome = surface === 'homepage';
+  const onResources = surface === 'resources';
+  const onDetails = surface === 'how-it-works';
+
+  useEffect(() => {
+    if (onResources || !homeValue || homeValue === 300000) return;
+    const timer = setTimeout(() => {
+      if (onDetails) {
+        sendGTMEvent({
+          event: 'moving_bonus_calculator_interaction',
+          home_value: homeValue,
+          bonus_amount: movingBonus,
+        });
+      }
+      captureAnalyticsEvent('moving_bonus_calculated', {
+        ...(onHome ? { calculator_id: 'homepage_bonus' } : { home_value_bucket: homeValueBucket(homeValue) }),
+        bonus_amount: movingBonus,
+        charity_amount: charityDonation,
+      });
+    }, 750);
+    return () => clearTimeout(timer);
+  }, [onResources, onHome, onDetails, charityDonation, homeValue, movingBonus]);
+
+  const handleConnectClick = () => {
+    sendGTMEvent({
+      event: 'moving_bonus_calculator_cta_click',
+      home_value: homeValue,
+      bonus_amount: movingBonus,
+    });
+    captureAnalyticsEvent('calculator_cta_clicked', {
+      calculator_id: 'moving_bonus',
+      calculator_name: 'Moving Bonus Calculator',
+      cta_id: 'moving_bonus_find_agent',
+      cta_intent: 'contact_agent',
+      cta_position: 'calculator',
+      destination_path: '/contact-agent',
+      home_value_bucket: homeValueBucket(homeValue),
+      bonus_amount: movingBonus,
+    });
+  };
+
+  return (
+    <section
+      className={styles.bonusBand}
+      aria-labelledby={surface + '-bonus-title'}
+      id={onDetails ? 'estimate-bonus' : undefined}
+    >
+      {children}
+      <div className={styles.bonusLayout}>
+        <div className={styles.bonusPhoto}>
+          {onDetails ? (
+            <Image
+              src="/images/steph/vet-679/bonus.webp"
+              width={760}
+              height={1064}
+              alt="A VeteranPCS recipient celebrating with a bonus check"
+            />
+          ) : (
+            <Image
+              src="/images/redesign/home-lender-family.webp"
+              width={480}
+              height={480}
+              loading={onResources ? 'eager' : 'lazy'}
+              alt="VeteranPCS family with a bonus check"
+            />
+          )}
+        </div>
+        <div className={styles.bonusCard}>
+          <div className={styles.bonusHeading}>
+            <HomeIcon name="calculator" />
+            <div>
+              <h2 id={surface + '-bonus-title'}>Estimated VeteranPCS Bonus</h2>
+              <p>
+                Adjust the slider to estimate your VeteranPCS bonus. We can confirm your options when we match
+                you with an agent.
+              </p>
+            </div>
+          </div>
+          <input
+            type="range"
+            aria-label={onResources ? 'Adjust planned home price' : 'Estimated home price'}
+            id={surface + '-price-slider'}
+            min={50000}
+            max={1000000}
+            step={onHome ? 10000 : 1000}
+            value={Math.min(1000000, Math.max(50000, homeValue))}
+            onChange={(event) => setPrice(event.target.value)}
+          />
+          <div className={styles.bonusFields}>
+            <label>
+              {onResources ? 'Planned home price' : 'Home Price'}
+              <input
+                id={surface + '-price-input'}
+                type={onResources ? 'text' : 'number'}
+                inputMode="numeric"
+                min={0}
+                max={10000000}
+                value={price}
+                onChange={(event) => {
+                  const raw = event.target.value;
+                  const value = onResources ? raw.replace(/[^0-9]/g, '') : raw;
+                  if (value === '' || (/^[0-9]+$/.test(value) && Number(value) <= 10000000)) setPrice(value);
+                }}
+              />
+            </label>
+            <div>
+              <p>VeteranPCS Bonus</p>
+              <output aria-live="polite">{homeValue > 0 ? currency.format(movingBonus) : '—'}</output>
+              {!homeValue && <p>Enter a home price greater than $0.</p>}
+            </div>
+            {onHome ? (
+              <HomeCta href="/contact-agent" id="homepage_calculator_agent">
+                Find an Agent
+              </HomeCta>
+            ) : (
+              <Link
+                className={styles.button}
+                href="/contact-agent"
+                onClick={onDetails ? handleConnectClick : undefined}
+              >
+                Find an Agent
+              </Link>
+            )}
+          </div>
+          <Link
+            className={styles.bonusLearn}
+            href={onDetails ? '#how-the-veteranpcs-bonus-works' : '/how-it-works'}
+          >
+            Learn more about how it works&nbsp;<span aria-hidden="true">›</span>
+          </Link>
+        </div>
+      </div>
+      <p className={styles.bonusDisclaimer}>
+        * Bonus amounts are estimates and may vary based on final purchase price and actual commission rates.
+      </p>
+    </section>
+  );
+}

@@ -1,6 +1,6 @@
 {
-  "contentHash": "548dd82aaaff8b9896aa9df07713439374aa48a4c446a27256166ca591d98469",
-  "totalPosts": 438,
+  "contentHash": "7d42d756e54c50ab6e8a835bb37450bdfa12c35eeb65c75df5285aadac420130",
+  "totalPosts": 439,
   "byComponent": {
     "Financial Guidance": [
       "2026-bah-rates-what-changed-and-how-to-check-yours",
@@ -399,6 +399,7 @@
       "2026-va-loan-limits-explained-for-military-homebuyers",
       "2027-va-loan-limits",
       "buying-a-duplex-with-a-va-loan",
+      "buying-a-home-montgomery-alabama-va-loan",
       "can-you-buy-a-manufactured-home-with-a-va-loan",
       "can-you-use-the-va-loan-more-than-once",
       "complete-guide-to-buying-your-first-home-with-a-va-loan",
@@ -853,6 +854,7 @@
       "2026-va-loan-limits-explained-for-military-homebuyers",
       "2027-va-loan-limits",
       "buying-a-duplex-with-a-va-loan",
+      "buying-a-home-montgomery-alabama-va-loan",
       "can-you-buy-a-manufactured-home-with-a-va-loan",
       "can-you-use-the-va-loan-more-than-once",
       "complete-guide-to-buying-your-first-home-with-a-va-loan",
@@ -914,6 +916,7 @@
       "alabama-military-bases",
       "alabama-veteran-property-tax-exemptions-2026",
       "army-bases-in-alabama",
+      "buying-a-home-montgomery-alabama-va-loan",
       "pcs-to-fort-rucker-2026-guide",
       "pcs-to-maxwell-afb-montgomery-2026-guide",
       "prattville-millbrook-wetumpka-maxwell-afb",
@@ -1297,10 +1300,10 @@
     ]
   },
   "stateCoverage": {
-    "resolved": 285,
+    "resolved": 286,
     "bySource": {
       "author-state-slug": 3,
-      "frontmatter-state-slug": 261,
+      "frontmatter-state-slug": 262,
       "slug-heuristic": 20,
       "state-map-post": 1
     },
@@ -3173,6 +3176,36 @@
         "How VeteranPCS Helps",
         "Frequently Asked Questions",
         "Ready to Put Down Roots?"
+      ]
+    },
+    {
+      "slug": "buying-a-home-montgomery-alabama-va-loan",
+      "title": "Buying a Home in Montgomery, Alabama With a VA Loan",
+      "url": "/blog/buying-a-home-montgomery-alabama-va-loan",
+      "component": "VA Loan Help",
+      "componentSlug": "va-loan-help",
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
+      "categories": [
+        "PCS Help",
+        "VA Loan Help"
+      ],
+      "description": "Work back from your report date to plan your offer, inspection, cash needs and first night in Montgomery.",
+      "publishedAt": "2026-12-13T02:00:00-08:00",
+      "updatedAt": "2026-12-19",
+      "primaryKeyword": "VA loan in Montgomery Alabama",
+      "secondaryKeywords": [
+        "Maxwell AFB home buying",
+        "Montgomery PCS timeline",
+        "remote home inspection",
+        "VA loan cash to close"
+      ],
+      "h2Outline": [
+        "Start with the lender before you tour homes",
+        "What will you need to pay, and when?",
+        "Match the offer to your report date",
+        "Keep the inspection on the calendar, even from another state",
+        "Can you close before you arrive in Alabama?"
       ]
     },
     {

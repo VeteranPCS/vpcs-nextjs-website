@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { useId, useState } from 'react';
 import LeadCaptureDialog from '@/components/redesign/LeadCaptureDialog';
 import type { TocHeading } from '@/lib/blog/mdx';
@@ -14,8 +15,8 @@ export function ArticleToc({ headings, mobile=false }: { headings:TocHeading[]; 
 }
 export function ArticleShare({ title, url, image }: { title:string; url:string; image:string }) {
   const encoded=encodeURIComponent(url), text=encodeURIComponent(title);
-  const links=[['Facebook',`https://www.facebook.com/sharer/sharer.php?u=${encoded}`,'f'],['X',`https://twitter.com/intent/tweet?url=${encoded}&text=${text}`,'𝕏'],['LinkedIn',`https://www.linkedin.com/sharing/share-offsite/?url=${encoded}`,'in'],['Pinterest',`https://pinterest.com/pin/create/button/?url=${encoded}&media=${encodeURIComponent(image)}&description=${text}`,'p'],['Email',`mailto:?subject=${text}&body=${encoded}`,'✉']] as const;
-  return <div className={styles.share}><strong>Share this article:</strong>{links.map(([name,href,symbol])=><a key={name} href={href} aria-label={`Share by ${name}`} target={name==='Email'?undefined:'_blank'} rel={name==='Email'?undefined:'noopener noreferrer'}>{symbol}</a>)}</div>;
+  const links=[['Facebook',`https://www.facebook.com/sharer/sharer.php?u=${encoded}`,'facebook'],['X',`https://twitter.com/intent/tweet?url=${encoded}&text=${text}`,'x'],['LinkedIn',`https://www.linkedin.com/sharing/share-offsite/?url=${encoded}`,'linkedin'],['Pinterest',`https://pinterest.com/pin/create/button/?url=${encoded}&media=${encodeURIComponent(image)}&description=${text}`,'pinterest'],['Email',`mailto:?subject=${text}&body=${encoded}`,'share-email']] as const;
+  return <div className={styles.share}><strong>Share this article:</strong>{links.map(([name,href,icon])=><a key={name} href={href} aria-label={`Share by ${name}`} target={name==='Email'?undefined:'_blank'} rel={name==='Email'?undefined:'noopener noreferrer'}><Image src={"/images/steph/vet-679/" + icon + ".svg"} width={32} height={32} alt="" /></a>)}</div>;
 }
 type Quote={name:string; text:string};
 export function ArticleTestimonial({ quotes }: { quotes:Quote[] }) {
