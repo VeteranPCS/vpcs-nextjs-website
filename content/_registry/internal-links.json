@@ -1,9 +1,10 @@
 {
-  "contentHash": "7d42d756e54c50ab6e8a835bb37450bdfa12c35eeb65c75df5285aadac420130",
-  "totalPosts": 439,
+  "contentHash": "997e04658c8513bb187ee2e39a113c5dab775c4610013e928dbe77fe929d7791",
+  "totalPosts": 440,
   "byComponent": {
     "Financial Guidance": [
       "2026-bah-rates-what-changed-and-how-to-check-yours",
+      "air-university-maxwell-afb-rent-or-buy",
       "alabama-veteran-property-tax-exemptions-2026",
       "alaska-veteran-property-tax-exemptions-2026",
       "arizona-veteran-property-tax-exemptions-2026",
@@ -459,6 +460,7 @@
   "byComponentSlug": {
     "financial-guidance": [
       "2026-bah-rates-what-changed-and-how-to-check-yours",
+      "air-university-maxwell-afb-rent-or-buy",
       "alabama-veteran-property-tax-exemptions-2026",
       "alaska-veteran-property-tax-exemptions-2026",
       "arizona-veteran-property-tax-exemptions-2026",
@@ -913,6 +915,7 @@
   },
   "byState": {
     "alabama": [
+      "air-university-maxwell-afb-rent-or-buy",
       "alabama-military-bases",
       "alabama-veteran-property-tax-exemptions-2026",
       "army-bases-in-alabama",
@@ -1300,10 +1303,10 @@
     ]
   },
   "stateCoverage": {
-    "resolved": 286,
+    "resolved": 287,
     "bySource": {
       "author-state-slug": 3,
-      "frontmatter-state-slug": 262,
+      "frontmatter-state-slug": 263,
       "slug-heuristic": 20,
       "state-map-post": 1
     },
@@ -2010,6 +2013,36 @@
         "What BAH Covers Near Texas Air Force Bases",
         "Buying a Home Near Texas Air Force Bases",
         "Frequently Asked Questions"
+      ]
+    },
+    {
+      "slug": "air-university-maxwell-afb-rent-or-buy",
+      "title": "Should You Rent or Buy at Maxwell AFB for Air University?",
+      "url": "/blog/air-university-maxwell-afb-rent-or-buy",
+      "component": "Financial Guidance",
+      "componentSlug": "financial-guidance",
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
+      "categories": [
+        "Financial Guidance",
+        "PCS Help"
+      ],
+      "description": "A school year and a three-year tour give you different amounts of time to cover the costs of buying and selling.",
+      "publishedAt": "2026-12-19T02:00:00-08:00",
+      "updatedAt": "2026-12-19",
+      "primaryKeyword": "rent or buy near Maxwell AFB",
+      "secondaryKeywords": [
+        "Air Command and Staff College housing",
+        "Air University housing",
+        "Maxwell AFB BAH",
+        "Montgomery rent vs buy"
+      ],
+      "h2Outline": [
+        "Start with the dates on your orders",
+        "How much of the bill will your housing allowance cover?",
+        "Compare a rental and a home you’d actually buy",
+        "How long would it take to cover the cost of buying and selling?",
+        "Would you keep the home after your next move?"
       ]
     },
     {
