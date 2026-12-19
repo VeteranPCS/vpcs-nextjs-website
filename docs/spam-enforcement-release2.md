@@ -72,10 +72,11 @@ or inject a fake token to turn a rehearsal result green.
 5. Complete lint, type-check, Vitest, mock build/start, browser checks and immutable patch review.
    Validate any changed Salesforce metadata in WebDev and Production with affected native tests;
    no direct Production Apex edits. This release does not change routing or timer behavior.
-6. Use the existing reviewed hold/drain/stage/promote sequence. Keep automatic Production domain
-   assignment off. Under the hold, configure the Production native key/requirement, promote the
-   exact tested fresh Production build, verify Skew cutoff and stale/alternate POST containment,
-   then reopen. Do not enable the mandatory org setting while the live website lacks tokens.
+6. For a coordinated CAPTCHA change, hold and drain affected intake under the approved plan.
+   Prepare the Production key and compatible settings before merging. Follow [Website releases](../CLAUDE.md#website-releases).
+   Wait for automatic promotion and confirm the live website and other producers support tokens
+   before requiring them in Salesforce. Verify the Skew Protection cutoff and stale and alternate
+   POST containment before reopening intake.
 7. Any Production submission requires an explicitly bounded canary approval. Retain exact record,
    attempt and delivery evidence; close only synthetic fixtures and restore sandbox capture/test
    access. Rollback must retain Release 1 admission and its no-replay receipts. Coordinate the
@@ -150,8 +151,8 @@ under `/private/tmp/vpcs-spam-ops/`; the independent R2 worktree is `/private/tm
   flags were zero during that read-only check.
 - Production read-only form generation verified existing key `vpcs_web_to_lead` against
   `6LefJ34qAAAAAC-vRBXnAILucN5kp3pHjmLgTJdW` and org `00D4x000003yaV2`. Its native requirement
-  remains unchecked. Automatic Production domain assignment is still disabled and Skew
-  Protection remains 12 hours. Release 1 remains the live website.
+  was unchecked at this November checkpoint. Release 1 was live with manual promotion and
+  12-hour Skew Protection.
 
 ### Live native controls and Preview latency finding — November 27
 
@@ -222,7 +223,7 @@ under `/private/tmp/vpcs-spam-ops/`; the independent R2 worktree is `/private/tm
 ### Production cutover and canaries — November 28, 2026
 
 [PR #245](https://github.com/VeteranPCS/vpcs-nextjs-website/pull/245) merged reviewed source `5d56ec1a8afb6c949de696b6f861cf8f86bd0b94` as main `435e1626ed735193a41b8848ba1afab7feaa0bdb`. Source CI `46085314010`, Semgrep `279289833` and main CI `46162646707` passed. Final project readback confirmed live deployment `dpl_8L4b8VAM5eWU5BYTXrEJVap9SxzA`
-and automatic Production domain assignment off.
+under the temporary November manual promotion policy.
 
 | Gate | Observed result |
 |---|---|

@@ -100,7 +100,7 @@ the post-confirmation work within the same request. The application keeps its se
 deadlines. API handlers outside the site layout keep their existing function configuration.
 After building, cross-check the lead action workers in `server-reference-manifest.json` against
 `functions-config-manifest.json`. Verify the applied budget for the exact hosted candidate before
-opening the protected verification window or promoting Production.
+opening the protected verification window or merging to `main`.
 
 ## Org and website release gates
 
@@ -129,7 +129,7 @@ opening the protected verification window or promoting Production.
    reminders, escalation, statuses, email and SMS containment. Use native schedule/Flow evidence for
    timing assertions. Capture is the default delivery evidence. Record provider acceptance and
    confirmed recipient arrival separately for any authorized real-delivery check.
-4. **Stage the website.** Prove access denial for anonymous clients and the ordinary Preview
+4. **Verify the protected Preview.** Prove access denial for anonymous clients and the ordinary Preview
    principal. Run the protected WebDev Preview with expiring access, approved recipients and
    capture. Reconcile persistence and notifications. Restore capture, disable test writes, revoke
    temporary grants and replace or retire the write-enabled artifact after the run.
@@ -138,8 +138,8 @@ opening the protected verification window or promoting Production.
    belongs to that user, prove permitted operations and verify denial of direct CRM access.
    Keep the existing directory REST credentials on their existing path. Validate the
    reviewed Salesforce admission, field uniqueness and rule-only packages with the required
-   tests and coverage. Keep automatic Vercel Production domain assignment disabled. The immutable
-   Production website candidate needs verified wire IDs from deployed fields. If the hash field
+   tests and coverage. Follow [Website releases](../CLAUDE.md#website-releases). Verify wire IDs
+   from deployed fields before merging to `main`. If the hash field
    must first be created, coordinate its additive deployment and verify its wire ID before
    building the candidate. Keep any early metadata change separately reviewed and compatible
    with live intake. Do not activate the new policy early.
@@ -147,10 +147,9 @@ opening the protected verification window or promoting Production.
    [routing cutover procedure](customer-regional-routing.md#required-gates-and-release-sequence).
    Separately coordinate and drain non-website producers before global Salesforce policy changes.
    Recheck the uniqueness audit under the drain. Deploy only the validated Salesforce packages and
-   reconcile policy and mappings before retiring the old rule. Build the candidate from `main`
-   with the verified mappings and Production-scoped settings if it could not be staged in advance.
-   Verify the immutable candidate with nonmutating checks.
-   Promote the exact tested website candidate. Verify old hosts and pinned Server Actions are
+   reconcile policy and mappings before retiring the old rule. Merge the reviewed website change
+   when all dependencies are ready. Verify Vercel automatically promoted the merge commit and
+   run read-only checks on the live domains. Verify old hosts and pinned Server Actions are
    contained and restore the approved Skew Protection window before reopening intake. Exercise only
    the separately authorized Production positive and negative canaries with approved recipient
    controls. Reconcile Lead, website telemetry and Salesforce native side effects before ending
@@ -208,7 +207,7 @@ remove those safeguards to make an older artifact accept forms.
 
 - The isolated org-access diagnostic deployed to WebDev as `0Afjg00000050aUCAQ` and passed its three rollback-only user cases; a synchronous rerun also passed. License-only and roles-only access could not query Organization. The setup/roles pair allowed the exact query while denying direct read/create/update/delete for Lead, Account, Contact, Opportunity and the two private intake objects. Log `07Ljg0000005lMTEAY` records the roles-only comparison; its temporary trace was removed. The one-permission-set Production package validated as `0Afjf0000003rKjCAI` with ten passing tests and zero errors. Harper approved assignment only to the dedicated intake user. Production deployment `0Afjf0000003rMLCAY` succeeded; the included API license and `VPCS_Intake_Org_Identity` were assigned to that user. A fresh real OAuth session passed the exact Organization query and denied fixed no-row Lead, Account, Contact and Opportunity queries. Salesforce’s expected profile-owned permission row was separately reconciled, rather than treated as an extra grant. [Reproducible package and test](../salesforce/spam-intake/identity-access/README.md)
 
-- Final pre-cutover retrieval `09Sjf000000tdtZEAQ` matched all 84 scoped baseline files byte for byte. Exact-head CI, Semgrep and Vercel checks passed for `c7b285967962b7f224ac7af702f2d3ef2546a090`. The immutable review found no new source defect and retained the remaining operational gates. Automatic Production domain assignment remains disabled; the live routing deployment and 12-hour Skew Protection setting remain unchanged. The outstanding producer-coordination question must be resolved before starting the intake pause.
+- Final pre-cutover retrieval `09Sjf000000tdtZEAQ` matched all 84 scoped baseline files byte for byte. Exact-head CI, Semgrep and Vercel checks passed for `c7b285967962b7f224ac7af702f2d3ef2546a090`. The immutable review found no new source defect and retained the remaining operational gates. At this November checkpoint the team used manual promotion and left the live routing deployment and 12-hour Skew Protection setting unchanged. The outstanding producer-coordination question must be resolved before starting the intake pause.
 
 ## Production completion evidence — November 27, 2026
 
@@ -216,8 +215,8 @@ The reviewed website head `ecb437cf873a681ec5438d86dc8725da76e1ab2d` merged in
 [PR #244](https://github.com/VeteranPCS/vpcs-nextjs-website/pull/244) as
 `689d2a90397b4b6557670398eaa075af8d39ccf1`. The two trees were identical. Main CI
 `46063088041` passed. Fresh Production deployment `dpl_4p9vL3XPfNx7YgHiAVwr1khPbDk5`
-was promoted after the identity, policy, route and stale-client checks. Automatic Production
-domain assignment remains disabled. Skew Protection is restored to 43,200 seconds with cutoff
+was promoted manually during the November cutover after the identity, policy, route and stale-client
+checks. The team restored Skew Protection to 43,200 seconds with cutoff
 `1795810897011`. Old and alternate deployment POST paths remain blocked.
 
 | Gate | Observed result |
