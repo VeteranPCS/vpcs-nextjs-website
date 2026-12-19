@@ -7,7 +7,7 @@ import {
   type BlogCardData,
 } from "@/lib/blog/cards";
 
-export type BlogCardVariant = "default" | "horizontal" | "compact";
+export type BlogCardVariant = "default" | "horizontal" | "compact" | "topic";
 
 type Props = {
   data: BlogCardData;
@@ -66,6 +66,19 @@ export default function BlogCard({ data, variant = "default", cta }: Props) {
   const imageSrc = data.image?.src ?? FALLBACK_IMAGE;
   const imageAlt = data.image?.alt ?? data.title;
 
+  if (variant === "topic") {
+    return (
+      <TrackedCtaLink href={href} cta={builtCta}
+        className="flex h-full flex-col gap-4 border-t-4 border-[#a91f23] bg-[#f3f5f8] p-6 text-[#071f42] hover:bg-[#e9eef4]">
+        <p className="text-xs uppercase font-bold text-[#a91f23]">{data.badge}</p>
+        <h3 className="text-2xl font-bold leading-tight">{data.shortTitle || data.title}</h3>
+        <p className="line-clamp-3 text-[#495a76]">{data.description}</p>
+        <div className="mt-auto"><Kicker data={data} /></div>
+        <span className="font-semibold text-[#a91f23]">Read article <span aria-hidden="true">›</span></span>
+      </TrackedCtaLink>
+    );
+  }
+
   if (variant === "compact") {
     return (
       <TrackedCtaLink href={href} className="block h-full" cta={builtCta}>
@@ -111,14 +124,13 @@ export default function BlogCard({ data, variant = "default", cta }: Props) {
   return (
     <TrackedCtaLink href={href} className="block h-full" cta={builtCta}>
       <div className="flex flex-col h-full">
-        <div className="relative">
+        <div className="relative h-[280px]">
           <Image
             src={imageSrc}
             alt={imageAlt}
-            width={310}
-            height={280}
+            fill
             sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 100vw"
-            className="w-full h-[280px] object-cover"
+            className="object-cover"
           />
           {data.badge ? (
             <div className="absolute top-4 right-4 max-w-[calc(100%-2rem)]">

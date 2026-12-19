@@ -3,7 +3,7 @@ import { assertNoOverflow,fixtureImpact } from './helpers';
 test('VA landing keeps qualified benefits, routes and responsive form usable',async({page},testInfo)=>{
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));await fixtureImpact(page);await page.goto('/va-loan-help');
  await expect(page.getByRole('heading',{level:1,name:'VA Loan Made for You.'})).toBeVisible();
- const sourceImages=['va-hero-photo-region','va-resource-guide','va-resource-calculator','va-resource-moving','va-resource-family'];
+ const sourceImages=['va-adviser','va-resource-guide','va-resource-calculator','va-resource-moving','va-resource-family'];
  for(const name of sourceImages)await expect(page.locator(`main img[src*="${name}"]`)).toHaveCount(1);
  await expect(page.getByRole('link',{name:'Get Pre-Approved Today'})).toHaveAttribute('href','/contact-lender');
  await expect(page.getByRole('link',{name:'Request a VA loan expert introduction'})).toHaveAttribute('href','/contact-lender');
@@ -36,7 +36,7 @@ test('VA landing keeps qualified benefits, routes and responsive form usable',as
 test('VA photo/card grouping and compact desktop contact panel match the bounded correction',async({page},testInfo)=>{
  await fixtureImpact(page);await page.goto('/va-loan-help');await expect(page.locator('[data-site-header]')).toContainText('$676,500');
  const width=page.viewportSize()!.width;
- const photo=await page.locator('img[src*="va-hero-photo-region"]').boundingBox();const invite=await page.getByTestId('va-calculator-invitation').boundingBox();
+ const photo=await page.locator('img[src*="va-adviser"]').boundingBox();const invite=await page.getByTestId('va-calculator-invitation').boundingBox();
  if(width>=768 && width<1200) { expect(invite!.y-(photo!.y+photo!.height)).toBeLessThanOrEqual(1);expect(invite!.y).toBeGreaterThan(photo!.y+photo!.height-35); }
  const panel=page.getByRole('heading',{name:'Have Questions About VA Loans?'}).locator('../..');
  if(width>=1200) { expect((await panel.boundingBox())!.height).toBeLessThanOrEqual(450); const email=await page.getByLabel('Email address').boundingBox();const submit=await page.getByRole('button',{name:'Ask a VA Loan Expert'}).boundingBox();expect(Math.abs((email!.y+email!.height)-(submit!.y+submit!.height))).toBeLessThanOrEqual(1); }
