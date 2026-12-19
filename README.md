@@ -2,7 +2,11 @@
 
 ## Overview
 
-VeteranPCS is a NextJS-based web application designed to connect military personnel, veterans, and their families with real estate agents and mortgage lenders during Permanent Change of Station (PCS) moves. The platform integrates with Salesforce for CRM, Slack for notifications, OpenPhone for SMS messaging, and Google Business Profile for reviews. Marketing content (states, blog, copy) lives in the repo under `content/` and `public/images/`.
+VeteranPCS is a NextJS-based web application designed to connect military personnel, veterans, and their families with real estate agents and mortgage lenders during Permanent Change of Station (PCS) moves. The website uses Slack for notifications and Google Business Profile for reviews. Marketing content (states, blog, copy) lives in the repo under `content/` and `public/images/`.
+
+## CRM migration
+
+VeteranPCS is moving to **HubSpot**. The website currently reads partner and customer records from Salesforce, submits leads through Salesforce Web-to-Lead and relies on Salesforce for referral routing and SMS. The [project status](docs/PROJECT-STATUS.md#crm-migration) records the migration decision and which systems are live.
 
 ## Website deployment
 
@@ -464,7 +468,7 @@ The routing implementation moves customer referral SMS to the Salesforce regiona
 
 ## Additional Notes
 
-The codebase integrates multiple external services including Salesforce for CRM, Slack for notifications, OpenPhone for messaging, and Google for reviews. It employs Next.js cache revalidation strategies to ensure content is fresh while maintaining performance.
+The website uses Next.js cache revalidation to refresh content when the underlying records change.
 
 ### API Versioning
 

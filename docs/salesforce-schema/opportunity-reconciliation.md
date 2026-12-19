@@ -64,7 +64,7 @@ Do not send `Property_Address__c` or other customer PII to PostHog. Exact Salesf
 - Custom objects: 81
 - Deal-like object candidates: `Customer`, `CustomerShare`, `EvfPipelineSubTaskDetails`, `Opportunity`, `OpportunityChangeEvent`, `OpportunityCompetitor`, `OpportunityContactRole`, `OpportunityContactRoleChangeEvent`, `OpportunityFeed`, `OpportunityFieldHistory`, `OpportunityHistory`, `OpportunityLineItem`, `OpportunityLineItemChangeEvent`, `OpportunityPartner`, `OpportunityRelatedDeleteLog`, `OpportunityShare`, `OpportunityStage`, `PipelineInspMetricConfig`, `PipelineInspectionListView`, `PipelineInspectionSumField`, `sf_devops__Pipeline_Stage__ChangeEvent`, `sf_devops__Pipeline_Stage__c`, `sf_devops__Pipeline__ChangeEvent`, `sf_devops__Pipeline__c`
 
-## Plan Field Reconciliation
+## Opportunity fields checked
 
 | Field | Present |
 |-------|---------|
@@ -85,7 +85,7 @@ Do not send `Property_Address__c` or other customer PII to PostHog. Exact Salesf
 | `Closing_Commission__c` | YES |
 | `Destination_State__c` | YES |
 
-## Plan Stage Reconciliation
+## Stage values checked
 
 | Stage | Present |
 |-------|---------|
@@ -116,7 +116,7 @@ Do not send `Property_Address__c` or other customer PII to PostHog. Exact Salesf
 
 ## RecordTypes
 
-- Plan-assumed id: `0124x000000Z7G3AAK` → matches **Customer**
+- Configured record type ID: `0124x000000Z7G3AAK` → matches **Customer**
 
 | Id | Name | Developer Name | Default | Available |
 |----|------|----------------|---------|-----------|
@@ -131,8 +131,8 @@ Do not send `Property_Address__c` or other customer PII to PostHog. Exact Salesf
 
 ## Verdict
 
-- All plan-assumed fields exist on Opportunity.
-- All plan-assumed stage names exist in the picklist.
+- All checked fields exist on Opportunity.
+- All checked stage names exist in the picklist.
 - Customer SObject is a standard Salesforce object (likely B2C/Commerce Cloud) with 0 records and no graph edges — VPCS does not use it. Portal design can ignore it and target Opportunity + Account (Person Account) directly.
 - Account uses Person Accounts (53 __pc fields). Customer-side portal data flows Opportunity.AccountId → Account (Person Account).
 - Person Account counts: 2353 total (1095 agents, 149 lenders, ~1109 customer-like).

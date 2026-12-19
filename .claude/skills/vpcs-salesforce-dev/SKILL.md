@@ -7,6 +7,8 @@ description: Develop and verify VeteranPCS Salesforce integrations using local w
 
 Read [CLAUDE.md](../../../CLAUDE.md) first. Use the [environment runbook](../../../docs/salesforce-webdev-environment.md) for current org identity, variable scopes, fixture commands and evidence. This skill supplies the workflow; it does not authorize a deployment or expand the user's task.
 
+For [HubSpot migration](../../../CLAUDE.md#hubspot-migration) work, use this workflow for the current Salesforce integration. Verify destination properties separately before mapping them.
+
 ## Choose the target
 
 | Work | Target and boundary |

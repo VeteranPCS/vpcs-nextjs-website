@@ -9,15 +9,21 @@ Operational guide for Claude (and any other AI assistant) working in this repo. 
 
 VeteranPCS is a Next.js site that connects active-duty service members, veterans, and military spouses doing a PCS (Permanent Change of Station) move to vetted, military-experienced real estate agents and VA-loan lenders. The site is read-mostly marketing surface (state pages, blog) plus form-driven lead capture; Phase 2 is layering an LLM concierge on top of that.
 
-- Source of truth for agents/lenders/customers/deals: **Salesforce** (Person Account model with `__pc` custom fields). Person-Account customers are identified by the `isAgent__pc` / `isLender__pc` / `isCustomer__pc` booleans, **not** by an Account record-type filter. (Customer is an **Opportunity** record type used only in Opportunity queries; resolve its ID from the selected org configuration.)
+- The website currently reads agents, lenders, customers and deals from **Salesforce** (Person Account model with `__pc` custom fields). Person-Account customers are identified by the `isAgent__pc` / `isLender__pc` / `isCustomer__pc` booleans, **not** by an Account record-type filter. (Customer is an **Opportunity** record type used only in Opportunity queries; resolve its ID from the selected org configuration.)
 - Source of truth for marketing content (states, blog, headshots, copy): **the repo itself** — structured content in `content/_data/site/*.json`, rich text as typed `.tsx` modules colocated with their consumers, images under `public/images/`. (Sanity CMS was fully removed 2026-07-13 — see `docs/sanity-migration-decision.md`.)
 - Lead intake: server actions → Salesforce Web-to-Lead + Slack. Salesforce handles ownership and referral SMS through regional routing.
+
+## HubSpot migration
+
+VeteranPCS is moving from Salesforce to **HubSpot**. Use HubSpot for new CRM migration planning. The website still reads Salesforce records and submits leads through Web-to-Lead. Follow the [CRM decision](docs/PROJECT-STATUS.md#crm-migration) when distinguishing the planned migration from live behavior.
+
+For each change, verify which system owns the affected data and which service sends notifications. Check field mappings against the target system. Keep existing Salesforce reads, routing, submission safeguards and sandbox isolation in place until the corresponding cutover is approved and verified. Do not enable parallel writes or send duplicate notifications.
 
 ## Tech stack
 
 - **Framework:** Next.js 16 App Router (Turbopack), React 19.2, Node.js 24 runtime (pinned in `package.json` for local, CI, and Vercel builds).
 - **Content:** repo-committed JSON (`content/_data/site/`) read through typed loaders in `lib/content/` (server-only, validated at module load — bad data fails the build). No CMS.
-- **CRM:** Salesforce REST (SOQL); token retrieval via `services/salesForceTokenService.tsx`, queries via `services/api.tsx` + `services/stateService.tsx`.
+- **Current CRM integration** uses Salesforce REST (SOQL). `services/salesForceTokenService.tsx` retrieves tokens. `services/api.tsx` and `services/stateService.tsx` run queries.
 - **AI:** Vercel AI SDK v6 (`ai`, `@ai-sdk/react`) routed through **Vercel AI Gateway** (model id `anthropic/claude-sonnet-4.6` in `lib/ai/models.ts`). No direct provider SDK is wired up — use the Gateway.
 - **Telemetry:** PostHog is the primary funnel telemetry source; GA/GTM is a comparator. Taxonomy and troubleshooting live in `docs/analytics/telemetry-taxonomy.md`.
 - **Rate limit + bot defense:** `@upstash/ratelimit` + Upstash Redis, `botid` (Vercel BotID), both applied in `app/api/chat/route.ts`.
@@ -92,7 +98,6 @@ docs/
   PROJECT-STATUS.md    phase status, decisions, open questions (tracked; start here)
   ai-first/            gitignored local journal, narrative history only
   analytics/           PostHog taxonomy, GA/GTM comparator, Salesforce joins
-  REVERSION-PLAN.md    why we stayed on Salesforce (vs. the Attio migration)
   salesforce-schema/   Salesforce field reference (committed .md summaries; raw/ dumps gitignored)
 ```
 
