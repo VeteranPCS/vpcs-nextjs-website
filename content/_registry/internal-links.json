@@ -1,6 +1,6 @@
 {
-  "contentHash": "60507c23188b6dc1a57f5671523e0c4a2f642df29cb0b0fb3ba3849da00b5aa5",
-  "totalPosts": 438,
+  "contentHash": "7d42d756e54c50ab6e8a835bb37450bdfa12c35eeb65c75df5285aadac420130",
+  "totalPosts": 439,
   "byComponent": {
     "Financial Guidance": [
       "2026-bah-rates-what-changed-and-how-to-check-yours",
@@ -341,6 +341,7 @@
       "pcs-to-west-point-2026-guide",
       "pcs-to-whiteman-afb-2026-guide",
       "pcs-to-wichita-falls-military-family-s-guide-to-thriving-near-sheppard-afb",
+      "prattville-millbrook-wetumpka-maxwell-afb",
       "the-ultimate-pcs-checklist-and-timeline-for-active-duty-military-personnel",
       "tinker-air-force-base-pcs-guide",
       "what-military-bases-are-in-alaska",
@@ -795,6 +796,7 @@
       "pcs-to-west-point-2026-guide",
       "pcs-to-whiteman-afb-2026-guide",
       "pcs-to-wichita-falls-military-family-s-guide-to-thriving-near-sheppard-afb",
+      "prattville-millbrook-wetumpka-maxwell-afb",
       "the-ultimate-pcs-checklist-and-timeline-for-active-duty-military-personnel",
       "tinker-air-force-base-pcs-guide",
       "what-military-bases-are-in-alaska",
@@ -917,6 +919,7 @@
       "buying-a-home-montgomery-alabama-va-loan",
       "pcs-to-fort-rucker-2026-guide",
       "pcs-to-maxwell-afb-montgomery-2026-guide",
+      "prattville-millbrook-wetumpka-maxwell-afb",
       "settling-down-pcsing-to-birmingham-alabama-with-the-military"
     ],
     "alaska": [
@@ -1297,10 +1300,10 @@
     ]
   },
   "stateCoverage": {
-    "resolved": 285,
+    "resolved": 286,
     "bySource": {
       "author-state-slug": 3,
-      "frontmatter-state-slug": 261,
+      "frontmatter-state-slug": 262,
       "slug-heuristic": 20,
       "state-map-post": 1
     },
@@ -10964,6 +10967,36 @@
         "Keep separate trips separate",
         "Save a copy before the next stop",
         "What if a ticket is missing?"
+      ]
+    },
+    {
+      "slug": "prattville-millbrook-wetumpka-maxwell-afb",
+      "title": "Prattville, Millbrook or Wetumpka? Where to Live Near Maxwell AFB",
+      "url": "/blog/prattville-millbrook-wetumpka-maxwell-afb",
+      "component": "U.S. Military Bases",
+      "componentSlug": "us-military-bases",
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
+      "categories": [
+        "PCS Help",
+        "U.S. Military Bases"
+      ],
+      "description": "Try a weekday in each town, from the drive to Maxwell or Gunter to school pickup and the trip home.",
+      "publishedAt": "2026-12-16T02:00:00-08:00",
+      "updatedAt": "2026-12-19",
+      "primaryKeyword": "Prattville vs Millbrook vs Wetumpka",
+      "secondaryKeywords": [
+        "Gunter Annex commute",
+        "Prattville housing",
+        "Wetumpka Riverwalk",
+        "where to live near Maxwell AFB"
+      ],
+      "h2Outline": [
+        "Which gate will you use?",
+        "Where to start your search",
+        "Check the school for the street address",
+        "Compare what you’ll pay for a similar home",
+        "Can you make pickup on time?"
       ]
     },
     {
