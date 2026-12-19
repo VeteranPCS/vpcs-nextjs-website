@@ -4,6 +4,10 @@
 
 VeteranPCS is a NextJS-based web application designed to connect military personnel, veterans, and their families with real estate agents and mortgage lenders during Permanent Change of Station (PCS) moves. The platform integrates with Salesforce for CRM, Slack for notifications, OpenPhone for SMS messaging, and Google Business Profile for reviews. Marketing content (states, blog, copy) lives in the repo under `content/` and `public/images/`.
 
+## Website deployment
+
+Vercel builds each merge to `main` and automatically promotes a successful Production build to [VeteranPCS](https://www.veteranpcs.com). GitHub Actions runs CI separately. Review the PR and Preview before merging, then verify the merge commit and public URLs using the [website release instructions](CLAUDE.md#website-releases). Salesforce metadata follows its [own deployment process](salesforce/README.md).
+
 ## API Routes
 
 ### Endpoint: `/api/v1/areas`
