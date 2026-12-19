@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 29.92 17.31">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #fff;
+      }
+    </style>
+    <symbol id="email" viewBox="0 0 7.32 4.89">
+      <g>
+        <path class="cls-1" d="M3.07,2.98c.4.42.75.42,1.16.01.75-.77,1.5-1.55,2.25-2.33.2-.21.39-.42.61-.66H.22c.11.12.18.2.24.27.87.9,1.74,1.81,2.61,2.71"/>
+        <path class="cls-1" d="M3.64,3.56c-.31,0-.62-.24-.98-.4-.71.53-1.49,1.11-2.33,1.73h6.75c-.88-.63-1.69-1.22-2.39-1.72-.43.17-.74.4-1.05.39"/>
+        <path class="cls-1" d="M4.78,2.86c.85.62,1.68,1.21,2.54,1.84V.22c-.88.91-1.7,1.76-2.54,2.64"/>
+        <path class="cls-1" d="M0,.23v4.53c.87-.64,1.7-1.26,2.55-1.89C1.7,1.99.88,1.14,0,.23"/>
+      </g>
+    </symbol>
+  </defs>
+  <g id="Layer_1-2" data-name="Layer 1">
+    <use width="7.32" height="4.89" transform="scale(4.086 3.536)" xlink:href="#email"/>
+  </g>
+</svg>

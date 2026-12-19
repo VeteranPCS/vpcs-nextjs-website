@@ -22,7 +22,7 @@ for (const guide of guides) {
     await fixtureImpact(page);
     await page.goto('/blog');
     const articlePath = '/blog/' + guide.slug;
-    const startHere = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Start here', exact: true }) });
+    const startHere = page.locator('section').filter({ has: page.getByRole('heading', { name: 'A confident move starts here.', exact: true }) });
     await startHere.locator(`a[href="${articlePath}"]`).click();
     await expect(page).toHaveURL(url => url.pathname === articlePath);
     const link = page.getByRole('link', { name: guide.linkName, exact: true });

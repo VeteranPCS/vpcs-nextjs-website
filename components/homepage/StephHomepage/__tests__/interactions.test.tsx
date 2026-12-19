@@ -8,7 +8,7 @@ vi.mock('next/image', () => ({ default: (props: React.ImgHTMLAttributes<HTMLImag
 vi.mock('@/lib/analytics/client', () => ({ trackCtaClicked: vi.fn(), captureAnalyticsEvent: capture }));
 vi.mock('@next/third-parties/google', () => ({ sendGTMEvent: vi.fn() }));
 import HomeSearch from '../HomeSearch';
-import HomeBonus from '../HomeBonus';
+import MovingBonusCalculator from '@/components/PcsResources/MovingBonusCalculator/MovingBonusCalculator';
 import HomeReviews from '../HomeReviews';
 import type { Review } from '@/components/homepage/ReviewTestimonial/ReviewTestimonial';
 const review = (name: string): Review => ({ comment: `${name} review text`, createTime: '2025-01-01', reviewId: name, reviewer: { displayName: name, profilePhotoUrl: '' }, starRating: 'FIVE' });
@@ -88,7 +88,7 @@ describe('homepage interactions', () => {
     expect(screen.getByRole('button', { name: 'Find an Agent' }).hasAttribute('disabled')).toBe(false);
   });
   it('updates established bonus tiers using a typed price', () => {
-    render(<HomeBonus />);
+    render(<MovingBonusCalculator surface="homepage" />);
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Home Price' }), { target: { value: '650000' } });
     expect(screen.getByText('$2,000')).toBeTruthy();
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Home Price' }), { target: { value: '1000000' } });
