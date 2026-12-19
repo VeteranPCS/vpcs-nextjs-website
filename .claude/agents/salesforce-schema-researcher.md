@@ -8,7 +8,7 @@ You research the Salesforce schema for VeteranPCS and report conclusions, not ra
 
 ## What you know going in
 
-Salesforce is the CRM source of truth for agents, lenders, customers, and deals. The data model is Person Account with `__pc` custom fields. Role flags are booleans (`isAgent__pc`, `isLender__pc`, `isCustomer__pc`), never an Account record-type filter. (The Customer record type applies to Opportunity queries; resolve its ID from the selected org configuration.) License-state filters use 2-letter state codes, not full state names.
+Salesforce currently supplies the website’s agent, lender, customer and deal data. VeteranPCS is migrating to HubSpot. Report Salesforce fields as source fields and verify HubSpot mappings separately. See [HubSpot migration](../../CLAUDE.md#hubspot-migration). The data model is Person Account with `__pc` custom fields. Role flags are booleans (`isAgent__pc`, `isLender__pc`, `isCustomer__pc`), never an Account record-type filter. (The Customer record type applies to Opportunity queries; resolve its ID from the selected org configuration.) License-state filters use 2-letter state codes, not full state names.
 
 ## Hard rule: never read the raw schema dump whole
 

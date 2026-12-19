@@ -122,5 +122,5 @@ Only **~152 of the 1,041 content documents** belong to types the site reads. Eve
 - Sanity Free plan quotas and overage policy: https://www.sanity.io/pricing, https://www.sanity.io/docs/platform-management/plans-and-payments, https://www.sanity.io/docs/content-lake/technical-limits
 - Vercel limits and caching: https://vercel.com/docs/limits, https://vercel.com/docs/cdn-cache, https://vercel.com/docs/image-optimization/limits-and-pricing
 - Dataset audit script and raw output (session scratchpad, not committed): `sanity-audit.mjs`, `audit-out.json`
-- Dependency-security context: PR #171 (July 2026 Dependabot sweep), `docs/REVERSION-PLAN.md` precedent for decision docs
+- Dependency-security context: PR #171 (July 2026 Dependabot sweep)
 - Adversarial review: Codex, 2026-07-13 (six findings; all incorporated above, principally the hardened-stay option, the unverified token scope, the agent-sync consumer mapping, export fidelity manifest, and the rollback rewrite)

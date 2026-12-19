@@ -7,6 +7,8 @@ description: Develop and verify VeteranPCS Salesforce integrations using local w
 
 Read [CLAUDE.md](../../../CLAUDE.md) first. Use the [environment runbook](../../../docs/salesforce-webdev-environment.md) for current org identity, variable scopes, fixture commands and evidence. This skill supplies the workflow; it does not authorize a deployment or expand the user's task.
 
+For [HubSpot migration](../../../CLAUDE.md#hubspot-migration) work, use this workflow for the current Salesforce integration. Verify destination properties separately before mapping them.
+
 ## Choose the target
 
 | Work | Target and boundary |
@@ -14,7 +16,7 @@ Read [CLAUDE.md](../../../CLAUDE.md) first. Use the [environment runbook](../../
 | Local development, including local `main` | `webdev`; separate sandbox credentials; capture by default |
 | Automated tests and production-mode regression | `mock`; blocked external Node sockets; captured side effects |
 | Ordinary Vercel Preview | `webdev` with read-only app credentials and writes off |
-| Protected workflow-test branch | `webdev`; bounded marked synthetic runs after protection and containment checks |
+| [Archived workflow test](../../../docs/salesforce-webdev-environment.md#workflow-test-archive) | Retained protected Preview. Keep writes off and leave the branch name reserved. |
 | Website release from `main` | Vercel builds and promotes automatically using Production-scoped variables. Follow [Website releases](../../../CLAUDE.md#website-releases). |
 
 `NODE_ENV=production` describes the Next.js runtime, not the Salesforce target. CLI login and website OAuth are independent. Never fix a local authentication error by restoring Production credentials, pulling Production dotenv, or weakening the identity guard. Pull Vercel Development into a fresh ignored staging file and validate before updating `.env.local`; do not print secrets.
@@ -46,7 +48,7 @@ Before real intake writes, verify that the actual intake token binds to the appr
 
 ## Real sandbox and protected Preview tests
 
-Read the runbook's live form rehearsal and containment sections before writes. Confirm the sandbox identity, synthetic partner IDs, exact recipient controls, contained website and Salesforce outbound paths, expiring run marker and both write/isolation gates. Check anonymous denial and authorized access on the exact hosted deployment before enabling workflow-test submissions. Ordinary Preview stays read-only.
+Read the runbook's live form rehearsal and containment sections before writes. Confirm the sandbox identity, synthetic partner IDs, exact recipient controls, contained website and Salesforce outbound paths, expiring run marker and both write/isolation gates. Use local WebDev for authorized submissions. Ordinary Previews stay read-only. A future hosted rehearsal needs a separately reviewed setup with verified anonymous denial and authorized access on the exact deployment.
 
 Use `npm run verify:salesforce-sandbox-leads` and its `--routing-delivery` option for their nonmutating rehearsal plans. The CLI harness historically wrote real sandbox records with `--execute`, but supplies no genuine CAPTCHA token. Use the normal browser forms for live persistence under mandatory CAPTCHA. Serialize fixture runs and shared-org changes. Reconcile uncertain submissions by their exact persisted identity before further action. A welcome Flow trace, a queue capture and a delivered message are different evidence. [Native CAPTCHA runbook](../../../docs/spam-enforcement-release2.md)
 

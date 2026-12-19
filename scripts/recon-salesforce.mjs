@@ -8,8 +8,8 @@ import { join } from 'node:path';
 import { projectRoot } from './lib/next-environment.mjs';
 import { connectSandbox } from './lib/salesforce-sandbox.mjs';
 
-// Fields the reversion plan assumes exist on Opportunity.
-const PLAN_FIELDS = [
+// Opportunity fields to check against the selected sandbox schema.
+const OPPORTUNITY_FIELDS = [
     'Id',
     'Name',
     'StageName',
@@ -28,8 +28,8 @@ const PLAN_FIELDS = [
     'Destination_State__c',
 ];
 
-// Picklist stage values the reversion plan's SOQL filters against.
-const PLAN_STAGES = [
+// Stage names to check against the Opportunity picklist.
+const OPPORTUNITY_STAGES = [
     'Under Contract',
     'Transaction Closed',
     'Paid - Complete',
@@ -175,8 +175,7 @@ async function main() {
         console.log('5-6. Customer SObject not present — skipping.\n');
     }
 
-    // Fields to probe for on Customer (from memory: Attio had destination_city;
-    // forms map destinationBase→destination_city, currentBase→current_location).
+    // Check these candidate location fields against the Customer schema.
     const CUSTOMER_PROBE_FIELDS = [
         'destination_city',
         'Destination_City__c',
@@ -289,20 +288,20 @@ async function main() {
         console.log();
     }
 
-    console.log('═══ Reconciliation vs. REVERSION-PLAN.md ═══\n');
+    console.log('═══ Salesforce Opportunity schema checks ═══\n');
 
-    console.log('Assumed fields on Opportunity:');
+    console.log('Opportunity fields checked');
     const missingFields = [];
-    for (const field of PLAN_FIELDS) {
+    for (const field of OPPORTUNITY_FIELDS) {
         const present = opportunityFields.has(field);
         console.log(`   ${check(present)} ${field}`);
         if (!present) missingFields.push(field);
     }
     console.log();
 
-    console.log('Assumed StageName picklist values:');
+    console.log('StageName values checked');
     const missingStages = [];
-    for (const stage of PLAN_STAGES) {
+    for (const stage of OPPORTUNITY_STAGES) {
         const present = stagePicklist.includes(stage);
         console.log(`   ${check(present)} ${stage}`);
         if (!present) missingStages.push(stage);
@@ -312,11 +311,11 @@ async function main() {
     }
     console.log();
 
-    console.log('Assumed RecordType id:');
-    const planRecordType = opportunityRecordTypes.find((rt) => rt.id === expectedRecordType);
-    console.log(`   ${check(!!planRecordType)} ${expectedRecordType}`);
-    if (planRecordType) {
-        console.log(`     name: ${planRecordType.name} (developerName: ${planRecordType.developerName})`);
+    console.log('Configured Customer record type ID');
+    const customerRecordType = opportunityRecordTypes.find((rt) => rt.id === expectedRecordType);
+    console.log(`   ${check(!!customerRecordType)} ${expectedRecordType}`);
+    if (customerRecordType) {
+        console.log(`     name: ${customerRecordType.name} (developerName: ${customerRecordType.developerName})`);
     } else if (opportunityRecordTypes.length > 0) {
         console.log('   Actual RecordTypes:');
         for (const rt of opportunityRecordTypes) {
@@ -328,26 +327,26 @@ async function main() {
     const verdictLines = [];
     if (!opportunityPresent) {
         verdictLines.push(
-            'Opportunity is not accessible. The reversion plan needs a different target — check the deal-like objects listed above or a custom object in sobjects.json.',
+            'Opportunity is inaccessible. Verify sandbox access and review the available objects in sobjects.json.',
         );
     } else {
         if (missingFields.length === 0) {
-            verdictLines.push('All plan-assumed fields exist on Opportunity.');
+            verdictLines.push('All checked fields exist on Opportunity.');
         } else {
             verdictLines.push(
-                `${missingFields.length} plan-assumed fields missing: ${missingFields.join(', ')}`,
+                `${missingFields.length} checked fields missing on Opportunity — ${missingFields.join(', ')}`,
             );
         }
         if (missingStages.length === 0 && stagePicklist.length > 0) {
-            verdictLines.push('All plan-assumed stage names exist in the picklist.');
+            verdictLines.push('All checked stage names exist in the picklist.');
         } else if (missingStages.length > 0) {
             verdictLines.push(
-                `${missingStages.length} plan-assumed stage names missing: ${missingStages.join(', ')}`,
+                `${missingStages.length} checked stage names missing from the picklist — ${missingStages.join(', ')}`,
             );
         }
-        if (!planRecordType) {
+        if (!customerRecordType) {
             verdictLines.push(
-                `Plan RecordTypeId ${expectedRecordType} does not match any configured RecordType. The plan's SOQL will return zero rows as written.`,
+                `Configured Customer record type ID ${expectedRecordType} was absent from the Opportunity describe response. Verify the selected org and its mappings.`,
             );
         }
         if (opportunityCount === 0) {
@@ -363,7 +362,7 @@ async function main() {
         console.log('   ✗ not accessible (not in sobjects listing)');
     } else {
         console.log(`   ${check(customerFields.size > 0)} describe accessible (${customerFields.size} fields, ${customerCount ?? '?'} records)`);
-        console.log('   Probing memory-hinted field names:');
+        console.log('   Checking candidate location fields');
         for (const f of CUSTOMER_PROBE_FIELDS) {
             console.log(`     ${check(customerFields.has(f))} ${f}`);
         }
@@ -474,17 +473,17 @@ async function main() {
         `- Custom objects: ${customObjects.length}`,
         `- Deal-like object candidates: ${dealLikeObjects.length > 0 ? dealLikeObjects.map((n) => `\`${n}\``).join(', ') : '(none)'}`,
         '',
-        '## Plan Field Reconciliation',
+        '## Opportunity fields checked',
         '',
         '| Field | Present |',
         '|-------|---------|',
-        ...PLAN_FIELDS.map((f) => `| \`${f}\` | ${opportunityFields.has(f) ? 'YES' : 'NO'} |`),
+        ...OPPORTUNITY_FIELDS.map((f) => `| \`${f}\` | ${opportunityFields.has(f) ? 'YES' : 'NO'} |`),
         '',
-        '## Plan Stage Reconciliation',
+        '## Stage values checked',
         '',
         '| Stage | Present |',
         '|-------|---------|',
-        ...PLAN_STAGES.map((s) => `| ${s} | ${stagePicklist.includes(s) ? 'YES' : 'NO'} |`),
+        ...OPPORTUNITY_STAGES.map((s) => `| ${s} | ${stagePicklist.includes(s) ? 'YES' : 'NO'} |`),
         '',
     ];
     if (stagePicklist.length > 0) {
@@ -494,7 +493,7 @@ async function main() {
     }
 
     mdLines.push('## RecordTypes', '');
-    mdLines.push(`- Plan-assumed id: \`${expectedRecordType}\` → ${planRecordType ? `matches **${planRecordType.name}**` : 'NOT FOUND'}`);
+    mdLines.push(`- Configured record type ID: \`${expectedRecordType}\` → ${customerRecordType ? `matches **${customerRecordType.name}**` : 'NOT FOUND'}`);
     mdLines.push('');
     if (opportunityRecordTypes.length > 0) {
         mdLines.push('| Id | Name | Developer Name | Default | Available |');
@@ -535,7 +534,7 @@ async function main() {
             `- Total records: ${customerCount ?? 'n/a'}`,
             `- RecordTypes: ${customerRecordTypes.length}`,
             '',
-            '## Memory-hinted field probe',
+            '## Candidate location fields',
             '',
             '| Field | Present |',
             '|-------|---------|',

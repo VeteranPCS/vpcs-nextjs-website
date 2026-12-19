@@ -47,8 +47,9 @@ Real sandbox submissions are allowed only when explicitly within the user's auth
 scope and the environment runbook's gates are satisfied: verified sandbox org ID/IsSandbox,
 complete field/owner mappings, contained Salesforce and website outbound transports, marked
 synthetic records, exact approved recipients, an expiring run, and explicit write/isolation
-flags. Ordinary previews cannot write. A protected workflow-test preview must independently
-prove unauthenticated access is denied before its assertion flag is enabled.
+flags. Ordinary previews cannot write. The [workflow test branch](../../../docs/salesforce-webdev-environment.md#workflow-test-archive)
+was archived. Use local WebDev for authorized submissions. Any future hosted test must
+independently prove unauthenticated access is denied before its assertion flag is enabled.
 
 `npm run verify:salesforce-sandbox-leads` rehearses all ten forms; `--execute` is a deliberate
 live sandbox operation. Reconcile actual persisted records using unique markers and bounded

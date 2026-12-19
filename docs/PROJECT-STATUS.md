@@ -1,12 +1,18 @@
 # VeteranPCS project status
 
-**Release policy updated December 19, 2026.** The remaining project snapshot dates to August 30, 2026 (`e8234d4`).
+**CRM direction and release policy updated December 19, 2026.** The phase snapshot below dates to August 30, 2026 (`e8234d4`).
 
 Tracked, agent-facing orientation map. Operational rules live in [`../CLAUDE.md`](../CLAUDE.md); this
 file is the phase/decision snapshot. Narrative history lives in the untracked local journal
 `docs/ai-first/PROJECT.md` (gitignored via `.gitignore:66`, so it does not exist in worktrees, fresh
 clones, or CI). Treat that journal as history only; where it disagrees with this file or the code, it
 is wrong.
+
+## CRM migration
+
+VeteranPCS has selected **HubSpot** to replace Salesforce. The previous migration effort has ended. Its 69 commits were archived on December 19, 2026, before the branch was deleted locally and on GitHub.
+
+Salesforce remains the website’s current system of record for agents, lenders, customers and deals. Lead intake, regional routing and referral notifications still depend on it. Record each verified cutover here as ownership changes. See [HubSpot migration](../CLAUDE.md#hubspot-migration) for agent instructions.
 
 ## Salesforce hardening complete
 
@@ -40,19 +46,15 @@ Shipped since 2026-07-20:
 - **Weekly auto-blog cadence is running**: PRs #178, #179, #180, #181, #183, plus a national-CTA follow-up (#184).
 - Continuous agent headshot and state-map content commits throughout August.
 
-In flight or unmerged:
+In flight or unmerged in the August snapshot
 
-- Branch `auto-blog/2026-08-30` holds one unmerged commit, `7944c10` "Weekly blog 2026-08-30: 4 new posts
-  + 2 refreshes". Branch `auto-blog/2026-08-22` also sits one commit ahead of `main`.
-- Branch `attio-migration` is 69 commits ahead and is retained only as a cherry-pick source; see
-  [`REVERSION-PLAN.md`](REVERSION-PLAN.md).
-- A weekly auto-blog automation shares this working directory and can switch branches mid-session.
-  Re-verify the branch and fetch before committing.
+- Branch `auto-blog/2026-08-30` held one unmerged commit, `7944c10` "Weekly blog 2026-08-30: 4 new posts
+  + 2 refreshes". Branch `auto-blog/2026-08-22` was also one commit ahead of `main`.
+- A weekly auto-blog automation shared the checkout. Re-verify the branch and fetch before committing.
 
 ## Active decisions
 
-- **Stay on Salesforce.** The Attio migration was reverted; portal and SMS features get cherry-picked back.
-  ([`REVERSION-PLAN.md`](REVERSION-PLAN.md))
+- **Move to HubSpot.** See [CRM migration](#crm-migration) for the current integration boundary.
 - **No CMS.** Structured content is repo JSON validated at module load; rich text is typed `.tsx` modules
   with parity tests. ([`sanity-migration-decision.md`](sanity-migration-decision.md))
 - **PostHog is the primary funnel telemetry source**; GA4/GTM is a comparator, Salesforce is the conversion
@@ -88,9 +90,8 @@ In flight or unmerged:
 - [`../CLAUDE.md`](../CLAUDE.md) is the single operational source of truth. `AGENTS.md` is a thin pointer to it.
 - [`salesforce-schema/`](salesforce-schema/) has committed `.md` field summaries; the `raw/` dumps are gitignored.
 - [`analytics/telemetry-taxonomy.md`](analytics/telemetry-taxonomy.md) is the PostHog event taxonomy.
-- [`REVERSION-PLAN.md`](REVERSION-PLAN.md), [`sanity-migration-decision.md`](sanity-migration-decision.md),
-  [`concierge-area-routing-release-notes.md`](concierge-area-routing-release-notes.md) hold the standing decisions.
-- **The freshest source is not in this repo.** Per-project agent memory lives at
+- [CMS decision](sanity-migration-decision.md) and [concierge routing notes](concierge-area-routing-release-notes.md) document the other standing decisions.
+- Additional historical notes live in the local project memory at
   `~/.claude/projects/-Users-harperfoley-VPCS-vpcs-nextjs-website/memory/` (23 files plus `MEMORY.md`,
   current to 2026-07-20). It carries root-cause writeups, Salesforce field mappings, and gotchas that exist
   nowhere else. Read `MEMORY.md` first. It is local to Harper's machine and is not available in CI or to a
