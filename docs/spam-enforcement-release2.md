@@ -1,5 +1,7 @@
 # Release 2 native CAPTCHA restoration
 
+This branch preserves a November WebDev checkpoint. For the completed cutover, see the [Production ledger on main](https://github.com/VeteranPCS/vpcs-nextjs-website/blob/main/docs/spam-enforcement-release2.md#production-cutover-and-canaries--november-28-2026). Keep automatic promotion enabled under the [website release policy](../CLAUDE.md#website-releases).
+
 Status November 27, 2026: implementation and offline verification passed at `2e62354` in draft
 PR #245. Release 1 is live; no CAPTCHA Production setting has changed. The separate Google
 sandbox checkbox key is registered in WebDev and mandatory native verification is enabled.
@@ -73,10 +75,11 @@ or inject a fake token to turn a rehearsal result green.
 5. Complete lint, type-check, Vitest, mock build/start, browser checks and immutable patch review.
    Validate any changed Salesforce metadata in WebDev and Production with affected native tests;
    no direct Production Apex edits. This release does not change routing or timer behavior.
-6. Use the existing reviewed hold/drain/stage/promote sequence. Keep automatic Production domain
-   assignment off. Under the hold, configure the Production native key/requirement, promote the
-   exact tested fresh Production build, verify Skew cutoff and stale/alternate POST containment,
-   then reopen. Do not enable the mandatory org setting while the live website lacks tokens.
+6. For a coordinated CAPTCHA change, hold and drain affected intake under the approved plan.
+   Prepare the Production key and compatible settings before merging. Follow [Website releases](../CLAUDE.md#website-releases).
+   Wait for automatic promotion and confirm the live website and other producers support tokens
+   before requiring them in Salesforce. Verify the Skew Protection cutoff and stale and alternate
+   POST containment before reopening intake.
 7. Any Production submission requires an explicitly bounded canary approval. Retain exact record,
    attempt and delivery evidence; close only synthetic fixtures and restore sandbox capture/test
    access. Rollback must retain Release 1 admission and its no-replay receipts. Coordinate the
@@ -154,8 +157,8 @@ under `/private/tmp/vpcs-spam-ops/`; the independent R2 worktree is `/private/tm
   flags remain zero; no hosted submission window or firewall exception was opened.
 - Production read-only form generation verified existing key `vpcs_web_to_lead` against
   `6LefJ34qAAAAAC-vRBXnAILucN5kp3pHjmLgTJdW` and org `00D4x000003yaV2`. Its native requirement
-  remains unchecked. Automatic Production domain assignment is still disabled and Skew
-  Protection remains 12 hours. Release 1 remains the live website.
+  was unchecked at this November checkpoint. Release 1 was live with manual promotion and
+  12-hour Skew Protection.
 
 ### Live native controls and Preview latency finding — November 27
 

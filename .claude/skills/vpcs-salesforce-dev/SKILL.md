@@ -1,6 +1,6 @@
 ---
 name: vpcs-salesforce-dev
-description: Develop and verify VeteranPCS Salesforce integrations using local webdev, protected Vercel previews, and staged Production releases. Use for Salesforce environment setup, credential or mapping changes, sandbox workflows, and release preparation.
+description: Develop and verify VeteranPCS Salesforce integrations using local webdev, protected Vercel previews, and automatic Production website releases. Use for Salesforce environment setup, credential or mapping changes, sandbox workflows, and release preparation.
 ---
 
 # VeteranPCS Salesforce development
@@ -15,7 +15,7 @@ Read [CLAUDE.md](../../../CLAUDE.md) first. Use the [environment runbook](../../
 | Automated tests and production-mode regression | `mock`; blocked external Node sockets; captured side effects |
 | Ordinary Vercel Preview | `webdev` with read-only app credentials and writes off |
 | Protected workflow-test branch | `webdev`; bounded marked synthetic runs after protection and containment checks |
-| Website release from `main` | Fresh Vercel Production build using Production-scoped variables |
+| Website release from `main` | Vercel builds and promotes automatically using Production-scoped variables. Follow [Website releases](../../../CLAUDE.md#website-releases). |
 
 `NODE_ENV=production` describes the Next.js runtime, not the Salesforce target. CLI login and website OAuth are independent. Never fix a local authentication error by restoring Production credentials, pulling Production dotenv, or weakening the identity guard. Pull Vercel Development into a fresh ignored staging file and validate before updating `.env.local`; do not print secrets.
 
@@ -56,7 +56,7 @@ For the routing exception, keep `QuoWebdevRoutingApiKey` only in the dedicated S
 
 Capture is the WebDev default. For the approved regional routing check, prepare the four selected Web-to-Lead cases with dispatch paused using `--routing-delivery`. The separate sandbox delivery overlay permits up to four exact pending queue rows for up to 30 minutes, from Beth and Stephanie to Tech at `+17194153014`. The synthetic email sink is `tech@veteranpcs.com`. Prove the recipient and expiry checks, correlate native queue and provider receipts with arrival, and restore capture on completion or uncertainty. The website remains in capture mode throughout. Follow the same exact-recipient scope for the separately gated Production verification after cutover. Close the synthetic Leads, clear the inactive partner’s temporary contact fields, preserve Sent queue receipts and verify revocation of temporary access. [Routing delivery procedure](../../../docs/customer-regional-routing.md#required-gates-and-release-sequence)
 
-Use the [routing release sequence](../../../docs/customer-regional-routing.md#required-gates-and-release-sequence) to check staged Production artifacts. With automatic domain assignment off, an immutable candidate can still receive public framework requests pinned to its deployment ID. Verify the actual response fingerprint, and use a temporary Skew Protection OFF window only with approval and all three pin carriers checked against the live baseline. An authenticated 404 on an inert POST path proves the selected application answered; edge denial requires its own WAF evidence. Restore the approved Skew Protection maximum age and set the promoted deployment's boundary while the global POST hold is active. Verify the old pins and alternate-host rule separately before completing the cutover.
+For coordinated routing changes, follow the [routing release sequence](../../../docs/customer-regional-routing.md#required-gates-and-release-sequence). Confirm the actual response fingerprint for each of the three pin carriers. An authenticated 404 on an inert POST path proves the selected application answered. Edge denial requires separate WAF evidence. Verify Skew Protection, old pins and the alternate-host rule before ending an authorized intake pause.
 
 For open-work owner migration, verify that a direct Lead transfer can mark Salesforce’s `IsUnreadByOwner` from false to true. The guard permits only that platform-generated transition on the directly moved Lead. Preserve the remaining field checks, and account for the unread flag when verifying an owner rollback. After an interrupted receipt read, resume with the same manifest and idempotency keys. Reconcile excluded records separately and distinguish derived Task classifications from stored field changes. Accept a native converted referral Task only when the verified Customer Lead conversion lineage matches its Contact and Opportunity and satisfies the timestamp checks. Keep ambiguous conversions out of the migration. [Salesforce Lead read status](https://help.salesforce.com/s/articleView?id=000385207&language=en_US&type=1)
 
@@ -107,13 +107,9 @@ are broader than a single Apex invocation: keep the operator window exclusive an
 afterwards. Never treat a passing owner update or queue `Sent` value as proof of timer preservation or
 recipient delivery.
 
-Coordinate Salesforce/website cutover with a rehearsed platform POST fence covering stale deployment
-URLs and pinned Server Actions. Keep automatic Production domain assignment disabled, validate the
-fresh staged artifact, deploy Salesforce, promote the tested website and set the Skew Protection threshold
-before reopening intake. Rollback must retain a website with direct SMS disabled. Record completed gates
-and remaining limitations in the routing runbook.
+Salesforce hardening is complete. Follow [Website releases](../../../CLAUDE.md#website-releases) and leave automatic Production domain assignment enabled. Complete review, CI, protected Preview and compatibility checks before merging to `main`. If a dependency is missing, defer the merge. Vercel automatically promotes the successful Production build.
 
-For the first website environment release, verify an effective hold on automatic Production domain assignment **before merging**. Git-triggered `main` deployments otherwise activate automatically. Review the exact head and its CI, merge within the authorized release scope, build fresh with Production variables, run nonmutating Production identity/route checks, then promote that same tested Production artifact. Do not submit synthetic Production leads. Local `main` remains connected to webdev. Follow the runbook for the current hold and rollback procedure.
+For changes that require a coordinated intake pause, rehearse the POST fence for stale deployment URLs and pinned Server Actions. Keep that protection in place through the authorized cutover. Verify the live commit, identity, routes and Skew Protection threshold before reopening intake. Do not submit synthetic Production leads. Rollback must retain a website with direct SMS disabled. Record results in the routing runbook.
 
 Merging website code does not deploy Apex or Flows. For later Salesforce changes, follow [salesforce/README.md](../../../salesforce/README.md): scoped manifest, sandbox deployment and relevant tests/coverage, Production validation with required tests, then the authorized metadata deployment to an explicit target. Never directly edit Production Apex or bulk-promote sandbox capture adapters, credentials, recipient overlays or synthetic fixtures.
 

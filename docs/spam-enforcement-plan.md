@@ -1,7 +1,6 @@
 # Spam enforcement proposal
 
-Status: research and proposal only, November 26, 2026. No spam policy, application runtime,
-Salesforce metadata, environment settings or notification timing changed for this proposal.
+Historical proposal from November 26, 2026. The team completed [lead admission](spam-enforcement-release1.md) and [native CAPTCHA](spam-enforcement-release2.md). For future website changes, follow [Website releases](../CLAUDE.md#website-releases).
 Baseline: main `5e8b5f7`; live application code `2845562`. The Production Jason test is recorded
 separately in [its verification ledger](verification/2026-11-26-jason-production.md).
 
@@ -219,14 +218,14 @@ Sequence:
    independently from website mocks. Stage mappings and policy as compatible additive changes.
 3. Pass protected-Preview, native sandbox and relevant coverage gates. Review false-positive cases
    before allowing broad review/retry signals to affect customers. Prepare a compatible rollback artifact.
-4. Validate the scoped Salesforce package in Production. Keep automatic Vercel Production domain
-   assignment disabled. Stage the website artifact; do not activate a sandbox-built Preview as Production.
+4. Validate the scoped Salesforce package in Production. Confirm compatible Production settings
+   before merging the website change. Keep automatic domain assignment enabled.
 5. Use the rehearsed bounded POST hold/drain for coordinated enforcement changes. This Vercel hold
    only covers website traffic: independently coordinate/pause direct Salesforce and other producers
    for org-wide policy/CAPTCHA activation, and reconcile arrivals during the boundary. Deploy the validated
-   Salesforce backstop, promote the exact tested Production website, and confirm obsolete endpoints and
-   pinned clients cannot invoke an older permissive action. Apply mandatory CAPTCHA only when all
-   producers and the staged website are ready. Reopen after nonmutating checks.
+   Salesforce backstop and merge the reviewed website change. Verify automatic promotion on the live domains.
+   Confirm obsolete endpoints and pinned clients cannot invoke an older permissive action. Apply mandatory
+   CAPTCHA only when all producers and the live website are ready. Reopen after nonmutating checks.
 6. Perform one separately authorized positive canary and bounded negative checks with approved test
    identities. Reconcile persistence and all notification paths; then restore capture/test controls and
    revoke temporary grants. Monitor blocked/review counts, legitimate acceptance, rule/cache errors,

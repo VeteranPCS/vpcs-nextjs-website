@@ -1,12 +1,18 @@
 # VeteranPCS project status
 
-**Last verified: 2026-08-30 (against `git log` @ `e8234d4`, which is level with `main`).**
+**Release policy updated December 19, 2026.** The remaining project snapshot dates to August 30, 2026 (`e8234d4`).
 
 Tracked, agent-facing orientation map. Operational rules live in [`../CLAUDE.md`](../CLAUDE.md); this
 file is the phase/decision snapshot. Narrative history lives in the untracked local journal
 `docs/ai-first/PROJECT.md` (gitignored via `.gitignore:66`, so it does not exist in worktrees, fresh
 clones, or CI). Treat that journal as history only; where it disagrees with this file or the code, it
 is wrong.
+
+## Salesforce hardening complete
+
+[PR #240](https://github.com/VeteranPCS/vpcs-nextjs-website/pull/240) isolated local and Preview work in WebDev and included Salesforce session recovery. The November 8 maintenance window expired. [PR #217](https://github.com/VeteranPCS/vpcs-nextjs-website/pull/217) closed without merging its temporary intake pause. See the [environment evidence](salesforce-webdev-environment.md) for the sandbox and Production boundaries.
+
+On December 19 we re-enabled automatic Vercel promotion, manually promoted the already staged build and verified both live domains on `16587c4`. The November manual release hold has ended. Follow the [current website release policy](../CLAUDE.md#website-releases) for future merges.
 
 ## Phase status
 
@@ -72,10 +78,6 @@ In flight or unmerged:
 - **No retention policy** for chat sessions or lead data. Should be scoped before concierge general availability.
 - **Contact-agent and contact-lender Web-to-Lead POSTs send the same Salesforce recordType**, distinguished
   only by which custom field is populated. Latent lender-to-agent misrouting risk; open with the SF admin.
-- **Local dev appears to target the PRODUCTION Salesforce org.** `SALESFORCE_LOGIN_BASE_URL` does not match
-  the `test.salesforce.com` sandbox pattern, and the Web-to-Lead submit path is deliberately non-idempotent.
-  Mitigated for verification work by `LEAD_DRY_RUN=1` (`lib/lead-dry-run.ts`, inert in production), but the
-  underlying config is unchanged. **Operator decision needed:** point local dev at a sandbox org.
 - Resolved 2026-08-30: tests now run in `.husky/pre-commit` (`lint && type-check && test && build`), closing
   the local-versus-CI gap.
 - Resolved and dropped from the old list: the eval harness (shipped 2026-06-05) and the hardcoded BAH year
