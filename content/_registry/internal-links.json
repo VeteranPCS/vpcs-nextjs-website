@@ -1,6 +1,6 @@
 {
-  "contentHash": "997e04658c8513bb187ee2e39a113c5dab775c4610013e928dbe77fe929d7791",
-  "totalPosts": 440,
+  "contentHash": "4d64cf41e3418a994ace57abf0182d550e1d9917b5e993d853b36f6f9c45970d",
+  "totalPosts": 443,
   "byComponent": {
     "Financial Guidance": [
       "2026-bah-rates-what-changed-and-how-to-check-yours",
@@ -127,6 +127,9 @@
       "pcs-advance-pay-guide",
       "pcs-car-shipping-quotes",
       "pcs-damage-claim-guide",
+      "pcs-first-week-box",
+      "pcs-hhg-reweigh",
+      "pcs-high-value-inventory",
       "pcs-inconvenience-claim-guide",
       "pcs-moves-buying-or-selling-during-relocation",
       "pcs-rental-move-out-inspection",
@@ -583,6 +586,9 @@
       "pcs-advance-pay-guide",
       "pcs-car-shipping-quotes",
       "pcs-damage-claim-guide",
+      "pcs-first-week-box",
+      "pcs-hhg-reweigh",
+      "pcs-high-value-inventory",
       "pcs-inconvenience-claim-guide",
       "pcs-moves-buying-or-selling-during-relocation",
       "pcs-rental-move-out-inspection",
@@ -1337,6 +1343,9 @@
       "pcs-advance-pay-guide",
       "pcs-car-shipping-quotes",
       "pcs-damage-claim-guide",
+      "pcs-first-week-box",
+      "pcs-hhg-reweigh",
+      "pcs-high-value-inventory",
       "pcs-inconvenience-claim-guide",
       "pcs-moves-buying-or-selling-during-relocation",
       "pcs-redstone-arsenal-huntsville-guide",
@@ -6766,6 +6775,87 @@
         "Damage to the House Itself",
         "Frequently Asked Questions",
         "The Bottom Line"
+      ]
+    },
+    {
+      "slug": "pcs-first-week-box",
+      "title": "What to Pack in Your First-Week Box for a Military Move",
+      "url": "/blog/pcs-first-week-box",
+      "component": "PCS Help",
+      "componentSlug": "pcs-help",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "PCS Help"
+      ],
+      "description": "Pack the things that will get you through a night and a duty morning while the rest of the house is in boxes.",
+      "publishedAt": "2026-12-19T02:00:00-08:00",
+      "updatedAt": "2026-12-20",
+      "primaryKeyword": "PCS first week box",
+      "secondaryKeywords": [
+        "first night at a new duty station",
+        "military move essentials box",
+        "PCS open first box"
+      ],
+      "h2Outline": [
+        "Pack for the first evening you will actually have",
+        "Give the duty morning its own bag",
+        "Keep the kit out of the moving truck",
+        "When a week becomes two"
+      ]
+    },
+    {
+      "slug": "pcs-hhg-reweigh",
+      "title": "How to Request a Household Goods Reweigh Before Delivery",
+      "url": "/blog/pcs-hhg-reweigh",
+      "component": "PCS Help",
+      "componentSlug": "pcs-help",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "PCS Help"
+      ],
+      "description": "A shipment weight looks high and the truck is due soon. Here is what to ask the transportation office while it can still help.",
+      "publishedAt": "2026-12-13T02:00:00-08:00",
+      "updatedAt": "2026-12-20",
+      "primaryKeyword": "PCS household goods reweigh",
+      "secondaryKeywords": [
+        "overweight military shipment",
+        "PCS shipment net weight",
+        "request HHG reweigh"
+      ],
+      "h2Outline": [
+        "Open the notice and find the shipment",
+        "Read the weight record with the office",
+        "Make the request while the load is available",
+        "When the result comes back"
+      ]
+    },
+    {
+      "slug": "pcs-high-value-inventory",
+      "title": "How to Make a High-Value Inventory for Your PCS Move",
+      "url": "/blog/pcs-high-value-inventory",
+      "component": "PCS Help",
+      "componentSlug": "pcs-help",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "PCS Help"
+      ],
+      "description": "Follow a camera and its accessories from the shelf to the moving inventory and back into your hands.",
+      "publishedAt": "2026-12-16T02:00:00-08:00",
+      "updatedAt": "2026-12-20",
+      "primaryKeyword": "PCS high-value inventory",
+      "secondaryKeywords": [
+        "high risk high value inventory",
+        "military move serial numbers",
+        "pack day inventory sheet"
+      ],
+      "h2Outline": [
+        "Start with one item you could identify again",
+        "Decide what you will carry",
+        "Compare your list with the mover’s list",
+        "Match the items again at delivery"
       ]
     },
     {
