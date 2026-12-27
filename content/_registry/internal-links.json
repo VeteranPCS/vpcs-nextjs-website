@@ -1,6 +1,6 @@
 {
-  "contentHash": "dddb1f5ecf0af5c6e791c0d8cabd342256b95e817e7b4dd5d0b1a9f73b5bcc60",
-  "totalPosts": 443,
+  "contentHash": "097849ca0443adedb8a8fdf517d7c2a5cbb90301876549e36ce0069c5cef7b77",
+  "totalPosts": 446,
   "byComponent": {
     "Financial Guidance": [
       "2026-bah-rates-what-changed-and-how-to-check-yours",
@@ -110,6 +110,7 @@
       "florida-schools-military-children-guide",
       "geographic-bachelor-bah",
       "greater-phoenix-valley-a-guide-for-military-veterans",
+      "home-inspection-report-pcs-buyers",
       "house-hunting-leave-pcs-guide",
       "how-expensive-is-castle-rock",
       "how-major-commercial-developments-drive-luxury-home-values-in-castle-rock-colorado",
@@ -406,6 +407,7 @@
       "buying-a-home-montgomery-alabama-va-loan",
       "can-you-buy-a-manufactured-home-with-a-va-loan",
       "can-you-use-the-va-loan-more-than-once",
+      "compare-va-loan-estimates",
       "complete-guide-to-buying-your-first-home-with-a-va-loan",
       "does-the-va-loan-always-have-the-best-rate",
       "florida-va-loan-benefits-hidden-savings",
@@ -424,6 +426,7 @@
       "using-va-disability-income-to-qualify-for-a-mortgage",
       "using-your-va-loan-in-hawaii-what-oahu-buyers-should-know",
       "va-cash-out-refinance-guide",
+      "va-closing-disclosure-review",
       "va-energy-efficient-mortgage-guide",
       "va-funding-fee-refund",
       "va-home-loan-disclosure-law-mortgage-application",
@@ -569,6 +572,7 @@
       "florida-schools-military-children-guide",
       "geographic-bachelor-bah",
       "greater-phoenix-valley-a-guide-for-military-veterans",
+      "home-inspection-report-pcs-buyers",
       "house-hunting-leave-pcs-guide",
       "how-expensive-is-castle-rock",
       "how-major-commercial-developments-drive-luxury-home-values-in-castle-rock-colorado",
@@ -865,6 +869,7 @@
       "buying-a-home-montgomery-alabama-va-loan",
       "can-you-buy-a-manufactured-home-with-a-va-loan",
       "can-you-use-the-va-loan-more-than-once",
+      "compare-va-loan-estimates",
       "complete-guide-to-buying-your-first-home-with-a-va-loan",
       "does-the-va-loan-always-have-the-best-rate",
       "florida-va-loan-benefits-hidden-savings",
@@ -883,6 +888,7 @@
       "using-va-disability-income-to-qualify-for-a-mortgage",
       "using-your-va-loan-in-hawaii-what-oahu-buyers-should-know",
       "va-cash-out-refinance-guide",
+      "va-closing-disclosure-review",
       "va-energy-efficient-mortgage-guide",
       "va-funding-fee-refund",
       "va-home-loan-disclosure-law-mortgage-application",
@@ -1328,6 +1334,7 @@
       "florida-cost-of-living-military-bases-bah",
       "fun-family-and-date-night-activities-near-tinker-afb",
       "geographic-bachelor-bah",
+      "home-inspection-report-pcs-buyers",
       "house-hunting-leave-pcs-guide",
       "how-much-house-can-you-afford-on-bah",
       "how-to-choose-the-right-real-estate-agent-for-your-military-pcs-move",
@@ -3567,6 +3574,34 @@
       ]
     },
     {
+      "slug": "compare-va-loan-estimates",
+      "title": "How to Compare Two VA Loan Estimates Before You Choose a Lender",
+      "url": "/blog/compare-va-loan-estimates",
+      "component": "VA Loan Help",
+      "componentSlug": "va-loan-help",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "VA Loan Help"
+      ],
+      "description": "One lender quotes a lower rate. Another asks for less cash at closing. Here’s how to put both offers on the same footing.",
+      "publishedAt": "2026-12-20T02:00:00-08:00",
+      "updatedAt": "2026-12-27",
+      "primaryKeyword": "compare VA loan estimates",
+      "secondaryKeywords": [
+        "five-year borrowing cost",
+        "mortgage points break even",
+        "VA cash to close",
+        "VA mortgage offers"
+      ],
+      "h2Outline": [
+        "First, make sure both lenders priced the same purchase",
+        "Mark four places on each form",
+        "Put your likely move date beside the five-year figure",
+        "Ask for one written answer before choosing"
+      ]
+    },
+    {
       "slug": "complete-fort-campbell-pcs-guide",
       "title": "Your Complete Fort Campbell PCS Guide: Why Military Families Thrive in Clarksville, TN",
       "url": "/blog/complete-fort-campbell-pcs-guide",
@@ -4366,6 +4401,36 @@
         "A Note for Military Spouses: MSRRA",
         "How to Apply and Where to Verify",
         "Frequently Asked Questions"
+      ]
+    },
+    {
+      "slug": "home-inspection-report-pcs-buyers",
+      "title": "How to Read a Home Inspection Report From Your Current Duty Station",
+      "url": "/blog/home-inspection-report-pcs-buyers",
+      "component": "PCS Help",
+      "componentSlug": "pcs-help",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "PCS Help",
+        "VA Loan Help"
+      ],
+      "description": "Start with the items the inspector couldn’t check. Then sort the findings by what needs an answer before you commit to the house.",
+      "publishedAt": "2026-12-23T02:00:00-08:00",
+      "updatedAt": "2026-12-27",
+      "primaryKeyword": "how to read a home inspection report",
+      "secondaryKeywords": [
+        "inspection contingency deadline",
+        "inspection repair request",
+        "PCS home inspection",
+        "remote home inspection"
+      ],
+      "h2Outline": [
+        "Read the scope before the summary",
+        "Build a short list for the call",
+        "Put the right question to the right person",
+        "Decide what you want before your deadline",
+        "Close the loop from another duty station"
       ]
     },
     {
@@ -12688,6 +12753,34 @@
       ]
     },
     {
+      "slug": "va-closing-disclosure-review",
+      "title": "How to Check Your VA Closing Disclosure Before You Sign",
+      "url": "/blog/va-closing-disclosure-review",
+      "component": "VA Loan Help",
+      "componentSlug": "va-loan-help",
+      "stateSlug": null,
+      "stateSource": null,
+      "categories": [
+        "VA Loan Help"
+      ],
+      "description": "Find the line that changed between your estimate and your final paperwork, and take the right question to the closing table.",
+      "publishedAt": "2026-12-26T02:00:00-08:00",
+      "updatedAt": "2026-12-27",
+      "primaryKeyword": "VA closing disclosure",
+      "secondaryKeywords": [
+        "closing disclosure deposit",
+        "compare closing disclosure to loan estimate",
+        "seller credit on closing disclosure",
+        "VA loan cash to close"
+      ],
+      "h2Outline": [
+        "Start with the home and the loan you agreed to buy",
+        "Trace the cash to close",
+        "Ask who changed a number and why",
+        "Confirm the payment instructions separately"
+      ]
+    },
+    {
       "slug": "va-energy-efficient-mortgage-guide",
       "title": "VA Energy Efficient Mortgage: Add Up to $6,000 to Your Loan",
       "url": "/blog/va-energy-efficient-mortgage-guide",
@@ -13292,7 +13385,7 @@
       ],
       "description": "Find out who can confirm your service eligibility, who makes the lending decision, and how to ask for an introduction.",
       "publishedAt": "2023-11-29T16:04:09.000Z",
-      "updatedAt": "2026-12-07T00:00:00.000Z",
+      "updatedAt": "2026-12-27",
       "primaryKeyword": "how to qualify for a va loan",
       "secondaryKeywords": [
         "certificate of eligibility",
@@ -13302,13 +13395,11 @@
         "va loan reserve requirements"
       ],
       "h2Outline": [
-        "Does my service qualify me for a VA loan?",
+        "Which service rule should I check?",
         "Who can help me get my Certificate of Eligibility?",
         "Steps for buying with a VA-backed loan",
-        "Understanding VA Loan Entitlement",
-        "Maximizing Your VA Loan Entitlement",
-        "Summary",
-        "Keep Learning About Your VA Loan"
+        "What if I already used a VA loan?",
+        "What should two service members bring to the conversation?"
       ]
     },
     {
