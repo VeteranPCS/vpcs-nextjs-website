@@ -1,6 +1,6 @@
 # VeteranPCS Telemetry Taxonomy
 
-Last updated: 2026-11-19
+Last updated: 2026-12-28
 
 This is the durable reference for VeteranPCS web telemetry. Use it when changing analytics code, troubleshooting PostHog, comparing against Google Analytics, or planning Salesforce closed-loop reporting.
 
@@ -32,6 +32,28 @@ Salesforce remains the business source of truth for Leads, Customer Opportunitie
 `submission_id` is the server-minted form submission id. It is the stable join key between an accepted Salesforce Lead and a future Salesforce Opportunity.
 
 Email, name, phone, free text, raw search text, full URL query strings, full ZIP codes, and Salesforce payloads must never be used as PostHog distinct IDs or event properties.
+
+## Article journeys and customer forms, measurement version 2
+
+This additive series starts with a verified release. Keep the SDK pageview, historical guide sessions, focus starts, raw server receipts and GA4 comparators separate. The rollout does not activate optional customer session attribution or create CRM fields. See `lib/analytics/measurement.ts`, `exposure.ts`, `observe-journey.ts`, `form-measurement.ts` and `__tests__/measurement.test.ts`.
+
+**Eligibility and keys.** Respect the host, public analytics switch, storage availability and SDK opt-out at emission. Use existing browser identity and session controls. Generate no new persistent client identifiers. A page activation uses a fresh in-memory `view_id` on canonical path change or browser cache restoration. Hash, query and component rerenders share the activation. Attach it to the existing SDK pageview where the sanitized path matches. A blocked or unmatched view is a coverage gap. New events include `measurement_version=2`, `event_id`, `view_id` and `source_page_path`. Use the SDK timestamp and event UUID for pageviews. Refresh the literal public journey-path registry for new posts. Fail closed on unknown paths. Deduplicate retries and exclude registered QA sessions, flagged bots, preview traffic and zero-duration Direct sessions in reporting.
+
+| Event | Unit and use |
+|---|---|
+| `article_view_ready` | One hydrated StephArticle activation. Compare to eligible article pageviews. Use `article_id` (legacy Sanity ID or `blog:<slug>`), `content_slug`, `release_id`, MDX blob `content_revision`, `template_version` and supplied topic, audience, intent and geography. Preserve unknown dimensions. |
+| `article_engagement` | Take maxima per view of cumulative `active_seconds`, `max_depth_percent` and `end_visible`. Sample foreground input with a 30-second idle timeout. Flush changes every 15 seconds and on hide or teardown. Report median seconds and quartiles or end reached among observed views. A fast exit can lose the final sample. |
+| `cta_rendered`, `cta_visible`, `cta_clicked`, `article_link_clicked` | Deduplicate by `view_id` and `cta_instance_id` (logical control, placement and target). Existing controls enrich one click. Untracked editorial links and middle clicks use capture delegation. Source stays on the current article. Match by canonical `destination_path`, role and `target_type`. Use `target_slug` for article alias resolution when the stable target ID is unavailable. The state bridge placement is `after_testimonial`. |
+| `resource_visible`, `resource_action` | Exposed `resource_instance_id` with subsequent deliberate action divided by exposed instances. Types cover TOC, anchors, interactive table buttons, official .gov and .mil links and supported embedded calculators. Count successful calculation, never input. Use `placement`, `action` and `destination_category`. No external URLs. Keep historical calculator events. |
+| `map_visible`, `map_engaged`, `installation_selected` | Match exposed views by map ID, dataset version and surface. Count one deliberate interaction and one or more installation choices per exposed view. Keep map and accessible list distinct. Choices carry installation ID. Only local article links qualify for matching onward arrivals. |
+| `directory_ready` | One state directory view per role with `results_available`. Divide selecting views by role-ready views offering a named contact. Count empty directories separately. Require `named_contact` and a view-local opaque `professional_key`. Generic contacts are excluded. |
+| `form_ready`, `form_input_started` | Customer agent or lender form activation. Divide distinct deliberate changes or intentional submissions by ready instances. Keep the same `form_instance_id` over retries. Focus-only `form_started` remains historical. |
+| `form_submit_attempted`, `form_validation_failed`, `form_submission_failed`, `form_attempt_status` | Count distinct non-recovery attempts by `attempt_id` and affected starts separately. Use validation stage and safe categories. Separate challenge, dispatch, client error and accepted response. A recovery readback cannot create another start or acceptance. |
+| `lead_conversion_created` | Sole accepted receipt. Match validated customer form, instance, attempt and view keys on the existing server event. Submission ID deduplicates receipts. Never use measurement keys to decide submission eligibility, dispatch, CRM association or professional qualification. |
+
+**Exposure and navigation.** At least 50% intersection for one uninterrupted foreground second qualifies. Reset on loss of visibility. Center-point hit testing approximates occlusion. Missing IntersectionObserver support or overlapping elements can suppress exposure. Visibility divides exposed controls by rendered controls. Visible CTR divides exposed controls with later clicks by exposed controls. Repeats do not increase CTR. Report early and unpaired clicks separately. Match a navigation only to the next committed same-session destination and requested role, excluding new tabs. Count article progression per eligible source view and directory arrivals per source view offering that route. Also report successful clicked instances over clicked instances. Investigate delivery loss before changing copy.
+
+**Acceptance and checks.** Classify starts after 24 hours. Keep accepted, known delivery failure, unresolved, unobservable and abandonment distinct. A client response alone cannot prove server acceptance. Preserve delayed receipts and diagnostic gaps. Report completion and abandonment over observable classified mature starts, alongside unknown coverage. No backfill for new units. Verify controlled thresholds, duplicate mounts, tab hiding, navigation, blocked consent, strict UUID validation, retries and server receipts using mocks. Reconcile role and device coverage after rollout before acting on conversion declines. Do not submit live tests or publish identifiers.
 
 ## Optional Customer Session Attribution (version 1; not activated)
 
