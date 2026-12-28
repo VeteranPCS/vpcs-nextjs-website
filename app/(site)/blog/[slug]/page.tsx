@@ -15,7 +15,8 @@ import {
     resolveBlogStateSlug,
     resolveBlogSubjectState,
 } from "@/lib/blog/state";
-import { formatDate } from "@/utils/helper";
+import { publicationDates } from "@/lib/blog/publication";
+import { articleIdentity } from "@/lib/blog/article-identity";
 import { buildBreadcrumbList } from "@/lib/structured-data";
 import { SITE_URL } from "@/lib/siteUrl";
 
@@ -45,6 +46,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
     }
 
     const { blog, resolvedAuthor } = pageData;
+    const { publishedAt, updatedAt } = publicationDates(blog);
 
     return {
         title: blog.metaTitle,
@@ -57,6 +59,8 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
             description: blog.metaDescription,
             url: `${BASE_URL}/blog/${params.slug}`,
             type: "article",
+            publishedTime: publishedAt,
+            modifiedTime: updatedAt,
             authors: [resolvedAuthor.name],
         },
         twitter: {
@@ -76,7 +80,9 @@ export default async function Home(props: { params: Promise<{ slug: string }> })
     }
 
     const { blog, resolvedAuthor } = pageData;
+    const { publishedAt, updatedAt } = publicationDates(blog);
     const bridgeState = resolveBlogStateSlug(blog);
+    const subjectState = resolveBlogSubjectState(blog)?.stateSlug ?? null;
     const blogComponent = getBlogComponentBySlug(componentSlugForBlog(blog));
     const ctaIntent = getBlogCtaIntent(blogComponent?.slug);
     const allBlogs = await getAllBlogs();
@@ -98,8 +104,8 @@ export default async function Home(props: { params: Promise<{ slug: string }> })
         },
         headline: blog.title,
         image: heroImageUrl,
-        datePublished: formatDate(blog.publishedAt),
-        dateModified: formatDate(blog.updatedAt ?? blog.publishedAt),
+        datePublished: publishedAt,
+        dateModified: updatedAt,
         author: resolvedAuthor.kind === "salesforce"
             ? {
                 "@type": "Person",
@@ -146,20 +152,24 @@ export default async function Home(props: { params: Promise<{ slug: string }> })
             <script
                 id={`json-ld-blog-${slug}`}
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
             />
             <script
                 id={`json-ld-blog-breadcrumb-${slug}`}
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }}
             />
             <ContentViewedTracker
+                {...articleIdentity(blog)}
+                stateSlug={subjectState}
+                intent={ctaIntent}
+                category={blogComponent?.slug}
                 contentId={blog.sanityId}
                 contentSlug={slug}
                 contentType="blog_post"
                 topicCluster={blog.component || blog.categories?.[0]}
             />
-            <StephArticle blog={blog} resolvedAuthor={resolvedAuthor} stateSlug={bridgeState} hubStateSlug={resolveBlogSubjectState(blog)?.stateSlug ?? null} intent={ctaIntent} category={blogComponent ? {label:blogComponent.label,slug:blogComponent.slug} : null} related={related} />
+            <StephArticle blog={blog} resolvedAuthor={resolvedAuthor} stateSlug={bridgeState} hubStateSlug={subjectState} intent={ctaIntent} category={blogComponent ? {label:blogComponent.label,slug:blogComponent.slug} : null} related={related} />
         </div>
     );
 }

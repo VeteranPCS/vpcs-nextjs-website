@@ -6,6 +6,7 @@ import Button from "@/components/common/Button";
 import Link from "next/link";
 import type { LendersData, Lenders } from "@/services/stateService";
 import orderMilitaryServiceInfo from "@/utils/getMilitaryServiceInfo";
+import { clickFields } from "@/lib/analytics/measurement";
 import { trackCtaClicked } from "@/lib/analytics/client";
 import { buildStateContactCtaProperties } from "@/lib/analytics/state-cta";
 import { buildContactCtaHref } from "@/lib/contactAgentUrl";
@@ -66,10 +67,10 @@ const StatePageVaLoan = ({ cityName, lendersData, state }: { cityName: string, l
     form: 'lender',
   });
 
-  const trackLenderCta = (lenderId: string, position: string) => {
-    trackCtaClicked(buildStateContactCtaProperties({
+  const trackLenderCta = (event: React.MouseEvent<HTMLAnchorElement>, lenderId: string, position: string) => {
+    trackCtaClicked({ ...buildStateContactCtaProperties({
       ctaId: 'state_lender_card_contact', position, state, partnerId: lenderId,
-    }));
+    }), ...clickFields(event) });
   };
 
   return (
@@ -99,7 +100,8 @@ const StatePageVaLoan = ({ cityName, lendersData, state }: { cityName: string, l
                     <div className="rounded-full bg-[#E1EDFB] sm:w-[200px] sm:h-[200px] w-[100px] h-[100px] flex justify-center items-center overflow-hidden mb-4 sm:mb-0">
                       <Link
                         href={contactHref}
-                        onClick={() => trackLenderCta(lender.AccountId_15__c, 'card_image')}
+                        data-journey-id="state_lender_card_contact" data-journey-position="card_image"
+                      onClick={event => trackLenderCta(event, lender.AccountId_15__c, 'card_image')}
                       >
                         <Image
                           src={lender?.PhotoUrl || ""}
@@ -114,7 +116,8 @@ const StatePageVaLoan = ({ cityName, lendersData, state }: { cityName: string, l
                     </div>
                     <Link
                       href={contactHref}
-                      onClick={() => trackLenderCta(lender.AccountId_15__c, 'card_button')}
+                      data-journey-id="state_lender_card_contact" data-journey-position="card_button"
+                      onClick={event => trackLenderCta(event, lender.AccountId_15__c, 'card_button')}
                     >
                       <Button buttonText="Contact Now" />
                     </Link>
@@ -123,7 +126,8 @@ const StatePageVaLoan = ({ cityName, lendersData, state }: { cityName: string, l
                     <div>
                       <Link
                         href={contactHref}
-                        onClick={() => trackLenderCta(lender.AccountId_15__c, 'card_heading')}
+                        data-journey-id="state_lender_card_contact" data-journey-position="card_heading"
+                      onClick={event => trackLenderCta(event, lender.AccountId_15__c, 'card_heading')}
                       >
                         <h3 className="text-[#292F6C] md:text-[34px] text-[24px] font-bold">
                           {lender?.Name}

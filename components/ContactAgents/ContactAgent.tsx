@@ -109,7 +109,7 @@ const ContactAgentForm = ({ onSubmit, derivedStateCode, urlSearch, experiment }:
     openConcierge({ topic: 'agent', openingMessage });
   };
 
-  const { captcha, isSubmitting, focusRequest, onFormSubmit, blocked, submitLabel, failure, showValidationFeedback, recoverRequest } = useCustomerSubmission({
+  const { captcha, isSubmitting, focusRequest, onFormSubmit, onCustomerInput, blocked, submitLabel, failure, showValidationFeedback, recoverRequest } = useCustomerSubmission({
     formId: 'contact_agent',
     form: { handleSubmit, getValues, setError, reset },
     onSubmit,
@@ -156,6 +156,7 @@ const ContactAgentForm = ({ onSubmit, derivedStateCode, urlSearch, experiment }:
         <form
           noValidate
           onSubmit={onFormSubmit}
+          onChangeCapture={onCustomerInput}
           onFocus={onFormFocus}
         >
           <HoneypotField ref={honeypotRef} />

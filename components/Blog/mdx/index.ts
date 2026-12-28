@@ -1,3 +1,4 @@
+export { default as InstallationMap } from './InstallationMap';
 export { default as Callout } from './Callout';
 export { default as PromoCard } from './PromoCard';
 export { default as AgentCTA } from './AgentCTA';

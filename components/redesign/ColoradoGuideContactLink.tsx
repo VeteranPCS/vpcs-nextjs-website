@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import { clickFields } from '@/lib/analytics/measurement';
 import { trackCtaClicked } from '@/lib/analytics/client';
 import { buildCtaProperties } from '@/lib/analytics/cta';
 import { buildContactCtaHref } from '@/lib/contactAgentUrl';
@@ -17,7 +18,10 @@ export default function ColoradoGuideContactLink({ allowAuthorContact, location,
     salesforceId,
     stateSlug: guide.stateSlug,
   });
-  return <Link href={href} className={className} onClick={() => {
+  return <Link href={href} className={className}
+    data-journey-id={allowAuthorContact ? 'colorado_relocation_guide_contact_tyler' : 'colorado_relocation_guide_find_agent'}
+    data-journey-position={location}
+    onClick={event => {
     if (salesforceId) {
       rememberSelectedAgent({ id: salesforceId, name: guide.author, brokerage: guide.brokerage, photo: '/images/agents/001Rg00000pmUUk.webp', service: 'Air Force Veteran' });
       storeContactPrefill(salesforceId, contactDetails);
@@ -40,6 +44,7 @@ export default function ColoradoGuideContactLink({ allowAuthorContact, location,
           partnerSalesforceId: salesforceId,
         }),
         source_page_path: guide.pagePath,
+        ...clickFields(event),
       });
     } catch { /* Optional analytics must not block navigation. */ }
   }}>{label}</Link>;

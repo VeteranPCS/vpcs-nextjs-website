@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { sendGTMEvent } from '@next/third-parties/google';
@@ -34,6 +34,7 @@ type Props = {
 };
 
 export default function MovingBonusCalculator({ surface, children }: Props) {
+  const calculation = useRef<HTMLInputElement>(null);
   const [price, setPrice] = useState('300000');
   const homeValue = Number(price);
   const movingBonus = calculateMovingBonus(homeValue);
@@ -52,6 +53,7 @@ export default function MovingBonusCalculator({ surface, children }: Props) {
           bonus_amount: movingBonus,
         });
       }
+      calculation.current?.dispatchEvent(new Event('vpcs:calculated', { bubbles: true }));
       captureAnalyticsEvent('moving_bonus_calculated', {
         ...(onHome ? { calculator_id: 'homepage_bonus' } : { home_value_bucket: homeValueBucket(homeValue) }),
         bonus_amount: movingBonus,
@@ -117,6 +119,8 @@ export default function MovingBonusCalculator({ surface, children }: Props) {
             </div>
           </div>
           <input
+            ref={calculation}
+            data-calculator-resource="moving_bonus"
             type="range"
             aria-label={onResources ? 'Adjust planned home price' : 'Estimated home price'}
             id={surface + '-price-slider'}

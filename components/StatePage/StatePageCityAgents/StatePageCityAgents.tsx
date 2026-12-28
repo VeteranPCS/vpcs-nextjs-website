@@ -7,6 +7,7 @@ import Link from "next/link";
 import orderMilitaryServiceInfo from "@/utils/getMilitaryServiceInfo";
 import { sanitizeCityName } from "@/utils/sanitizeCityName";
 import type { Agent } from "@/services/stateService";
+import { clickFields } from "@/lib/analytics/measurement";
 import { trackCtaClicked } from "@/lib/analytics/client";
 import { buildStateContactCtaProperties } from "@/lib/analytics/state-cta";
 import { buildContactCtaHref } from "@/lib/contactAgentUrl";
@@ -99,7 +100,7 @@ const StatePageCityAgents = ({ city, agent_data, state }: Props) => {
     form: 'agent',
   });
 
-  const trackAgentCta = (agent: Agent, position: string) => {
+  const trackAgentCta = (event: React.MouseEvent<HTMLAnchorElement>, agent: Agent, position: string) => {
     // Public listing details only, so the contact page can show who was chosen.
     rememberSelectedAgent({
       id: agent.AccountId_15__c,
@@ -108,9 +109,9 @@ const StatePageCityAgents = ({ city, agent_data, state }: Props) => {
       service: orderMilitaryServiceInfo(agent.Military_Status__pc || "", agent.Military_Service__pc || ""),
       brokerage: agent.Brokerage_Name__pc,
     });
-    trackCtaClicked(buildStateContactCtaProperties({
+    trackCtaClicked({ ...buildStateContactCtaProperties({
       ctaId: 'state_agent_card_contact', position, state, partnerId: agent.AccountId_15__c,
-    }));
+    }), ...clickFields(event) });
   };
 
   return (
@@ -136,7 +137,8 @@ const StatePageCityAgents = ({ city, agent_data, state }: Props) => {
                     <div className="rounded-full bg-[#E1EDFB] md:w-[200px] md:h-[200px] w-[100px] h-[100px] flex justify-center items-center overflow-hidden mb-4 sm:mb-0">
                       <Link
                         href={contactHref}
-                        onClick={() => trackAgentCta(agent, 'card_image')}
+                        data-journey-id="state_agent_card_contact" data-journey-position="card_image"
+                      onClick={event => trackAgentCta(event, agent, 'card_image')}
                       >
                         <Image
                           src={agent?.PhotoUrl || ""}
@@ -151,7 +153,8 @@ const StatePageCityAgents = ({ city, agent_data, state }: Props) => {
                     </div>
                     <Link
                       href={contactHref}
-                      onClick={() => trackAgentCta(agent, 'card_button')}
+                      data-journey-id="state_agent_card_contact" data-journey-position="card_button"
+                      onClick={event => trackAgentCta(event, agent, 'card_button')}
                     >
                       <Button buttonText="Contact Now" />
                     </Link>
@@ -160,7 +163,8 @@ const StatePageCityAgents = ({ city, agent_data, state }: Props) => {
                     <div>
                       <Link
                         href={contactHref}
-                        onClick={() => trackAgentCta(agent, 'card_heading')}
+                        data-journey-id="state_agent_card_contact" data-journey-position="card_heading"
+                      onClick={event => trackAgentCta(event, agent, 'card_heading')}
                       >
                         <h3 className="text-[#292F6C] md:text-[34px] text-[20px] font-bold">
                           {agent?.Name}

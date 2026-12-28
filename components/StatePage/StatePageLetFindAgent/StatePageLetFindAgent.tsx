@@ -3,6 +3,7 @@
 import React from "react";
 import Button from "@/components/common/Button";
 import Link from "next/link";
+import { clickFields } from "@/lib/analytics/measurement";
 import { trackCtaClicked } from "@/lib/analytics/client";
 import { buildStateContactCtaProperties } from "@/lib/analytics/state-cta";
 import { buildContactCtaHref } from "@/lib/contactAgentUrl";
@@ -24,9 +25,10 @@ const StatePageCityAgents = ({
           <div className="mt-8 sm:mt-0">
             <Link
               href={buildContactCtaHref({ stateSlug, form: 'agent' })}
-              onClick={() => trackCtaClicked(buildStateContactCtaProperties({
-                ctaId: 'state_page_find_agent_fallback', position: 'state_agent_list_footer', state: stateSlug ?? stateCode,
-              }))}
+              data-journey-id="state_page_find_agent_fallback" data-journey-position="state_agent_list_footer"
+                onClick={event => trackCtaClicked({ ...buildStateContactCtaProperties({
+                  ctaId: 'state_page_find_agent_fallback', position: 'state_agent_list_footer', state: stateSlug ?? stateCode,
+                }), ...clickFields(event) })}
             >
               <Button buttonText="Let us find you an agent" />
             </Link>

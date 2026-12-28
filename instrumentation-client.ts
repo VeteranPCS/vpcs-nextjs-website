@@ -1,4 +1,5 @@
 import posthog from 'posthog-js';
+import { committedView } from '@/lib/analytics/measurement';
 import { customerJourney } from '@/lib/analytics/journey-client';
 import { initializeClientAnalytics } from '@/lib/analytics/client';
 import { createReplayPilot, replayPrivacy } from '@/lib/analytics/replay-pilot';
@@ -36,6 +37,14 @@ if (process.env.NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED === '1' && shouldInitializePo
       before_send: (event) => {
         if (event?.properties) customerJourney.observe(event.properties);
         const clean = sanitizePostHogBeforeSendEvent(event, visitorId);
+        if (clean && event?.event === '$pageview') {
+          try {
+            const view = committedView();
+            if (view && view.path === clean.properties.$pathname) {
+              return { ...clean, properties: { ...clean.properties, view_id: view.id, measurement_version: 2 } };
+            }
+          } catch { /* Preserve the SDK event even if measurement is unavailable. */ }
+        }
         if (event?.event !== '$snapshot' && event?.event !== '$$heatmap') return clean;
         const payload = replayPilot.capturePayload(event);
         return clean && payload ? { ...clean, properties: { ...clean.properties, ...payload } } : null;

@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "batch": "recovery-pilot-20261228",
+  "status": "proposed",
+  "articles": [
+    {
+      "id": "b3518e27e5b626f84090676c",
+      "article_id": "blog.what-military-bases-are-in-georgia",
+      "slug": "what-military-bases-are-in-georgia",
+      "previous": "510407b82cc8b4365a67b2e2dbf94422f55a6c60",
+      "revision": "119e73be1c61764033366536723a32321810d017",
+      "template": "recovery-1",
+      "measurement": 2,
+      "modules": [
+        "copy",
+        "title",
+        "metadata",
+        "links",
+        "CTA",
+        "map",
+        "list"
+      ]
+    },
+    {
+      "id": "a4a7bfcf65d940509e623e81",
+      "article_id": "blog.what-military-bases-are-in-indiana",
+      "slug": "what-military-bases-are-in-indiana",
+      "previous": "75909c67a0e5c79b42c56eb37cfb640ee7485d0a",
+      "revision": "379053d327913abd3d022a17602a24ffcef80ce9",
+      "template": "recovery-1",
+      "measurement": 2,
+      "modules": [
+        "copy",
+        "title",
+        "metadata",
+        "links",
+        "CTA",
+        "map",
+        "list"
+      ]
+    },
+    {
+      "id": "6f6be3c26fe73d5853dd1677",
+      "article_id": "blog.what-military-bases-are-in-california",
+      "slug": "what-military-bases-are-in-california",
+      "previous": "17eed94f80704fd91e81de8af672480d5e7d9b37",
+      "revision": "584ecca64a9f97eb5cd4c245569d839d3d3c4c28",
+      "template": "recovery-1",
+      "measurement": 2,
+      "modules": [
+        "copy",
+        "title",
+        "metadata",
+        "links",
+        "CTA",
+        "map",
+        "list"
+      ]
+    },
+    {
+      "id": "327fbe850ec685991cc7ecab",
+      "article_id": "blog:military-pcs-weight-allowance-2026",
+      "slug": "military-pcs-weight-allowance-2026",
+      "previous": "03d980cc8253f4efb840abd4b07e0bd8cde79992",
+      "revision": "1754789c0aef5debb26fd11ce310bcac9116cd7c",
+      "template": "recovery-1",
+      "measurement": 2,
+      "modules": [
+        "copy",
+        "title",
+        "metadata",
+        "links",
+        "CTA"
+      ]
+    },
+    {
+      "id": "12edbe830ebce9bccabfda49",
+      "article_id": "blog.best-places-to-live-near-fort-moore-a-comprehensive-guide-for-pcsing-military-personnel",
+      "slug": "best-places-to-live-near-fort-benning",
+      "previous": "68be519bbd324604952d9b680746b339c3049714",
+      "revision": "aed6ba2bcd676ff5d8e8d3d93fe1f85916a31f65",
+      "template": "recovery-1",
+      "measurement": 2,
+      "modules": [
+        "copy",
+        "title",
+        "metadata",
+        "links",
+        "CTA"
+      ]
+    },
+    {
+      "id": "775345ab3ebea5e0aad23480",
+      "article_id": "blog:army-bases-in-georgia",
+      "slug": "army-bases-in-georgia",
+      "previous": "4eda5fac3ce5ba73f0e9af47065e91ccd409da97",
+      "revision": "231428cd6d211eab805db9c302051cd297444fea",
+      "template": "recovery-1",
+      "measurement": 2,
+      "modules": [
+        "copy",
+        "title",
+        "metadata",
+        "links",
+        "CTA"
+      ]
+    },
+    {
+      "id": "e85b8ecc04a5eeb654c94120",
+      "article_id": "f2b272cc-1991-47c2-96a0-a8c78bb2a1c0",
+      "slug": "pcs-to-fort-leavenworth-complete-guide-for-military-families",
+      "previous": "91c0ee8b73c0a7b2a4dd914e64c2c3250c0bf4a4",
+      "revision": "8abcd9f6b3703c5733ff8690e7cc329f4423e038",
+      "template": "recovery-1",
+      "measurement": 2,
+      "modules": [
+        "copy",
+        "title",
+        "metadata",
+        "links",
+        "CTA"
+      ]
+    },
+    {
+      "id": "81cc96b1a3468554bfbb4bd3",
+      "article_id": "blog:pcs-to-fort-stewart-hunter-aaf-2026-guide",
+      "slug": "pcs-to-fort-stewart-hunter-aaf-2026-guide",
+      "previous": "614544d87129102545881f3ec0bc01e7ece790a3",
+      "revision": "76d9f6c7729d8c5349e32176e36826f63621f4a9",
+      "template": "recovery-1",
+      "measurement": 2,
+      "modules": [
+        "copy",
+        "title",
+        "metadata",
+        "links",
+        "CTA"
+      ]
+    }
+  ]
+}

@@ -1,8 +1,10 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { trackFormSubmitAttempted, trackFormSubmissionFailed, trackFormValidationFailed } from '@/lib/analytics/client';
+import { bindView } from '@/lib/analytics/measurement';
+import { measureForm } from '@/lib/analytics/form-measurement';
 import { CUSTOMER_FIELDS } from '@/lib/validation/contactForms';
 import { navigateCustomerSuccess } from '@/lib/leads/customer-navigation';
 import type { LeadSubmissionFields } from '@/lib/leads/captcha-types';
@@ -17,6 +19,11 @@ export function useCustomerSubmission<T extends FieldValues>({ formId, form, onS
 }) {
   const submission = useLeadSubmission(formId);
   const busy = useRef(false);
+  const measurement = useRef<ReturnType<typeof measureForm>>(undefined);
+  useEffect(() => bindView(view => {
+    measurement.current = measureForm(view, formId);
+    return () => { measurement.current = undefined; };
+  }), [formId]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
   const [resolverFailed, setResolverFailed] = useState(false);
@@ -29,20 +36,34 @@ export function useCustomerSubmission<T extends FieldValues>({ formId, form, onS
     setResolverFailed(false);
     let accepted = false;
     const values = form.getValues();
+    let observed: ReturnType<NonNullable<typeof measurement.current>['attempt']>;
+    bestEffort(() => { observed = measurement.current?.attempt(Boolean(recoveryReference)); });
     bestEffort(() => trackFormSubmitAttempted(formId, {
+      ...observed?.properties(),
       has_email: Boolean(values.email), has_phone: Boolean(values.phone), state_code: values.state,
     }));
     try {
       await form.handleSubmit(async (data) => {
         const response = await submission.submit(
           { ...data, ...getSpamFields() },
-          async payload => onSubmit(payload),
+          async payload => {
+            let bridge = {};
+            bestEffort(() => {
+              bridge = observed?.bridge() ?? {};
+              observed?.status('dispatched');
+            });
+            return onSubmit({ ...payload, ...bridge });
+          },
           { ...data, query: window.location.search },
           recoveryReference,
         );
-        if (!response) return;
+        if (!response) {
+          bestEffort(() => observed?.status('challenge_pending'));
+          return;
+        }
         if (response.outcome === 'accepted') {
           accepted = true;
+          bestEffort(() => observed?.status('accepted_response'));
           form.reset();
           navigateCustomerSuccess(response.redirectUrl || '/thank-you');
           return;
@@ -55,17 +76,20 @@ export function useCustomerSubmission<T extends FieldValues>({ formId, form, onS
             form.setError(field as Path<T>, errors[field]);
           }
           setFocusRequest((request) => request + 1);
-          bestEffort(() => trackFormValidationFailed(formId, errors, { failure_stage: 'server_validation' }));
+          bestEffort(() => trackFormValidationFailed(formId, errors, { ...observed?.properties(), failure_stage: 'server_validation' }));
           return;
         }
-        bestEffort(() => trackFormSubmissionFailed(formId, 'server_submission', [response.outcome]));
+        bestEffort(() => trackFormSubmissionFailed(formId, 'server_submission', [response.outcome], observed?.properties()));
       }, (errors) => {
         setFocusRequest((request) => request + 1);
-        bestEffort(() => trackFormValidationFailed(formId, errors));
+        bestEffort(() => trackFormValidationFailed(formId, errors, observed?.properties()));
       })();
     } catch {
       // Preserve known acceptance if subsequent navigation throws.
-      if (!accepted) setResolverFailed(true);
+      if (!accepted) {
+        bestEffort(() => observed?.status('client_error'));
+        setResolverFailed(true);
+      }
     } finally {
       if (!accepted) {
         busy.current = false;
@@ -83,6 +107,11 @@ export function useCustomerSubmission<T extends FieldValues>({ formId, form, onS
     recoverRequest: submission.unknownReference
       ? () => { void attempt(submission.unknownReference); }
       : undefined,
+    onCustomerInput: (event: FormEvent<HTMLFormElement>) => {
+      const target = event.target;
+      if ((target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement)
+        && CUSTOMER_FIELDS.includes(target.name)) bestEffort(() => measurement.current?.start());
+    },
     onFormSubmit: (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void attempt(); },
   };
 }

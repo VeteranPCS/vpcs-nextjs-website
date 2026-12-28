@@ -163,7 +163,10 @@ export function redactAnalyticsText(value: string, maxLength = 512): string | un
 
 function cleanScalar(key: string, value: unknown): AnalyticsValue {
   if (key === 'posthog_session_id' || key === '$session_id') return validSessionId(value);
-  if (key === 'contact_agent_experiment_view_id') return validSessionId(value);
+  if (['contact_agent_experiment_view_id', 'form_instance_id', 'attempt_id', 'cta_instance_id',
+    'view_id', 'event_id', 'professional_key', 'resource_instance_id'].includes(key)) return validSessionId(value);
+  if ((key === 'content_revision' || key === 'release_id') && typeof value === 'string'
+    && /^[a-f0-9]{40}$/.test(value)) return value;
   if (key === 'session_entry_path') return safeSessionEntryPath(value);
   if (value === undefined) return undefined;
   if (value === null || typeof value === 'number' || typeof value === 'boolean') return value;

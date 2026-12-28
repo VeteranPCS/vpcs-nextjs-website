@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
+import { bindView, committedView } from '@/lib/analytics/measurement';
+import { observeJourney } from '@/lib/analytics/observe-journey';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
   captureAnalyticsEvent,
@@ -18,6 +20,7 @@ export function PageviewTracker() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
+    committedView();
     captureAttributionFromLocation();
     trackPageviewCounter();
   }, [pathname, searchParams]);
@@ -40,6 +43,12 @@ export function StatePageViewedTracker({
     });
   }, [stateCode, stateSlug]);
 
+  useEffect(() => bindView(view => {
+    if (view.path !== '/' + stateSlug) return;
+    view.context = { state_slug: stateSlug, state_code: stateCode };
+    return observeJourney(document, view, stateSlug);
+  }), [stateCode, stateSlug]);
+
   return null;
 }
 
@@ -50,7 +59,17 @@ export function ContentViewedTracker({
   topicCluster,
   audience,
   pcsStage,
+  articleId, releaseId, contentRevision, templateVersion, stateSlug, installationId, branch, intent, category,
 }: {
+  articleId?: string | null;
+  releaseId?: string | null;
+  contentRevision?: string | null;
+  templateVersion?: string | null;
+  stateSlug?: string | null;
+  installationId?: string | null;
+  branch?: string | null;
+  intent?: string | null;
+  category?: string | null;
   contentId?: string;
   contentSlug: string;
   contentType: string;
@@ -69,6 +88,19 @@ export function ContentViewedTracker({
       source_content_type: contentType,
     });
   }, [audience, contentId, contentSlug, contentType, pcsStage, topicCluster]);
+
+  useEffect(() => bindView(view => {
+    const root = document.querySelector('[data-steph-article]');
+    if (!root || view.path !== '/blog/' + contentSlug) return;
+    view.context = {
+      article_id: articleId || contentId || 'blog:' + contentSlug, content_id: contentId,
+      release_id: releaseId, content_revision: contentRevision, template_version: templateVersion,
+      content_slug: contentSlug, content_type: contentType, topic_cluster: topicCluster,
+      state_slug: stateSlug, installation_id: installationId, branch, intent, category,
+    };
+    return observeJourney(root, view);
+  }), [articleId, contentId, releaseId, contentRevision, templateVersion, stateSlug,
+    installationId, branch, intent, category, contentSlug, contentType, topicCluster]);
 
   return null;
 }

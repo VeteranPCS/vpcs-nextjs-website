@@ -1,4 +1,6 @@
 import matter from 'gray-matter';
+import { publicationDates } from './publication';
+import { mapMarkdown } from './installation-map';
 import type { BlogPost } from '@/lib/blog/types';
 import type { InternalLinkRegistryPost } from '@/lib/blog/registry';
 
@@ -23,12 +25,16 @@ export function buildBlogPageMarkdown(
 ): string {
   const canonical = `${baseUrl.replace(/\/$/, '')}/blog/${post.slug}`;
   const author = post.author?.name ?? 'VeteranPCS';
-  const updatedAt = post.updatedAt ?? post.publishedAt;
+  const { publishedAt, updatedAt } = publicationDates(post);
+  const accessibleContent = post.content.replace(
+    /<InstallationMap\s+state=["']([a-z-]+)["']\s*\/>/g,
+    (_, state: string) => mapMarkdown(state, baseUrl.replace(/\/$/, '')),
+  );
   const frontmatter: Record<string, unknown> = {
     title: post.title,
     slug: post.slug,
     description: post.metaDescription ?? '',
-    publishedAt: post.publishedAt,
+    publishedAt,
     updatedAt,
     author,
     categories: post.categories ?? [],
@@ -43,7 +49,7 @@ export function buildBlogPageMarkdown(
   }
 
   return matter.stringify(
-    [`# ${post.title}`, '', stripMdxForMarkdown(post.content), ''].join('\n'),
+    [`# ${post.title}`, '', stripMdxForMarkdown(accessibleContent), ''].join('\n'),
     frontmatter,
   );
 }

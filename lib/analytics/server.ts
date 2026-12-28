@@ -1,6 +1,6 @@
 import 'server-only';
 import { featureFlags } from '@/lib/feature-flags';
-import { customerJourneyProperties } from './journey-attribution';
+import { customerJourneyProperties, validSessionId } from './journey-attribution';
 
 import {
   ANALYTICS_SCHEMA_VERSION,
@@ -68,6 +68,20 @@ function booleanFromContact(value: unknown): boolean {
   return typeof value === 'string' ? value.trim().length > 0 : Boolean(value);
 }
 
+// Match only independently validated keys. Never use browser measurement
+// fields for CRM writes, eligibility, admission, deduplication or routing.
+function formReceipt(input: LeadAnalyticsInput) {
+  const { formId, formData, submissionId } = input;
+  if ((formId !== 'contact_agent' && formId !== 'contact_lender')
+    || formData.measurement_version !== 2 || !getVisitorIdFromFormData(formData)) return {};
+  const form_instance_id = validSessionId(formData.form_instance_id);
+  const attempt_id = validSessionId(formData.attempt_id);
+  const view_id = validSessionId(formData.view_id);
+  const event_id = validSessionId(submissionId);
+  return form_instance_id && attempt_id && view_id && event_id
+    ? { measurement_version: 2, form_instance_id, attempt_id, view_id, event_id } : {};
+}
+
 export function buildLeadConversionProperties(input: LeadAnalyticsInput): AnalyticsProperties {
   const firstTouch = safeNested(input.formData.first_touch_attribution);
   const lastTouch = safeNested(input.formData.last_touch_attribution);
@@ -75,6 +89,7 @@ export function buildLeadConversionProperties(input: LeadAnalyticsInput): Analyt
 
   return {
     form_id: input.formId,
+    ...formReceipt(input),
     ...journey,
     ...('posthog_session_id' in journey ? { $session_id: journey.posthog_session_id } : {}),
     lead_source: input.leadSource,
