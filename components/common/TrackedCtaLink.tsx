@@ -2,6 +2,7 @@
 
 import Link, { type LinkProps } from 'next/link';
 import type { AnchorHTMLAttributes, MouseEvent, ReactNode } from 'react';
+import { clickFields } from '@/lib/analytics/measurement';
 import { trackCtaClicked } from '@/lib/analytics/client';
 import { buildCtaProperties, type CtaTrackingInput } from '@/lib/analytics/cta';
 import { SAME_PAGE_CONTACT_CTA_EVENT, isGenericSameContactAgentLink, type SamePageContactCtaDetail } from '@/lib/contactAgentUrl';
@@ -27,10 +28,10 @@ export default function TrackedCtaLink({
   ...props
 }: Props) {
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    trackCtaClicked(buildCtaProperties({
+    trackCtaClicked({ ...buildCtaProperties({
       ...cta,
       destination: cta.destination ?? hrefToPathCandidate(href),
-    }));
+    }), ...clickFields(event) });
     onClick?.(event);
 
     // A generic link back to the agent contact page, clicked on that page, must not navigate:
@@ -50,7 +51,8 @@ export default function TrackedCtaLink({
   };
 
   return (
-    <Link href={href} onClick={handleClick} {...props}>
+    <Link href={href} onClick={handleClick} data-journey-id={cta.ctaId} data-journey-position={cta.ctaPosition}
+      data-journey-intent={cta.ctaIntent} {...props}>
       {children}
     </Link>
   );

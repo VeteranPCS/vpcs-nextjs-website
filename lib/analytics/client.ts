@@ -17,6 +17,20 @@ import {
 } from '@/lib/analytics/visitor';
 
 export type AnalyticsEventName =
+  | 'article_view_ready'
+  | 'article_engagement'
+  | 'cta_rendered'
+  | 'cta_visible'
+  | 'resource_visible'
+  | 'resource_action'
+  | 'map_visible'
+  | 'map_engaged'
+  | 'installation_selected'
+  | 'article_link_clicked'
+  | 'directory_ready'
+  | 'form_ready'
+  | 'form_input_started'
+  | 'form_attempt_status'
   | 'content_viewed'
   | 'state_page_viewed'
   | 'blog_search_submitted'
@@ -40,6 +54,20 @@ export type AnalyticsEventName =
 
 const EVENT_STAGE: Record<AnalyticsEventName, JourneyStage> = {
   content_viewed: 'top',
+  article_view_ready: 'top',
+  article_engagement: 'top',
+  cta_rendered: 'mid',
+  cta_visible: 'mid',
+  resource_visible: 'mid',
+  resource_action: 'mid',
+  map_visible: 'mid',
+  map_engaged: 'mid',
+  installation_selected: 'mid',
+  article_link_clicked: 'top',
+  directory_ready: 'mid',
+  form_ready: 'mid',
+  form_input_started: 'mid',
+  form_attempt_status: 'mid',
   state_page_viewed: 'top',
   blog_search_submitted: 'top',
   blog_search_results: 'top',

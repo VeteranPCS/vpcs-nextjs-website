@@ -19,6 +19,7 @@ const HOW_IT_WORKS_LAST_MODIFIED = latestDate(
 );
 
 function dateFromBlog(post: { updatedAt?: string; publishedAt?: string }): Date {
+    // The weekday publication checker compares lastmod to the exact MDX revision timestamp.
     const candidate = post.updatedAt ?? post.publishedAt;
     const date = candidate ? new Date(candidate) : STATIC_LAST_MODIFIED;
     return Number.isNaN(date.getTime()) ? STATIC_LAST_MODIFIED : date;

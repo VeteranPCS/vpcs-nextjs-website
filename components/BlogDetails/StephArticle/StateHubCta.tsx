@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { sendGTMEvent } from '@next/third-parties/google';
+import { clickFields } from '@/lib/analytics/measurement';
 import { useId, useRef, useState } from 'react';
 import { US_STATES } from '@/constants/usStates';
 import { trackCtaClicked } from '@/lib/analytics/client';
@@ -75,7 +76,7 @@ export default function StateHubCta({ placement, stateSlug, stateName, contentSl
 
   if (!isStateHubCtaVariant(variant)) return null;
 
-  const track = (targetSlug: string, label: string, stateSource: 'post' | 'picker') => {
+  const track = (event: React.MouseEvent<HTMLAnchorElement>, targetSlug: string, label: string, stateSource: 'post' | 'picker') => {
     const destination = buildStateHubHref(targetSlug, contentSlug);
     trackCtaClicked({
       ...buildCtaProperties({
@@ -93,6 +94,7 @@ export default function StateHubCta({ placement, stateSlug, stateName, contentSl
       }),
       placement,
       state_source: stateSource,
+      ...clickFields(event),
     });
     sendGTMEvent({ event: 'blog_to_state_cta_click', state: targetSlug, blog_slug: contentSlug, position: placement });
   };
@@ -106,7 +108,9 @@ export default function StateHubCta({ placement, stateSlug, stateName, contentSl
           <h2>{copy.heading}</h2>
           <p>{copy.line}</p>
         </div>
-        <Link href={buildStateHubHref(stateSlug, contentSlug)} className={styles.stateHubButton} onClick={() => track(stateSlug, copy.button, 'post')}>
+        <Link href={buildStateHubHref(stateSlug, contentSlug)} className={styles.stateHubButton}
+          data-journey-id={BLOG_STATE_HUB_CTA_ID} data-journey-position={POSITIONS[placement]} data-journey-intent="state_agent_search"
+          onClick={event => track(event, stateSlug, copy.button, 'post')}>
           {copy.button}
         </Link>
       </section>
@@ -134,7 +138,9 @@ export default function StateHubCta({ placement, stateSlug, stateName, contentSl
           {US_STATES.map((state) => <option key={state.slug} value={state.slug}>{state.name}</option>)}
         </select>
         {picked ? (
-          <Link href={buildStateHubHref(picked.slug, contentSlug)} className={styles.stateHubButton} onClick={() => track(picked.slug, `See ${picked.name} agents`, 'picker')}>
+          <Link href={buildStateHubHref(picked.slug, contentSlug)} className={styles.stateHubButton}
+          data-journey-id={BLOG_STATE_HUB_CTA_ID} data-journey-position={POSITIONS[placement]} data-journey-intent="state_agent_search"
+          onClick={event => track(event, picked.slug, `See ${picked.name} agents`, 'picker')}>
             See {picked.name} agents
           </Link>
         ) : (

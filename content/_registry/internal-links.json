@@ -1,5 +1,5 @@
 {
-  "contentHash": "097849ca0443adedb8a8fdf517d7c2a5cbb90301876549e36ce0069c5cef7b77",
+  "contentHash": "bee1852e7ee1fbae357e6a98b3360364373433905f267161759ced4fcbf559a1",
   "totalPosts": 446,
   "byComponent": {
     "Financial Guidance": [
@@ -1318,8 +1318,8 @@
     "resolved": 287,
     "bySource": {
       "author-state-slug": 3,
-      "frontmatter-state-slug": 263,
-      "slug-heuristic": 20,
+      "frontmatter-state-slug": 264,
+      "slug-heuristic": 19,
       "state-map-post": 1
     },
     "unmappedHighIntent": [
@@ -2422,7 +2422,7 @@
     },
     {
       "slug": "army-bases-in-georgia",
-      "title": "Army Bases in Georgia: Every Post, the Name Changes, and 2026 BAH",
+      "title": "Army Bases in Georgia and How to Read Your Orders",
       "url": "/blog/army-bases-in-georgia",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -2432,24 +2432,21 @@
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "Georgia has four major Army posts, and two of them changed names twice in two years. Here is the current list, what each post does, and the housing allowance that goes with each one.",
+      "description": "Fort Moore is now Fort Benning and Fort Eisenhower is now Fort Gordon. Check which location your orders mean before booking the trip.",
       "publishedAt": "2026-09-27T09:00:00.000Z",
-      "updatedAt": "2026-10-04T00:00:00.000Z",
+      "updatedAt": "2026-12-28T12:00:00-08:00",
       "primaryKeyword": "army bases in georgia",
       "secondaryKeywords": [
         "army base in georgia",
-        "fort benning",
-        "fort gordon",
-        "fort stewart",
-        "hunter army airfield"
+        "army posts in georgia",
+        "fort eisenhower new name",
+        "fort moore new name"
       ],
       "h2Outline": [
-        "Every Army Installation in Georgia, at a Glance",
-        "What Each Army Base in Georgia Does",
-        "The Base Names That Changed Twice",
-        "What Housing Costs Near Georgia's Army Posts",
-        "Georgia Is Three Army Housing Markets",
-        "Frequently Asked Questions"
+        "Match your orders to the right post",
+        "Did Fort Moore and Fort Eisenhower move?",
+        "Training, permanent assignment or graduation visit?",
+        "What to take to a housing appointment"
       ]
     },
     {
@@ -2943,7 +2940,7 @@
     },
     {
       "slug": "best-places-to-live-near-fort-benning",
-      "title": "Best Places to Live Near Fort Benning: A Comprehensive Guide for PCSing Military Personnel",
+      "title": "Where to Live Near Fort Benning in Georgia and Alabama",
       "url": "/blog/best-places-to-live-near-fort-benning",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -2952,22 +2949,23 @@
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "If you're preparing for a Permanent Change of Station (PCS) to Fort Benning, Georgia, home to the United States Army Infantry School and the Maneuver Center of Excellence, finding the right place to live is crucial.",
+      "description": "Put three options side by side for your move to Fort Benning. Use your report date, drive, housing costs and school enrollment to make a shortlist.",
       "publishedAt": "2023-11-14T06:02:14.000Z",
-      "updatedAt": "2026-12-13T21:26:04Z",
-      "primaryKeyword": "best places to live near fort benning ga",
+      "updatedAt": "2026-12-28T12:00:00-08:00",
+      "primaryKeyword": "where to live near fort benning",
       "secondaryKeywords": [
+        "best places to live near fort benning ga",
         "columbus georgia military housing",
-        "fort benning neighborhoods",
-        "fort moore reviews",
-        "housing near ft benning",
-        "what city is fort benning in"
+        "fort benning housing",
+        "phenix city alabama fort benning"
       ],
       "h2Outline": [
-        "Best Places to Live Near Fort Benning",
-        "Factors to Consider When Choosing a Place to Live",
-        "Finding Your Next Home",
-        "Plan Your PCS to Georgia"
+        "Compare housing options for the same move date",
+        "Decide how long you can wait for housing",
+        "Try the route before deciding",
+        "A worksheet for two listings",
+        "Confirm the school for the exact address",
+        "Turn your shortlist into a useful tour"
       ]
     },
     {
@@ -5553,7 +5551,7 @@
     },
     {
       "slug": "military-pcs-weight-allowance-2026",
-      "title": "Military PCS Weight Allowance 2026: Limits by Rank",
+      "title": "Military PCS Weight Allowance by Rank and Dependents",
       "url": "/blog/military-pcs-weight-allowance-2026",
       "component": "PCS Help",
       "componentSlug": "pcs-help",
@@ -5563,25 +5561,21 @@
         "Financial Guidance",
         "PCS Help"
       ],
-      "description": "Your PCS weight allowance depends on your rank and whether you have dependents. Here are the 2026 household goods limits by pay grade and how to stay under them.",
+      "description": "Find your household goods limit and add up the weight of a split move. See what to check if a shipment comes in over your allowance.",
       "publishedAt": "2026-07-19T09:00:00.000Z",
-      "updatedAt": "2026-12-20T02:00:00-08:00",
+      "updatedAt": "2026-12-28T12:00:00-08:00",
       "primaryKeyword": "military pcs weight allowance",
       "secondaryKeywords": [
         "hhg weight allowance by rank",
         "household goods weight limit military",
-        "pcs weight allowance 2026",
-        "pcs weight allowance chart",
-        "what counts toward pcs weight"
+        "pcs weight allowance",
+        "pcs weight allowance chart"
       ],
       "h2Outline": [
-        "2026 PCS Weight Allowance by Rank",
-        "What Is a PCS Weight Allowance?",
-        "What Counts Toward Your Weight (and What Does Not)",
-        "What Happens If You Go Over",
-        "How to Stay Under Your Weight Allowance",
-        "Frequently Asked Questions",
-        "The Bottom Line"
+        "Household goods allowance by pay grade",
+        "How much weight do you have left?",
+        "Which items count toward the limit?",
+        "What to do if the load looks too heavy"
       ]
     },
     {
@@ -8085,7 +8079,7 @@
     },
     {
       "slug": "pcs-to-fort-leavenworth-complete-guide-for-military-families",
-      "title": "PCS to Fort Leavenworth: Complete Guide for Military Families",
+      "title": "Moving to Fort Leavenworth? Compare Kansas and Missouri",
       "url": "/blog/pcs-to-fort-leavenworth-complete-guide-for-military-families",
       "component": "PCS Help",
       "componentSlug": "pcs-help",
@@ -8094,28 +8088,23 @@
       "categories": [
         "PCS Help"
       ],
-      "description": "Receiving orders to Fort Leavenworth means you're headed to what's known as the \"Intellectual Center of the Army\" - a historic installation with a strong sense of community and tradition. Whether this is your first Permanent Change of St...",
+      "description": "Put on-post housing and three off-post towns side by side. Check your drive, school enrollment and lease dates before you commit.",
       "publishedAt": "2025-05-30T12:00:00.000Z",
-      "updatedAt": "2026-12-13T21:26:04Z",
-      "primaryKeyword": "pcs to fort leavenworth",
+      "updatedAt": "2026-12-28T12:00:00-08:00",
+      "primaryKeyword": "moving to fort leavenworth",
       "secondaryKeywords": [
         "fort leavenworth housing",
-        "fort leavenworth military families",
         "fort leavenworth schools",
-        "kansas city military bases",
-        "moving to leavenworth kansas"
+        "living in lansing kansas",
+        "pcs to fort leavenworth",
+        "platte city to fort leavenworth"
       ],
       "h2Outline": [
-        "Understanding Fort Leavenworth: Location and Mission",
-        "Housing Options: On-Post vs. Off-Post Living",
-        "State-Specific Military Benefits: Kansas vs. Missouri",
-        "Community Resources and Support Services",
-        "Education Options for Military Children",
-        "Exploring the Surrounding Area",
-        "Preparing for Your PCS to Fort Leavenworth",
-        "Climate and Seasonal Considerations",
-        "Finding Your Fort Leavenworth Home",
-        "Plan Your PCS to Kansas"
+        "Where to live near Fort Leavenworth",
+        "Which housing option can be ready when you arrive?",
+        "Plan the river crossing and airport trip",
+        "Which school serves an on-post address?",
+        "Decide whether to rent or buy"
       ]
     },
     {
@@ -8359,7 +8348,7 @@
     },
     {
       "slug": "pcs-to-fort-stewart-hunter-aaf-2026-guide",
-      "title": "PCS to Fort Stewart and Hunter AAF: A 2026 Guide for Military Families",
+      "title": "Moving to Fort Stewart or Hunter Army Airfield",
       "url": "/blog/pcs-to-fort-stewart-hunter-aaf-2026-guide",
       "component": "PCS Help",
       "componentSlug": "pcs-help",
@@ -8369,26 +8358,23 @@
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "A 2026 guide for military families moving to Fort Stewart and Hunter Army Airfield, covering where to live, BAH, schools, healthcare, and coastal Georgia life.",
+      "description": "Your first check-in may take you to Fort Stewart even when most workdays will start in Savannah. Plan the two trips separately.",
       "publishedAt": "2025-08-29T09:00:00.000Z",
-      "updatedAt": "2026-06-20T00:00:00.000Z",
+      "updatedAt": "2026-12-28T12:00:00-08:00",
       "primaryKeyword": "pcs to fort stewart",
       "secondaryKeywords": [
-        "fort stewart bah",
         "fort stewart housing",
-        "hunter army airfield savannah",
-        "moving to fort stewart",
+        "fort stewart vs hunter army airfield",
+        "hunter army airfield housing",
         "where to live near fort stewart"
       ],
       "h2Outline": [
-        "What and Where Are Fort Stewart and Hunter Army Airfield?",
-        "Where to Live When PCSing to Fort Stewart and Hunter AAF",
-        "Fort Stewart BAH and the Cost of Living",
-        "Schools Near Fort Stewart and Hunter AAF",
-        "Healthcare: Winn Army Community Hospital and Tuttle Army Health Clinic",
-        "Climate and Things to Do",
-        "Plan Your PCS to Fort Stewart",
-        "Frequently Asked Questions"
+        "Which address belongs on your moving plan?",
+        "Your first day on a permanent change of station",
+        "On-post or off-post housing",
+        "Put both commutes in the budget",
+        "School and child care calls",
+        "Before the moving truck leaves"
       ]
     },
     {
@@ -14168,7 +14154,7 @@
     },
     {
       "slug": "what-military-bases-are-in-california",
-      "title": "What Military Bases are in California?",
+      "title": "Military Bases in California by Region and Branch",
       "url": "/blog/what-military-bases-are-in-california",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -14177,22 +14163,21 @@
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "California has the largest military population in the United States, with over 157,000 active-duty personnel and more than 800,000 veterans. The military contributes over $90 billion annually to the state's economy and supports over 700,...",
+      "description": "Use the installation name to narrow your search to the right part of California before booking a house-hunting trip.",
       "publishedAt": "2023-10-14T01:19:32.000Z",
-      "updatedAt": "2026-11-01T00:00:00.000Z",
-      "primaryKeyword": "california air force bases",
+      "updatedAt": "2026-12-28T12:00:00-08:00",
+      "primaryKeyword": "military bases in california",
       "secondaryKeywords": [
-        "air force bases in california",
-        "air force bases in california map",
-        "army bases in california",
-        "military bases in california"
+        "california military bases map",
+        "military bases in southern california",
+        "military installations in california",
+        "northern california military bases"
       ],
       "h2Outline": [
-        "List of Military Bases in California",
-        "Featured Military Bases in California",
-        "Moving to California? We Can Help!",
-        "Looking for One Branch Only?",
-        "Plan Your PCS to California"
+        "California bases by region",
+        "Find a base by branch",
+        "Why two homes in the same region can have different costs",
+        "Plan a short housing trip"
       ]
     },
     {
@@ -14319,7 +14304,7 @@
     },
     {
       "slug": "what-military-bases-are-in-georgia",
-      "title": "What Military Bases Are In Georgia?",
+      "title": "Military Bases in Georgia by City and Branch",
       "url": "/blog/what-military-bases-are-in-georgia",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -14328,25 +14313,20 @@
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "Georgia has played a pivotal role in U.S. military history, from the American Revolution to modern-day defense operations. With nine major military installations, the state remains a key hub for national security, training, and logistics...",
+      "description": "Use the city on your orders to find the right post, airfield or naval base and start a local housing search.",
       "publishedAt": "2024-06-25T13:47:49.000Z",
-      "updatedAt": "2026-11-08T00:00:00.000Z",
-      "primaryKeyword": "military forts in georgia",
+      "updatedAt": "2026-12-28T12:00:00-08:00",
+      "primaryKeyword": "military bases in georgia",
       "secondaryKeywords": [
-        "air force base georgia",
-        "army base in georgia",
-        "army bases in georgia",
-        "how many military bases are in georgia"
+        "georgia military installations",
+        "military bases in georgia map",
+        "military bases near atlanta",
+        "military bases near savannah"
       ],
       "h2Outline": [
-        "Overview of Georgia’s Military Bases",
-        "Army Bases in Georgia",
-        "Air Force Bases in Georgia",
-        "Navy and Marine Corps Bases in Georgia",
-        "Moving to Georgia? Let Us Help You Find a Home",
-        "Frequently Asked Questions (FAQ)",
-        "Final Thoughts",
-        "Where to Live Near Georgia's Bases"
+        "Find your installation by city",
+        "Which part of Georgia should you search?",
+        "How to narrow a housing search from out of state"
       ]
     },
     {
@@ -14441,32 +14421,32 @@
     },
     {
       "slug": "what-military-bases-are-in-indiana",
-      "title": "What Military Bases are in Indiana?",
+      "title": "Military Bases in Indiana by City, Branch and Type",
       "url": "/blog/what-military-bases-are-in-indiana",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
       "stateSlug": "indiana",
-      "stateSource": "slug-heuristic",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "Indiana has a deep-rooted military history dating back to the War of 1812 and has contributed to every major U.S. conflict since. Today, the state is home to three key military installations, each serving a distinct mission within the Ar...",
+      "description": "Check your destination before booking a room. Camp Atterbury and Muscatatuck are different stops, and Crane may appear under an older name.",
       "publishedAt": "2024-07-02T12:57:54.000Z",
-      "updatedAt": "2026-05-02T00:00:00.000Z",
+      "updatedAt": "2026-12-28T12:00:00-08:00",
       "primaryKeyword": "military bases in indiana",
       "secondaryKeywords": [
-        "air force base in indiana",
-        "air force bases in indiana",
-        "army base indiana",
-        "indiana military bases"
+        "camp atterbury",
+        "grissom air reserve base",
+        "muscatatuck training center",
+        "naval weapons station crane"
       ],
       "h2Outline": [
-        "Military Installations in Indiana",
-        "Camp Atterbury-Muscatatuck",
-        "Fort Wayne Air National Guard Base",
-        "USCG Station Michigan City",
-        "PCSing to Indiana? Let Us Help You Find a Home",
-        "Frequently Asked Questions (FAQ)"
+        "Eight Indiana destinations to check against your orders",
+        "Camp Atterbury or Muscatatuck?",
+        "Is Crane an Army or Navy base?",
+        "Where are the Air Force sites in Indiana?",
+        "Where is the Coast Guard station?",
+        "Do you need lodging or a home?"
       ]
     },
     {

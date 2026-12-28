@@ -31,6 +31,7 @@ function Icon({ kind }: { kind: keyof typeof iconAssets }) {
 
 export default function BAHCalculator({ fullPage = false }: { fullPage?: boolean }) {
     const id = useId();
+    const calculation = useRef<HTMLButtonElement>(null);
     const [form, setForm] = useState<Snapshot>({ zipCode: '', rank: '', dependents: false });
     const [result, setResult] = useState<Result | null>(null);
     const [loading, setLoading] = useState(false);
@@ -102,6 +103,7 @@ export default function BAHCalculator({ fullPage = false }: { fullPage?: boolean
                 year: BAH_YEAR.toString(),
                 mha: data.mha,
             });
+            calculation.current?.dispatchEvent(new Event('vpcs:calculated', { bubbles: true }));
             resultRef.current?.focus();
         } catch {
             if (sequence !== request.current.sequence || controller.signal.aborted) return;
@@ -125,7 +127,7 @@ export default function BAHCalculator({ fullPage = false }: { fullPage?: boolean
                         <div><label htmlFor={`${id}-dependents`}>Dependents</label><select id={`${id}-dependents`} value={form.dependents ? 'yes' : 'no'} onChange={event => setForm(previous => ({ ...previous, dependents: event.target.value === 'yes' }))}><option value="no">No</option><option value="yes">Yes</option></select></div>
                     </div>
                     <div className={styles.zipField}><label htmlFor={`${id}-zip`}>Duty Station ZIP Code</label><input ref={zipRef} id={`${id}-zip`} inputMode="numeric" autoComplete="postal-code" maxLength={5} placeholder="e.g. 48329" value={form.zipCode} onChange={event => updateLookup('zipCode', event.target.value.replace(/[^0-9]/g, '').slice(0, 5))} aria-invalid={!!fieldErrors.zipCode} aria-describedby={fieldErrors.zipCode ? `${id}-zip-error` : undefined} />{fieldErrors.zipCode && <p className={styles.fieldError} id={`${id}-zip-error`}>{fieldErrors.zipCode}</p>}</div>
-                    <button className={styles.redButton} type="submit" disabled={loading}>{loading ? 'Calculating…' : 'Calculate My BAH'}<span aria-hidden="true">›</span></button>
+                    <button ref={calculation} data-calculator-resource="bah" className={styles.redButton} type="submit" disabled={loading}>{loading ? 'Calculating…' : 'Calculate My BAH'}<span aria-hidden="true">›</span></button>
                     <p className={styles.privacy}><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 7V4a4 4 0 0 1 8 0v3h1v9H3V7h1Zm2 0h4V4a2 2 0 0 0-4 0v3Z" /></svg>Your information is secure and never sold.</p>
                 </form>
             </section>

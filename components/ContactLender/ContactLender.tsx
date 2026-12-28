@@ -71,7 +71,7 @@ const ContactLenderForm: React.FC<ContactFormProps> = ({ onSubmit, derivedStateC
     }
   }, [derivedStateCode, setValue]);
 
-  const { captcha, isSubmitting, focusRequest, onFormSubmit, blocked, submitLabel, failure, showValidationFeedback, recoverRequest } = useCustomerSubmission({
+  const { captcha, isSubmitting, focusRequest, onFormSubmit, onCustomerInput, blocked, submitLabel, failure, showValidationFeedback, recoverRequest } = useCustomerSubmission({
     formId: 'contact_lender',
     form: { handleSubmit, getValues, setError, reset },
     onSubmit,
@@ -100,6 +100,7 @@ const ContactLenderForm: React.FC<ContactFormProps> = ({ onSubmit, derivedStateC
         <form
           noValidate
           onSubmit={onFormSubmit}
+          onChangeCapture={onCustomerInput}
           onFocus={() => trackFormStarted('contact_lender')}
         >
           <HoneypotField ref={honeypotRef} />
