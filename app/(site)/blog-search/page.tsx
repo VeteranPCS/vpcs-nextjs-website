@@ -4,22 +4,12 @@ import { pageCount, paginateBlogs, searchBlogs } from "@/lib/blog/mdx";
 
 type SearchParams = Promise<{ query?: string; page?: string }>;
 
-export async function generateMetadata(
-  props: { searchParams: SearchParams },
-): Promise<Metadata> {
-  const searchParams = await props.searchParams;
-  const trimmedQuery = (searchParams?.query ?? '').trim();
-
-  return {
-    title: trimmedQuery
-      ? `Search results for “${trimmedQuery}”`
-      : 'Search VeteranPCS Guides',
-    // Keep search results out of the index while letting crawlers follow the
-    // result links. robots.txt no longer disallows /blog-search so this meta
-    // tag is actually reachable.
-    robots: { index: false, follow: true },
-  };
-}
+// Search terms belong in the results UI only. Third-party tags can read the
+// document title even when their page URL has already been sanitized.
+export const metadata: Metadata = {
+  title: 'Search VeteranPCS Guides',
+  robots: { index: false, follow: true },
+};
 
 // Invalid or out-of-range ?page values clamp into [1, totalPages] so the page
 // never crashes or renders an empty slice.

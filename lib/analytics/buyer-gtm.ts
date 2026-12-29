@@ -98,9 +98,9 @@ export function sendBuyerEvent(event: string, p: AnalyticsProperties) {
   const id = typeof p.event_id === 'string' ? p.event_id : undefined;
   if (id && delivered.has(id)) return;
   const layer = window as Window & { dataLayer?: unknown[] };
-  // Read "buyer" as a GTM Version 1 variable. Replacing the object prevents
-  // a prior CTA or form from leaking its parameters into an unrelated event.
-  (layer.dataLayer ??= []).push({ event: 'vpcs_' + event, buyer: parameters(path, p) });
+  // Native GTM v2 variables read buyer.<field>. Replace the nested object
+  // on every push so a prior CTA or form cannot supply missing parameters.
+  (layer.dataLayer ??= []).push({ event: 'vpcs_' + event, _clear: true, buyer: parameters(path, p) });
   if (id) {
     delivered.add(id);
     if (delivered.size > 512) delivered.delete(delivered.values().next().value!);

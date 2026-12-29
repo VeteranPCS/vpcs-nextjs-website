@@ -34,23 +34,22 @@ export function container() {
     variable.push({...root,name,variableId:String(100+variable.length),type,parameter:params});
     return '{{' + name + '}}';
   };
-  const dl = key => add('QA - ' + key,'v',[
-    parameter('name',key), parameter('dataLayerVersion','1','INTEGER'), parameter('setDefaultValue','false','BOOLEAN'),
+  const dl = (key, name = 'QA - ' + key, version = '1') => add(name,'v',[
+    parameter('name',key), parameter('dataLayerVersion',version,'INTEGER'), parameter('setDefaultValue','false','BOOLEAN'),
   ]);
   const permit = dl('qa_permission');
-  const payload = dl('buyer');
-  const mapping = fields.map(key=>[key,add('QA buyer - '+key,'jsm',[
-    parameter('javascript', 'function() { var p = '+payload+'; return p && p.' + key + '; }'),
-  ])]);
+  // Match the production draft without requiring unsafe-eval. The application
+  // sends _clear on each buyer event to replace nested data layer state.
+  const mapping = fields.map(key=>[key,dl('buyer.'+key,'QA buyer - '+key,'2')]);
   const filter = (type, left, right) => ({type,parameter:[parameter('arg0',left),parameter('arg1',right)]});
   const trigger = [];
   const tag = [];
-  function rule(name, events, type, params) {
+  function rule(name, events, type, params, conditions = []) {
     const triggerId = String(20+trigger.length);
     trigger.push({...root,name,triggerId,type:'CUSTOM_EVENT',
       customEventFilter:[filter('MATCH_REGEX','{{_event}}','^(' + events.join('|') + ')$')],
       filter:[filter('MATCH_REGEX','{{Page URL}}','^https://127[.]0[.]0[.]1:3443/'),
-        filter('EQUALS',permit,'granted')]});
+        filter('EQUALS',permit,'granted'), ...conditions]});
     tag.push({...root,tagId:String(10+tag.length),name,type,parameter:params,
       firingTriggerId:[triggerId],tagFiringOption:'ONCE_PER_EVENT',
       consentSettings:{consentStatus:'NEEDED',consentType:{type:'LIST',list:[{type:'TEMPLATE',value:'analytics_storage'}]}}});
@@ -61,12 +60,14 @@ export function container() {
       ['allow_ad_personalization_signals','false'],['cookie_expires','7776000'],
       ['page_location',qa.origin+'{{Page Path}}'],['page_referrer',qa.origin+'/']]),
   ]);
-  const measure = (name,events,pairs,eventName='{{Event}}') => rule(name,events,'gaawe',[
+  const measure = (name,events,pairs,eventName='{{Event}}',conditions) => rule(name,events,'gaawe',[
     parameter('measurementIdOverride',qa.measurement),parameter('eventName',eventName),
     table('eventSettingsTable',[['page_location',qa.origin+'{{Page Path}}'],['debug_mode','true'],...pairs]),
-  ]);
+  ],conditions);
   measure('QA - Committed page',['vpcs_qa_page'],[],'page_view');
-  measure('QA - Buyer actions',names,mapping);
+  measure('QA - Buyer actions',names,mapping,'{{Event}}',[
+    filter('EQUALS','{{QA buyer - measurement_version}}','2'),
+  ]);
   const role = dl('partner_type'), state = dl('state');
   for(const response of responses) measure('QA - '+response,[response],[['partner_type',role],['state',state]]);
   const builtInVariable = [['EVENT','Event'],['PAGE_URL','Page URL'],['PAGE_PATH','Page Path']]

@@ -26,9 +26,10 @@
 .resources small { font-size:11px; color:#222; }
 .body { font-size:18px; line-height:1.65; color:#252525; overflow-wrap:break-word; }
 .body [data-article-body] [data-legacy-heading-anchor] { display:block; scroll-margin-top:calc(var(--site-header-height,208px) + 24px); }
-.body [data-article-body] h2 { color:#292f6c; font-size:28px; scroll-margin-top:calc(var(--site-header-height,208px) + 24px); }
+/* Keep article typography out of the embedded BAH form and result card. */
+.body [data-article-body] h2:not(:where([id="bah-calculator"] *)) { color:#292f6c; font-size:28px; scroll-margin-top:calc(var(--site-header-height,208px) + 24px); }
 .body [data-article-body] h3,.body [data-article-body] h4 { color:#292f6c; }
-.body [data-article-body] p,.body [data-article-body] ul,.body [data-article-body] ol { font-size:18px; line-height:1.65; color:#252525; }
+.body [data-article-body] p:not(:where([id="bah-calculator"] *)),.body [data-article-body] ul,.body [data-article-body] ol { font-size:18px; line-height:1.65; color:#252525; }
 .body pre { white-space:pre; max-width:100%; }
 .contextCta { display:grid; grid-template-columns:70px minmax(0,1fr) 200px; align-items:center; gap:20px; border:1px solid #d8d8de; background:#f3f3f5; border-radius:7px; padding:24px; margin:42px 0; color:#292f6c; }
 .contextCta .icon { width:64px; height:64px; }
@@ -137,8 +138,8 @@
  .resources a { padding:14px 10px; gap:8px; flex-direction:column; }
  .resources strong { font-size:14px; }
  .resources p { font-size:12px; }
- .body,.body [data-article-body] p,.body [data-article-body] ul,.body [data-article-body] ol { font-size:16px; }
- .body [data-article-body] h2 { font-size:25px; }
+ .body,.body [data-article-body] p:not(:where([id="bah-calculator"] *)),.body [data-article-body] ul,.body [data-article-body] ol { font-size:16px; }
+ .body [data-article-body] h2:not(:where([id="bah-calculator"] *)) { font-size:25px; }
  .contextCta { grid-template-columns:40px 1fr; padding:20px; gap:12px; margin:30px 0; }
  .contextCta .icon { width:40px; height:40px; }
  .contextCta>div:last-child { grid-column:1/-1; }

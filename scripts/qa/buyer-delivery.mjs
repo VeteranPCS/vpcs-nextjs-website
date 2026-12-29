@@ -180,6 +180,7 @@ try {
   },{names,guide,finder});
   assert.deepEqual(messages.map(m=>m.event),[...names,...responses]);
   for (const {event,buyer,...values} of messages) {
+    if (buyer) assert.equal(values._clear, true, 'GTM must replace the previous buyer payload');
     assert.doesNotMatch(JSON.stringify(buyer??values),/canary|123456|[?#]/);
     rows.set(event,buyer??values);
   }

@@ -1,4 +1,5 @@
 import posthog from 'posthog-js';
+import { primeGoogleNavigation } from '@/lib/analytics/google-navigation';
 import { allowsClientAnalytics, buyerMeasurementEnabled, setBuyerVeto } from '@/lib/analytics/buyer-permission';
 import {
   beginBuyerVisit, captureAttributionFromLocation, clearBuyerVisit, currentBuyerVisitor, RETURN_DAYS, VISIT_KEY,
@@ -11,6 +12,9 @@ import {
   sanitizePostHogBeforeSendEvent,
   shouldInitializePostHog,
 } from '@/lib/analytics/posthog-before-send';
+
+// Runs before hydration, including the afterInteractive Google tag scripts.
+primeGoogleNavigation();
 
 const hostname = typeof window !== 'undefined' ? window.location.hostname : undefined;
 

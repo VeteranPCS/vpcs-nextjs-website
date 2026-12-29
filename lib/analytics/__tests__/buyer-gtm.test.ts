@@ -200,7 +200,7 @@ describe('backup buyer events', () => {
     sdk.capture.mockImplementation(() => { throw Error('blocked'); });
     captureAnalyticsEvent('cta_clicked', props);
     captureAnalyticsEvent('cta_clicked', props);
-    expect(sent('cta_clicked')).toEqual([{ event: 'vpcs_cta_clicked', buyer: {
+    expect(sent('cta_clicked')).toEqual([{ event: 'vpcs_cta_clicked', _clear: true, buyer: {
       source_page_path: '/alabama', measurement_version: 2, state_slug: 'alabama', partner_type: 'lender',
     } }]);
     vi.stubGlobal('dataLayer', { push() { throw Error('blocked'); } });

@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
+import { bindGoogleNavigation } from '@/lib/analytics/google-navigation';
+import { bindGoogleLinks } from '@/lib/analytics/google-interactions';
 import { bindView, committedView } from '@/lib/analytics/measurement';
 import { observeJourney } from '@/lib/analytics/observe-journey';
 import { buyerMarketEnabled } from '@/lib/blog/market-release';
@@ -19,6 +21,11 @@ import { captureAttributionFromLocation } from '@/lib/analytics/visitor';
 export function PageviewTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+
+  // Update Google defaults before route components' passive effects can emit
+  // events. Search parameters still belong to the existing attribution logic.
+  useLayoutEffect(() => bindGoogleNavigation(pathname), [pathname]);
+  useEffect(() => bindGoogleLinks(), []);
 
   useEffect(() => {
     committedView();
