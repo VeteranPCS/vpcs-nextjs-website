@@ -5,9 +5,9 @@ import { customerJourneyProperties, validSessionId } from './journey-attribution
 import {
   ANALYTICS_SCHEMA_VERSION,
   sanitizeAnalyticsProperties,
+  sanitizeAttributionSnapshot,
   safePath,
   type AnalyticsProperties,
-  type AnalyticsValue,
   type JourneyStage,
 } from '@/lib/analytics/sanitizer';
 import { captureServerEvent } from '@/lib/posthog-server';
@@ -45,25 +45,6 @@ export function getVisitorIdFromFormData(formData: Record<string, unknown>): str
   return typeof value === 'string' && value.startsWith('vpcs_') ? value : undefined;
 }
 
-function safeNested(value: unknown): Record<string, AnalyticsValue> | undefined {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
-
-  const nested: Record<string, AnalyticsValue> = {};
-  for (const [key, nestedValue] of Object.entries(value)) {
-    if (
-      nestedValue === null
-      || nestedValue === undefined
-      || typeof nestedValue === 'string'
-      || typeof nestedValue === 'number'
-      || typeof nestedValue === 'boolean'
-    ) {
-      nested[key] = nestedValue;
-    }
-  }
-
-  return Object.keys(nested).length > 0 ? nested : undefined;
-}
-
 function booleanFromContact(value: unknown): boolean {
   return typeof value === 'string' ? value.trim().length > 0 : Boolean(value);
 }
@@ -83,8 +64,8 @@ function formReceipt(input: LeadAnalyticsInput) {
 }
 
 export function buildLeadConversionProperties(input: LeadAnalyticsInput): AnalyticsProperties {
-  const firstTouch = safeNested(input.formData.first_touch_attribution);
-  const lastTouch = safeNested(input.formData.last_touch_attribution);
+  const firstTouch = sanitizeAttributionSnapshot(input.formData.first_touch_attribution);
+  const lastTouch = sanitizeAttributionSnapshot(input.formData.last_touch_attribution);
   const journey = customerJourneyProperties(input.formId, input.formData, featureFlags.customerJourneyAttributionEnabled);
 
   return {
@@ -95,7 +76,7 @@ export function buildLeadConversionProperties(input: LeadAnalyticsInput): Analyt
     lead_source: input.leadSource,
     submission_id: input.submissionId,
     vpcs_visitor_id: getVisitorIdFromFormData(input.formData),
-    source_page_path: input.sourcePagePath ?? safePath(input.formData.source_page_path) ?? undefined,
+    source_page_path: safePath(input.sourcePagePath ?? input.formData.source_page_path),
     state_code: input.stateCode,
     state_slug: input.stateSlug,
     partner_type: input.partnerType,

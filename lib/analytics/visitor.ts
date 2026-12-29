@@ -2,11 +2,12 @@
 
 import { allowsClientAnalytics, buyerMeasurementEnabled, grantedForBuyers } from './buyer-permission';
 import { validSessionId } from './journey-attribution';
+import { isInternalReferrer, readCampaign, type CampaignKey } from './campaign';
 import {
   safePath,
   safeReferrerDomain,
-  sanitizeAnalyticsProperties,
-  type AnalyticsValue,
+  sanitizeAttributionSnapshot,
+  type AttributionSnapshot,
 } from '@/lib/analytics/sanitizer';
 
 const VISITOR_ID_KEY = 'vpcs_visitor_id';
@@ -18,26 +19,8 @@ export const RETURN_DAYS = 90;
 export const VISIT_KEY = 'vpcs_last_eligible_visit';
 const RETURN_SECONDS = RETURN_DAYS * 86_400;
 
-const CAMPAIGN_PARAM_ALLOWLIST = [
-  'utm_source',
-  'utm_medium',
-  'utm_campaign',
-  'utm_content',
-  'utm_term',
-  'gclid',
-  'gbraid',
-  'wbraid',
-  'fbclid',
-  'msclkid',
-] as const;
-
-export type CampaignParam = (typeof CAMPAIGN_PARAM_ALLOWLIST)[number];
-
-export type AttributionSnapshot = Partial<Record<CampaignParam, string>> & {
-  referrer_domain?: string;
-  landing_page_path?: string;
-  captured_at?: string;
-};
+export type CampaignParam = CampaignKey;
+export type { AttributionSnapshot };
 
 export interface AnalyticsCounters {
   pageview_count_before_conversion: number;
@@ -166,62 +149,68 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
-function currentAttributionSnapshot(): AttributionSnapshot {
-  if (typeof window === 'undefined') return {};
+// A document's referrer survives internal navigation. Only the original
+// eligible landing may supply acquisition fields, never a subsequent grant.
+let capturedDocument = typeof document !== 'undefined' && !allowsClientAnalytics() ? document : undefined;
 
-  const params = new URLSearchParams(window.location.search);
-  const snapshot: AttributionSnapshot = {};
-
-  for (const key of CAMPAIGN_PARAM_ALLOWLIST) {
-    const value = params.get(key);
-    if (value && !/[?&#]/.test(value)) {
-      snapshot[key] = value.slice(0, 160);
-    }
+function storedTouch(key: string): AttributionSnapshot | undefined {
+  if (!hasBrowserStorage()) return;
+  let stored: unknown;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw === null) return;
+    stored = JSON.parse(raw);
+  } catch { /* Discard malformed entries if storage is available. */ }
+  const safe = sanitizeAttributionSnapshot(stored);
+  // Scrub snapshots created before the campaign policy, including on reads
+  // that feed a form or chat without a preceding browser event.
+  if (!safe) {
+    try { window.localStorage.removeItem(key); } catch { /* Storage denied. */ }
+  } else if (JSON.stringify(stored) !== JSON.stringify(safe)) {
+    writeJson(key, safe);
   }
-
-  const referrerDomain = safeReferrerDomain(document.referrer);
-  if (referrerDomain && referrerDomain !== window.location.hostname.replace(/^www\./, '')) {
-    snapshot.referrer_domain = referrerDomain;
-  }
-
-  snapshot.landing_page_path = safePath(window.location.pathname) ?? '/';
-  snapshot.captured_at = new Date().toISOString();
-  return sanitizeAnalyticsProperties(snapshot as Record<string, AnalyticsValue>) as AttributionSnapshot;
-}
-
-function hasAttributionSignal(snapshot: AttributionSnapshot): boolean {
-  return Object.keys(snapshot).some((key) => key !== 'landing_page_path' && key !== 'captured_at');
+  return safe;
 }
 
 export function captureAttributionFromLocation(): void {
+  if (typeof document === 'undefined') return;
+  const landing = capturedDocument !== document;
+  capturedDocument = document;
   if (!hasBrowserStorage()) return;
 
   if (buyerMeasurementEnabled() && !currentBuyerVisitor()) return;
-  const snapshot = currentAttributionSnapshot();
-  const existingFirst = readJson<AttributionSnapshot>(FIRST_TOUCH_KEY);
-  if (!existingFirst) {
-    writeJson(FIRST_TOUCH_KEY, snapshot);
-  }
-
-  if (hasAttributionSignal(snapshot) || !readJson<AttributionSnapshot>(LAST_TOUCH_KEY)) {
-    writeJson(LAST_TOUCH_KEY, snapshot);
-  }
+  const first = storedTouch(FIRST_TOUCH_KEY);
+  const last = storedTouch(LAST_TOUCH_KEY);
+  if (!landing && first && last) return;
+  const acquisition = landing && !isInternalReferrer(document.referrer);
+  const campaign = acquisition ? readCampaign(window.location.search) : {};
+  const snapshot = sanitizeAttributionSnapshot({
+    ...campaign,
+    referrer_domain: acquisition ? safeReferrerDomain(document.referrer) : undefined,
+    landing_page_path: window.location.pathname,
+    captured_at: new Date().toISOString(),
+  });
+  if (!snapshot) return;
+  if (!first) writeJson(FIRST_TOUCH_KEY, snapshot);
+  if (!last || snapshot.referrer_domain || Object.keys(campaign).length) writeJson(LAST_TOUCH_KEY, snapshot);
 }
 
 export function getAttributionSnapshots() {
   if (buyerMeasurementEnabled() && !currentBuyerVisitor()) return {};
   return {
-    first_touch_attribution: readJson<AttributionSnapshot>(FIRST_TOUCH_KEY),
-    last_touch_attribution: readJson<AttributionSnapshot>(LAST_TOUCH_KEY),
+    first_touch_attribution: storedTouch(FIRST_TOUCH_KEY),
+    last_touch_attribution: storedTouch(LAST_TOUCH_KEY),
   };
 }
 
 function getCounters(): AnalyticsCounters {
+  // Do not let arbitrary keys from browser storage replace sanitized context.
+  const counters = readJson<Partial<AnalyticsCounters>>(COUNTERS_KEY);
+  const count = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0;
   return {
-    pageview_count_before_conversion: 0,
-    cta_click_count_before_conversion: 0,
-    form_attempt_count_before_conversion: 0,
-    ...readJson<Partial<AnalyticsCounters>>(COUNTERS_KEY),
+    pageview_count_before_conversion: count(counters?.pageview_count_before_conversion),
+    cta_click_count_before_conversion: count(counters?.cta_click_count_before_conversion),
+    form_attempt_count_before_conversion: count(counters?.form_attempt_count_before_conversion),
   };
 }
 

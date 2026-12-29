@@ -1,4 +1,5 @@
 import { safeSessionEntryPath, validSessionId } from './journey-attribution';
+import { campaignKeys, safeCampaignValue, type CampaignKey } from './campaign';
 
 export const ANALYTICS_SCHEMA_VERSION = 1;
 
@@ -42,21 +43,20 @@ const FULL_ZIP_GLOBAL_RE = /\b\d{5}(?:-\d{4})?\b/g;
 const UNSAFE_URL_RE = /^https?:\/\/.+[?&][^#]+/i;
 const URL_GLOBAL_RE = /https?:\/\/[^\s"'<>]+/gi;
 
-const ALLOWED_ATTRIBUTION_KEYS = new Set([
-  'utm_source',
-  'utm_medium',
-  'utm_campaign',
-  'utm_content',
-  'utm_term',
-  'gclid',
-  'gbraid',
-  'wbraid',
-  'fbclid',
-  'msclkid',
-  'referrer_domain',
-  'landing_page_path',
-  'captured_at',
+// PostHog adds campaign properties to event, session and person updates
+// independently of the site's attribution snapshots.
+export const PRIVATE_ACQUISITION_FIELDS: ReadonlySet<string> = new Set([
+  'gclid', 'gclsrc', 'gclaw', 'dclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid',
+  'twclid', 'li_fat_id', 'igshid', 'ttclid', 'rdt_cid', 'epik', 'qclid', 'sccid',
+  'irclid', '_kx', 'gad_source', 'gad_campaignid', 'mc_cid', 'mc_eid', 'ph_keyword',
+  'search_engine_keyword', 'search_term',
 ]);
+
+export type AttributionSnapshot = Partial<Record<CampaignKey, string>> & {
+  referrer_domain?: string;
+  landing_page_path?: string;
+  captured_at?: string;
+};
 
 const SAFE_ERROR_CODE_FIELDS = new Set([
   'email',
@@ -100,6 +100,30 @@ export function safeReferrerDomain(value: unknown): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** Validate stored, browser-supplied and server-side snapshots identically. */
+export function sanitizeAttributionSnapshot(value: unknown): AttributionSnapshot | undefined {
+  if (!isRecord(value)) return;
+  const clean: AttributionSnapshot = {};
+  for (const key of campaignKeys) {
+    const field = safeCampaignValue(key, value[key]);
+    if (field) clean[key] = field;
+  }
+  const domain = value.referrer_domain;
+  if (typeof domain === 'string' && domain.length <= 253 && !hasPii(domain)
+    && /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(domain)) {
+    clean.referrer_domain = domain.toLowerCase();
+  }
+  const path = value.landing_page_path;
+  if (typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')) {
+    const landing = safePath(path);
+    if (landing && !landing.includes('%') && !hasPii(landing)) clean.landing_page_path = landing;
+  }
+  const timestamp = value.captured_at;
+  if (typeof timestamp === 'string' && timestamp.length === 24 && Number.isFinite(Date.parse(timestamp))
+    && new Date(timestamp).toISOString() === timestamp) clean.captured_at = timestamp;
+  return Object.keys(clean).length ? clean : undefined;
 }
 
 export function bucketCount(value: number): string {
@@ -202,6 +226,25 @@ export function sanitizeAnalyticsProperties(
   for (const [key, value] of Object.entries(properties)) {
     if (/session_entry.*(?:url|referrer|pathname)/i.test(key)) continue;
     if (isBlockedKey(key)) continue;
+    const field = key.toLowerCase().replace(/^(?:\$?(?:initial|session_entry|entry)_)*\$?/, '');
+    if (PRIVATE_ACQUISITION_FIELDS.has(field)) continue;
+    if (field === 'url' || field === 'current_url' || field === 'referrer') continue;
+    if (field === 'pathname') {
+      const path = safePath(value);
+      if (path) clean[key] = path;
+      continue;
+    }
+    if (field === 'referring_domain' && (typeof value !== 'string' || /[/?#@\\]/.test(value))) continue;
+    if (field.startsWith('utm_')) {
+      const valid = safeCampaignValue(field, value);
+      if (valid) clean[key] = valid;
+      continue;
+    }
+    if (key === 'first_touch_attribution' || key === 'last_touch_attribution') {
+      const snapshot = sanitizeAttributionSnapshot(value);
+      if (snapshot) clean[key] = snapshot;
+      continue;
+    }
     // Receipt joins require one UUID on each side. Reject structured data
     // and malformed identifiers before the generic phone-number heuristic.
     if (key === 'submission_id' || key === 'event_id') {
@@ -219,15 +262,8 @@ export function sanitizeAnalyticsProperties(
     }
 
     if (typeof value === 'object' && value !== null) {
-      const nested: Record<string, AnalyticsValue> = {};
-      for (const [nestedKey, nestedValue] of Object.entries(value)) {
-        if (!ALLOWED_ATTRIBUTION_KEYS.has(nestedKey)) continue;
-        const safeValue = nestedKey === 'landing_page_path'
-          ? safePath(nestedValue)
-          : cleanScalar(nestedKey, nestedValue);
-        if (safeValue !== undefined) nested[nestedKey] = safeValue;
-      }
-      if (Object.keys(nested).length > 0) clean[key] = nested;
+      const snapshot = sanitizeAttributionSnapshot(value);
+      if (snapshot) clean[key] = snapshot;
       continue;
     }
 

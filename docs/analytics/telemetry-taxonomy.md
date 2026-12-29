@@ -477,23 +477,23 @@ Partner listing, recruiting, and internship flows are outside the Customer close
 
 First-touch and last-touch attribution are stored client-side and snapshotted onto `lead_conversion_created`.
 
-Allowed attribution keys:
+The snapshot accepts these fields only.
 
 - `utm_source`
 - `utm_medium`
 - `utm_campaign`
 - `utm_content`
 - `utm_term`
-- `gclid`
-- `gbraid`
-- `wbraid`
-- `fbclid`
-- `msclkid`
+- `utm_id`
 - `referrer_domain`
 - `landing_page_path`
 - `captured_at`
 
-Do not send raw landing URLs with query strings.
+The [campaign registry](../../lib/analytics/campaign.ts) validates each field separately. It accepts public content slugs and reviewed marketing codes for campaign names and IDs. A keyword must be an approved topic. Never add contact information, a per-person identifier, a search phrase supplied by a visitor, a click ID or an arbitrary tracking token. Repeated keys lose that dimension even when they differ only by case or URL encoding.
+
+First touch is the initial eligible landing. A new external referral or approved campaign can replace last touch on another document. Internal links, untagged direct returns and query edits leave it intact. The server and chat adapter validate the stored snapshots again. This has no effect on lead routing or payment.
+
+PostHog event and `$session_entry_utm_*` fields use the original session acquisition. A second external campaign in that session can change the last touch without changing the session source. A new untagged session clears all six event fields. Keep the SDK's automatic campaign and referrer persistence off. On SDK upgrades, recheck the `$client_session_props` cache, cookies, flag requests, session rotation, grant and withdrawal. Session entry for form joins still uses a registered path. The site sends only the origin in same-origin referrer headers, so full-document internal referrals may lose path detail. Client-side navigation still has an in-memory previous path.
 
 ## Privacy Guardrails
 

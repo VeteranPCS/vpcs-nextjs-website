@@ -69,6 +69,19 @@ describe('CORS headers (next.config.mjs)', () => {
 });
 
 describe('CORS headers (proxy.ts)', () => {
+  it('protects same-origin analytics requests and strips old cookies before forwarding', () => {
+    expect(value(rule('/(.*)'), 'Referrer-Policy')).toBe('strict-origin');
+    for (const path of ['/ingest', '/ingest/e/', '/ingest/flags', '/ingest/static/exception-autocapture.js']) {
+      const res = proxy(new NextRequest('https://www.veteranpcs.com' + path, { headers: {
+        cookie: 'old=private', referer: 'https://www.veteranpcs.com/?id=private',
+        authorization: 'Bearer private', 'content-type': 'application/json',
+      } }));
+      expect(res.headers.get('x-middleware-request-content-type')).toBe('application/json');
+      expect([...res.headers.entries()].flat().join(' ')).not.toMatch(/private|authorization|cookie|referer/);
+    }
+    expect(proxy(new NextRequest('https://www.veteranpcs.com/agents')).headers.has('x-middleware-override-headers')).toBe(false);
+  });
+
   it('does NOT set Access-Control-Allow-Credentials on /api requests', () => {
     const res = proxy(new NextRequest('https://veteranpcs.com/api/v1/states'));
     expect(res.headers.get('access-control-allow-credentials')).toBeNull();

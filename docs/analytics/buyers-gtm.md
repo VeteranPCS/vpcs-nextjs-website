@@ -76,7 +76,24 @@ In activated states only, the directory observer covers the directory itself. It
 3. Coordinate the approved publication of the draft with turning off **Page changes based on browser history events** in GA4. Check propagation of both changes. Disable history only at this handoff. With version 17 alone that switch loses client navigations. With both sources active the same route can count twice. Avoid comparing traffic over this transition.
 4. Verify one view for a new document, public route changes, back, forward and a restored document. Require zero extra views on a query, fragment, remount or redirect hop. Google tag 4 disables automatic load views. Tag 5 listens only for `vpcs_google_view` on the production hosts. It reads three flat Version 1 variables for the clean location, referrer and title. The browser keeps the real URL for navigation. Only registered public paths count. The initial external referrer is limited to its origin. Verify referrers and page titles on both contact paths, including separate Google conversion requests.
 5. Check zero BAH events on page load, edits, invalid input and failed requests. Require one per successful calculation. Tag 46 has no event settings variable. Count `vpcs_outbound_click` and `vpcs_file_download` separately from the earlier automatic series. The replacement reports anchor activations without destination, text or filename. An external PDF qualifies for both counts. Neither establishes download completion or a new lead. These series have a gap until cutover. The accepted guide request still has its own event.
-6. Review campaign attribution and reporting before comparing periods. The new Google page fields omit raw UTMs, ad click parameters and search text. Google Ads can independently extract a click identifier. Existing Google video measurement, third-party scripts, PostHog and the website's operational attribution are separate. Do not infer universal redaction from a clean GA4 page view.
+6. Verify the manual campaign fields below on the first eligible view. Confirm GA4 session attribution after reporting lag, including short pages where an automatic scroll may precede hydration. Google Ads can independently extract a click identifier. Check those tags separately.
 7. Verify provider receipts, event parameters and reporting with the release times recorded. In isolated replay a seven-view sequence generated nine views under the old setup, eight with the website alone, fourteen with both history and the new trigger, and seven with the coordinated changes. Those tests cannot establish historical duplicate rates or live ingestion.
 
 For rollback restore version 17 and its matching history setting together before removing the site sender. Keep the GA4 redaction and BAH correction. Check initial and client views again, and record the time and limitations of the fallback.
+
+## Campaign links
+
+For a new campaign, use a public page slug or add the reviewed label to the [registry](../../lib/analytics/campaign.ts) before distributing links. Use short, stable lowercase labels shared across recipients. Add a positive fixture and a rejected value to the [campaign tests](../../lib/analytics/__tests__/campaign.test.ts). No GTM query variable, new event or custom dimension is required.
+
+| Landing key | [Google field](https://developers.google.com/analytics/devguides/collection/ga4/reference/config#campaign_source) | Example |
+|---|---|---|
+| `utm_source` | `campaign_source` | google |
+| `utm_medium` | `campaign_medium` | cpc |
+| `utm_campaign` | `campaign_name` | pcs-guide |
+| `utm_id` | `campaign_id` | pcs-2026 |
+| `utm_content` | `campaign_content` | hero |
+| `utm_term` | `campaign_term` | va-loan |
+
+The sender snapshots eligible labels on a new landing with an external or absent referrer. It queues a [Google set command](https://developers.google.com/tag-platform/gtagjs/reference#set) immediately before the first matching committed view and clears those fields immediately afterward. The real URL stays available to routing and forms. Page locations, titles and referrers stay free of query strings. Never reconstruct the URL or parse it in a second tag. Omit unknown and repeated values independently. Verify that later events, history changes, restored tabs and internal links do not restate the campaign.
+
+For PostHog and lead attribution see [Attribution Snapshots](telemetry-taxonomy.md#attribution-snapshots). Verify these separately from the Google transport. Version 17 alone lacks the committed-view trigger and can still collect URL parameters through browser history.

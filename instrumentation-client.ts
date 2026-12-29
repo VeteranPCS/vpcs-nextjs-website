@@ -1,5 +1,7 @@
 import posthog from 'posthog-js';
 import { primeGoogleNavigation } from '@/lib/analytics/google-navigation';
+import { isInternalReferrer, maskedQueryKeys, readCampaign } from '@/lib/analytics/campaign';
+import { bindPostHogAttribution } from '@/lib/analytics/posthog-attribution';
 import { allowsClientAnalytics, buyerMeasurementEnabled, setBuyerVeto } from '@/lib/analytics/buyer-permission';
 import {
   beginBuyerVisit, captureAttributionFromLocation, clearBuyerVisit, currentBuyerVisitor, RETURN_DAYS, VISIT_KEY,
@@ -19,6 +21,9 @@ primeGoogleNavigation();
 const hostname = typeof window !== 'undefined' ? window.location.hostname : undefined;
 
 const rolling = buyerMeasurementEnabled();
+const landingCampaign = process.env.NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED === '1' && shouldInitializePostHog(hostname)
+  && typeof document !== 'undefined' && allowsClientAnalytics() && !isInternalReferrer(document.referrer)
+  && (!rolling || postHogPermission() !== 'denied') ? readCampaign(window.location.search) : {};
 const REVOKED_KEY = 'vpcs_buyer_withdrawn';
 let initialized = false;
 let activeId: string | undefined;
@@ -100,8 +105,14 @@ function initializeIfAllowed() {
       // 'history_change' sends a $pageview on App Router navigations as well as
       // on the initial load. `true` records full page loads only.
       capture_pageview: 'history_change',
+      mask_personal_data_properties: true,
+      custom_personal_data_properties: maskedQueryKeys(window.location.search || ''),
+      save_campaign_params: false,
+      save_referrer: false,
       capture_pageleave: true,
-      capture_exceptions: true,
+      // Wait for legacy attribution cookies to be cleaned before fetching
+      // the exception extension through the same-origin analytics proxy.
+      capture_exceptions: false,
       disable_session_recording: true,
       capture_heatmaps: false,
       enable_recording_console_log: false,
@@ -109,6 +120,9 @@ function initializeIfAllowed() {
       mask_all_text: true,
       mask_all_element_attributes: true,
       before_send: (event) => {
+        // The SDK copies search keywords into sessionStorage independently
+        // of save_referrer. Discard them on capture as well as in the payload.
+        posthog.unregister_for_session?.('ph_keyword');
         if (!allowsClientAnalytics() || !activeId) return null;
         if (rolling && (currentBuyerVisitor() !== activeId ||
             event?.properties?.distinct_id !== activeId ||
@@ -136,6 +150,10 @@ function initializeIfAllowed() {
           client.set_config({ disable_persistence: true, advanced_disable_flags: true });
           return;
         }
+        try {
+          bindPostHogAttribution(client, landingCampaign);
+          client.set_config({ capture_exceptions: true });
+        } catch { /* Optional SDK storage must not prevent journey or identity setup. */ }
         customerJourney.initialize(client);
         client.register({ vpcs_visitor_id: visitorId });
         if (!rolling) replayPilot.attach(client);

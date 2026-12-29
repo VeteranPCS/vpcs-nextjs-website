@@ -95,6 +95,8 @@ const nextConfig = {
           },
           // Enforced CSP for every route.
           { key: "Content-Security-Policy", value: toCspHeaderValue(productionTelemetry ? siteCsp : nonProductionCsp) },
+          // Same-origin /ingest requests must not forward landing queries in Referer.
+          { key: 'Referrer-Policy', value: 'strict-origin' },
         ],
       },
       {

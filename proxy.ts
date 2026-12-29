@@ -4,6 +4,17 @@ import { NextRequest, NextResponse } from "next/server"
 export function proxy(request: NextRequest) {
     const url = request.nextUrl.clone()
 
+    // The analytics upstream has its own event identity. Keep first-party
+    // cookies and full referrers out of the external rewrite, including on
+    // visits with older SDK cookies that predate browser-side cleanup.
+    if (url.pathname === '/ingest' || url.pathname.startsWith('/ingest/')) {
+        const headers = new Headers(request.headers)
+        headers.delete('cookie')
+        headers.delete('referer')
+        headers.delete('authorization')
+        return NextResponse.next({ request: { headers } })
+    }
+
     // Map of common base search terms to appropriate state pages
     const baseRedirects: Record<string, string> = {
         'fort-bragg': '/north-carolina',

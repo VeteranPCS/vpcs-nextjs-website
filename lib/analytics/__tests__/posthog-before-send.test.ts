@@ -14,6 +14,28 @@ function captureResult(event: string, properties: Record<string, unknown>): Capt
 }
 
 describe('PostHog before_send handling', () => {
+  it('retains approved campaign values and drops untrusted event, session and person fields', () => {
+    const result = sanitizePostHogBeforeSendEvent({
+      ...captureResult('$pageview', {
+        utm_source: 'google', $session_entry_utm_medium: 'cpc', $session_entry_utm_campaign: 'pcs-guide',
+        utm_content: ['private-text'], utm_term: 'private-name', utm_other: 'private',
+        gclid: 'private-id', $session_entry_fbclid: 'private-id', $initial_wbraid: 'private-id',
+        ph_keyword: 'private-keyword', $session_entry_utm_term: 'private-term',
+      }),
+      $set: { utm_source: 'google', gbraid: 'private-click', $session_entry_li_fat_id: 'private' },
+      $set_once: {
+        $initial_utm_campaign: 'pcs-guide', $initial_utm_term: 'private-text',
+        $initial_msclkid: 'private-id', $initial_ph_keyword: 'private-keyword',
+      },
+    }, 'vpcs_test_visitor');
+    expect(result?.properties).toEqual({
+      utm_source: 'google', $session_entry_utm_medium: 'cpc',
+      $session_entry_utm_campaign: 'pcs-guide', vpcs_visitor_id: 'vpcs_test_visitor',
+    });
+    expect(result?.$set).toEqual({ utm_source: 'google' });
+    expect(result?.$set_once).toEqual({ $initial_utm_campaign: 'pcs-guide' });
+  });
+
   it('retains the required anonymous distinct id in a real guide event envelope', () => {
     const id = 'vpcs_d8a351ef-9f74-43bc-826a-6111857758b5';
     const result = sanitizePostHogBeforeSendEvent(captureResult('guide_download_started', {
@@ -24,6 +46,18 @@ describe('PostHog before_send handling', () => {
     expect(result?.properties.vpcs_visitor_id).toBe(id);
     expect(result?.properties.$device_id).toBe('01912345-6789-7123-8123-123456789012');
     expect(result?.properties.email).toBeUndefined();
+  });
+
+  it('handles entry aliases and nested initials without exposing referrers, query values or click IDs', () => {
+    const event = captureResult('$pageview', {
+      $entry_utm_source: 'Google', $entry_utm_campaign: 'private-name', $entry_utm_term: 'private',
+      $entry_url: '/?id=private', $entry_referrer: '/?q=private', $entry_pathname: '/alabama?id=private',
+      $session_entry_referring_domain: 'www.example.org/?id=private', $initial_ph_keyword: 'private',
+      $entry_gclid: 'private', $initial_session_entry_fbclid: 'private', $initial_$entry_utm_content: 'private',
+    });
+    expect(sanitizePostHogBeforeSendEvent(event, 'vpcs_test_visitor')?.properties).toEqual({
+      $entry_utm_source: 'google', $entry_pathname: '/alabama', vpcs_visitor_id: 'vpcs_test_visitor',
+    });
   });
 
   it('sanitizes normal events with path-only URL metadata and visitor id', () => {

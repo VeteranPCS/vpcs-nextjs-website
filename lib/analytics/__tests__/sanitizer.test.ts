@@ -57,6 +57,23 @@ describe('analytics sanitizer', () => {
     });
   });
 
+  it('validates campaign fields in untrusted server conversion data before serializing it', () => {
+    const captured_at = '2026-12-22T17:42:00.000Z';
+    const clean = sanitizeAnalyticsProperties({
+      first_touch_attribution: {
+        utm_source: 'newsletter', utm_medium: 'email', utm_campaign: 'private-name',
+        utm_term: 'private-term', gclid: 'private-id', fbclid: 'private-id',
+        landing_page_path: '/alabama?id=private', referrer_domain: 'example.com', captured_at,
+      },
+      last_touch_attribution: ['private-name'], $initial_utm_id: 'private',
+      $session_entry_gclid: 'private', utm_medium: { utm_source: 'google' },
+    });
+    expect(clean).toEqual({ first_touch_attribution: {
+      utm_source: 'newsletter', utm_medium: 'email', landing_page_path: '/alabama',
+      referrer_domain: 'example.com', captured_at,
+    } });
+  });
+
   it('turns validation errors into safe field codes including contact field names', () => {
     expect(errorCodesFromErrors({
       email: { message: 'Invalid email' },
