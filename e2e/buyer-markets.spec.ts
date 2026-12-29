@@ -57,6 +57,10 @@ for (const role of ['agent','lender']) {
   test('Maxwell to '+role+' and matching contact form',async ({page})=>{
     const {events}=await interceptTelemetry(page);
     await page.goto(maxwell);
+    await expect.poll(()=>events.some(e=>e.event==='article_view_ready' &&
+      e.properties.buyer_consent===true && e.properties.template_version==='buyers-1' &&
+      e.properties.content_slug===maxwell.slice(6) && typeof e.properties.vpcs_visitor_id==='string')).toBe(true);
+    await expect.poll(async()=> (await buyerEvents(page,'article_view_ready')).length).toBe(1);
     const link=page.locator('#buyer-help a[data-destination-role="'+role+'"]');
     await expect(link).toHaveAttribute('href','/alabama#'+role+'s');
     await link.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));

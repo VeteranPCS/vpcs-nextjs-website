@@ -3,6 +3,9 @@ import base from './playwright.config';
 
 export default defineConfig({
   ...base, testMatch:'buyer-markets.spec.ts', timeout:90000,
+  webServer: process.env.CI ? {
+    command:'npm run test:e2e:server', url:base.use!.baseURL!, timeout:120000, reuseExistingServer:false,
+  } : undefined,
   projects: (['chromium','firefox','webkit'] as const).flatMap(browserName =>
     [{width:360,height:800},{width:768,height:1024},{width:1440,height:900}].map(viewport=>({
       name:browserName+'-'+viewport.width, use:{browserName,viewport,

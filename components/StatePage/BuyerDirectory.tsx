@@ -21,7 +21,7 @@ export function DirectoryNav({slug, name}: State) {
 
 export function DirectoryHeading({slug, name, cities}: State & {cities: string[]}) {
   return <section aria-labelledby="agents" className="px-5 pt-10 text-center">
-    <h2 id="agents" tabIndex={-1} data-directory-section="agent" className="scroll-mt-32 text-[#292F6C] text-2xl md:text-4xl font-bold">
+    <h2 id="agents" tabIndex={-1} data-directory-section="agent" className="scroll-mt-[calc(var(--site-header-height,160px)+16px)] text-[#292F6C] text-2xl md:text-4xl font-bold">
       {name} real estate agents
     </h2>
     {cities.length ? <nav aria-label="Browse agents by area" className="mx-auto mt-4 max-w-4xl flex flex-wrap justify-center gap-x-6">
@@ -49,7 +49,7 @@ export function DirectoryGuides({slug, name, guides}: State & {guides: InternalL
       </li>)}
     </ul>;
   return <section className="mx-auto max-w-6xl px-5 py-12" aria-labelledby="pcs-guides">
-    <h2 id="pcs-guides" tabIndex={-1} className="scroll-mt-32 text-2xl md:text-4xl font-bold text-[#292F6C] mb-5">PCS guides for {name}</h2>
+    <h2 id="pcs-guides" tabIndex={-1} className="scroll-mt-[calc(var(--site-header-height,160px)+16px)] text-2xl md:text-4xl font-bold text-[#292F6C] mb-5">PCS guides for {name}</h2>
     {guides.length > 0 ? list(guides.slice(0, 4)) : <Link className={linkStyle} href="/blog/military-bases-near-me-how-to-find-bases-by-state">Find your duty station</Link>}
     {guides.length > 4 && <details className="mt-3">
       <summary className="cursor-pointer min-h-11 py-3 text-[#292F6C] font-semibold">More guides for {name} ({guides.length - 4})</summary>

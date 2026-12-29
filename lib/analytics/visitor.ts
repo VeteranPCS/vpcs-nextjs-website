@@ -48,7 +48,7 @@ export interface ClientAnalyticsContext extends AnalyticsCounters {
 }
 
 function hasBrowserStorage(): boolean {
-  return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
+  return typeof window !== 'undefined' && window.vpcsAnalyticsConsent !== 'denied' && typeof window.localStorage !== 'undefined';
 }
 
 function isValidVisitorId(value: string | null | undefined): value is string {

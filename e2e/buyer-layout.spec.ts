@@ -51,6 +51,7 @@ for (const slug of slugs) {
       return route.continue();
     });
     await interceptTelemetry(page);
+    await page.addInitScript(() => { Object.assign(window, {vpcsAnalyticsConsent:'granted'}); });
     await fixtureImpact(page);
     await page.setViewportSize({width:320, height:568});
     const response = await page.goto(path, {waitUntil:'domcontentloaded'});
@@ -65,6 +66,10 @@ for (const slug of slugs) {
     } else if (directory) {
       await expect(page.locator('#agents')).toHaveCount(1);
       await expect(page.locator('#lenders')).toHaveCount(1);
+      // The native disclosure is interactive before React hydrates. Wait for
+      // the directory activation before toggling its native open attribute.
+      await page.waitForFunction(() => window.dataLayer?.some(item =>
+        (item as {event?:string}).event === 'vpcs_directory_ready'));
       const summary = page.locator('[aria-labelledby=pcs-guides] summary');
       if (await summary.count()) await summary.click();
       await expect(page.locator('[aria-labelledby=pcs-guides] a[href="/blog/' + (slug === 'alabama' ? 'alabama-military-bases' : 'what-military-bases-are-in-georgia') + '"]')).toBeVisible();
@@ -84,6 +89,7 @@ for (const slug of slugs) {
       const height = heights[width] ?? 900;
       await page.setViewportSize({width,height});
       await page.locator(target).evaluate(el => el.scrollIntoView({block:'center', behavior:'instant'}));
+      if (!directory && width < 1024) await expect(page.locator('[data-buyer-footer]')).toBeHidden();
       const result = await page.evaluate(async css => {
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const controls = Array.from(document.querySelectorAll<HTMLElement>(css));
@@ -124,14 +130,15 @@ for (const slug of slugs) {
       }, selector);
       rows.push({width, height, ...result});
       if ([finder, border, maxwell, 'alabama'].includes(slug) && [320, 844, 1440].includes(width)) {
-        await page.screenshot({path:join(evidence, slug + '-' + width + '.png'), animations:'disabled'});
+        await page.screenshot({path:join(evidence, slug + '-' + width + '.png'), animations:'disabled', caret:'initial'});
       }
     }
     if (slug === finder) {
       for (const width of [390,1440]) {
         await page.setViewportSize({width, height:900});
-        await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
+        await page.evaluate(() => window.scrollTo({top:document.body.scrollHeight,behavior:'instant'}));
         await expect(page.getByRole('button', {name:'Open chat with VeteranPCS concierge'})).toBeVisible();
+        await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
         if (width === 390) await page.getByRole('button', {name:'Open navigation'}).click();
         await page.getByRole('button', {name:'PCS Resources', exact:true}).click();
         const link = page.getByRole('link', {name:'Find your duty station', exact:true});

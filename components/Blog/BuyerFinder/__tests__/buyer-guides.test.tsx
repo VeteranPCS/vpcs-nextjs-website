@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import BuyerFinder from '@/components/Blog/BuyerFinder';
@@ -7,14 +7,18 @@ import { getBuyerDestinations, getBuyerStateGuides } from '@/lib/blog/buyer-guid
 import { buyerDestinations } from '@/lib/blog/buyer-destinations';
 import { getRegistryPost, getStateGuidePosts } from '@/lib/blog/registry';
 
-const destinations = getBuyerDestinations();
-
-afterEach(cleanup);
+let destinations: ReturnType<typeof getBuyerDestinations>;
+beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS','all');
+  destinations = getBuyerDestinations();
+});
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
 describe('nationwide buyer finder', () => {
   it('retains the public state articles and gives each installation a unique, crawlable local destination', () => {
     const { states, installations } = destinations;
     expect(states).toHaveLength(50);
+    expect(new Set(installations.flatMap(row => row.states)).size).toBe(50);
     expect(new Set(installations.map(row => row.id)).size).toBe(installations.length);
     const stateSet = new Set(states.map(s => s.slug));
     for (const [codes, , , , slug] of buyerDestinations) {
@@ -46,6 +50,14 @@ describe('nationwide buyer finder', () => {
     expect(getBuyerStateGuides('alabama').map(p => p.slug)).toContain('huntsville-redstone-bah-2026-buy-vs-rent');
     expect(destinations.installations.filter(x=>x.city==='Mobile')).toHaveLength(2);
     expect(getBuyerStateGuides('mystery')).toEqual([]);
+  });
+
+  it('keeps a shared PCS guide out of single-state indexes even through the registry', () => {
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS','alabama,national');
+    expect(getBuyerStateGuides('alabama').some(p => p.slug.includes('fort-benning'))).toBe(false);
+    expect(getBuyerDestinations().installations.some(p => p.id === 'fort-benning')).toBe(false);
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS','georgia');
+    expect(getBuyerStateGuides('georgia').some(p => p.slug.includes('fort-benning'))).toBe(false);
   });
 
   it('matches former names, cross-border markets and services without disclosing raw search terms', () => {

@@ -76,6 +76,11 @@ const nextConfig = {
   },
   env: {
     VPCS_BLOG_HEADSHOT_PATHS: partnerHeadshotPaths,
+    // Only the protected, read-only integration Preview rehearses the entire
+    // market matrix. Production and other branches keep their explicit flags.
+    ...(process.env.VERCEL_ENV === 'preview' && salesforceEnvironment.profile === 'webdev' &&
+      process.env.VERCEL_GIT_COMMIT_REF === 'codex/buyers-20261229-integration'
+      ? { NEXT_PUBLIC_BUYER_MARKETS: 'all' } : {}),
     NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED: productionTelemetry || localAnalyticsCapture ? '1' : '0',
     ...(productionTelemetry ? {} : { NEXT_PUBLIC_CONCIERGE_ENABLED: conciergeFixture ? '1' : '0' }),
   },

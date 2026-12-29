@@ -54,13 +54,13 @@ const categories = {
   surface: ['map', 'list', 'finder'],
   action: ['select', 'filter', 'zoom', 'pan', 'activate', 'calculate', 'search', 'branch', 'state', 'open'],
   outcome: ['challenge_pending', 'dispatched', 'client_error', 'accepted_response'],
-  failure_stage: ['client_validation', 'server_validation', 'server', 'network', 'client_error', 'delivery', 'captcha'],
+  failure_stage: ['client_validation', 'server_validation', 'server_submission', 'server', 'network', 'client_error', 'delivery', 'captcha'],
   cta_position: ['mdx_body', 'after_testimonial', 'mobile_sticky_footer', 'blog_post_related_rail',
     'blog_details_cta_band', 'author_card', 'inline_after_intro', 'article_end', 'state_related_guides',
     'state_agent_list_footer', 'state_hero', 'state_cta_band', 'card_button', 'card_heading', 'card_image',
     'article_lookup', 'agent_heading', 'lender_heading', 'below_hero', 'calculator',
     'installation_finder', 'buyer_paths', 'blog_conversion_contact', 'blog_conversion_bonus', 'blog_final_contact'],
-  placement: ['contact_page', 'mdx_body', 'mobile', 'sidebar', 'installation_finder', 'directory_heading', 'agent_heading', 'below_hero'],
+  placement: ['state_hero', 'contact_page', 'mdx_body', 'mobile', 'sidebar', 'installation_finder', 'directory_heading', 'agent_heading', 'below_hero'],
 };
 type Payload = Record<string, string | number>;
 function parameters(path: string, p: AnalyticsProperties): Payload {
@@ -76,7 +76,8 @@ function parameters(path: string, p: AnalyticsProperties): Payload {
   }
   if (typeof p.installation_id === 'string' && p.action === 'select'
       && ['finder','map','list'].includes(String(p.surface))
-      && /^(?=.{2,80}$)[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/.test(p.installation_id)
+      && (p.installation_id === 'muscatatuck' ||
+        /^(?=.{2,80}$)[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/.test(p.installation_id))
       && !/\d{5}|[a-f0-9]{8}-[a-f0-9]{4}-/i.test(p.installation_id)) {
     result.installation_id = p.installation_id;
   }

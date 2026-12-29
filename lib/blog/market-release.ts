@@ -23,3 +23,15 @@ export function buyerStates(slug: string, subject: string | null): string[] {
   const markets = borderArticles.get(slug) ?? (subject ? [subject] : []);
   return markets.every(buyerMarketEnabled) ? markets : [];
 }
+
+export function relatedBorderGuides(state: string) {
+  return Array.from(borderArticles)
+    .filter(([, markets]) => markets.includes(state) && markets.every(buyerMarketEnabled))
+    .map(([slug]) => slug);
+}
+
+// Check the final union as well as the curated list. A legacy registry or
+// manual subject mapping may independently reference the same border URL.
+export function availableToBuyers(slug: string) {
+  return !borderArticles.has(slug) || buyerStates(slug, null).length > 0;
+}

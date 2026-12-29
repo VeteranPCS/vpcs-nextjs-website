@@ -1,7 +1,7 @@
 'use client';
 
 import posthog from 'posthog-js';
-import { enabledForBuyer, sendBuyerEvent } from './buyer-gtm';
+import { enabledForBuyer, grantedForBuyers, sendBuyerEvent } from './buyer-gtm';
 import { measurementEnabled, postHogPermission } from './measurement';
 import { customerJourney } from './journey-client';
 import {
@@ -103,11 +103,17 @@ export function initializeClientAnalytics(): string {
   return visitorId;
 }
 
+// Existing events keep their pre-rollout definitions. New buyer controls
+// require an affirmative grant even before the view observer has mounted.
+function buyerControl(properties: AnalyticsProperties) {
+  return /^(buyer_directory_|directory_jump_|directory_(agent|lender)_match$)/.test(String(properties.cta_id));
+}
 export function captureAnalyticsEvent(
   event: AnalyticsEventName,
   properties: AnalyticsProperties = {},
 ): void {
   if (typeof window !== 'undefined' && window.vpcsAnalyticsConsent === 'denied') return;
+  if (buyerControl(properties) && (!grantedForBuyers() || !measurementEnabled())) return;
   let eligible = false;
   if (properties.measurement_version === 2 || process.env.NEXT_PUBLIC_BUYER_MARKETS) {
     const v2 = properties.measurement_version === 2;
@@ -142,6 +148,7 @@ export function captureAnalyticsEvent(
 }
 
 export function formTrackingPayload(formId?: string): Record<string, unknown> {
+  if (typeof window !== 'undefined' && window.vpcsAnalyticsConsent === 'denied') return {};
   try {
     return { ...getClientAnalyticsContext(), ...customerJourney.payload(formId) };
   } catch {
@@ -189,6 +196,7 @@ export function trackFormSubmissionFailed(
 }
 
 export function trackCtaClicked(properties: AnalyticsProperties): void {
+  if (buyerControl(properties) && (!grantedForBuyers() || !measurementEnabled())) return;
   try { incrementAnalyticsCounter('cta_click_count_before_conversion'); } catch { /* Analytics is optional. */ }
   captureAnalyticsEvent('cta_clicked', properties);
 }

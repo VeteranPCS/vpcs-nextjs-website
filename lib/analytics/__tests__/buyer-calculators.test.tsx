@@ -3,6 +3,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import VaLoanCalculatorPage from '@/app/(site)/va-loan-calculator/page';
+import MovingBonus from '@/components/PcsResources/MovingBonusCalculator/MovingBonusCalculator';
 import BAHCalculator from '@/components/BAHCalculator';
 import { committedView } from '../measurement';
 
@@ -47,6 +48,25 @@ describe('buyer calculators', () => {
     expect(layer.map(e => e.event)).toEqual(['vpcs_va_loan_calculated']);
     expect(sdk.capture).toHaveBeenCalledOnce();
     expect(JSON.stringify([layer, sdk.capture.mock.calls])).not.toMatch(/375000|411990/);
+  });
+  it.each(['resources', 'how-it-works'] as const)('covers the %s bonus actions with no values', surface => {
+    vi.useFakeTimers();
+    history.replaceState(null, '', surface === 'resources' ? '/pcs-resources' : '/how-it-works');
+    render(<MovingBonus surface={surface} />);
+    const price = screen.getByRole('slider');
+    fireEvent.change(price, {target:{value:'376000'}});
+    act(() => vi.advanceTimersByTime(800));
+    const link = screen.getByRole('link',{name:'Find an Agent'});
+    link.addEventListener('click', e => e.preventDefault());
+    fireEvent.click(link);
+    expect(layer.map(e=>e.event)).toEqual(['vpcs_moving_bonus_calculated', 'vpcs_calculator_cta_clicked']);
+    expect(JSON.stringify([layer,sdk.capture.mock.calls])).not.toMatch(/376000|bonus_amount|home_value|charity_amount/);
+    window.vpcsAnalyticsConsent='denied';
+    fireEvent.change(price, {target:{value:'460000'}});
+    act(() => vi.advanceTimersByTime(800));
+    fireEvent.click(link);
+    expect(layer).toHaveLength(2);
+    expect(sdk.capture).toHaveBeenCalledTimes(2);
   });
   it('keeps a valid BAH estimate when a legacy tag fails, with no calculator inputs in GA4', async () => {
     history.replaceState(null, '', '/bah-calculator');

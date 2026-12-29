@@ -10,7 +10,9 @@ import {
 
 const hostname = typeof window !== 'undefined' ? window.location.hostname : undefined;
 
-if (process.env.NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED === '1' && shouldInitializePostHog(hostname)) {
+let initialized = false;
+function initializeIfAllowed() {
+  if (initialized || window.vpcsAnalyticsConsent === 'denied') return;
   try {
     const visitorId = initializeClientAnalytics();
     const replayPilot = createReplayPilot();
@@ -35,6 +37,7 @@ if (process.env.NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED === '1' && shouldInitializePo
       mask_all_text: true,
       mask_all_element_attributes: true,
       before_send: (event) => {
+        if (window.vpcsAnalyticsConsent === 'denied') return null;
         if (event?.properties) customerJourney.observe(event.properties);
         const clean = sanitizePostHogBeforeSendEvent(event, visitorId);
         if (clean && event?.event === '$pageview') {
@@ -56,7 +59,14 @@ if (process.env.NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED === '1' && shouldInitializePo
       },
       debug: process.env.NODE_ENV === 'development',
     });
+    initialized = true;
   } catch {
     // Storage/SDK initialization is optional and must not prevent form rendering.
   }
+}
+
+if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED === '1'
+    && shouldInitializePostHog(hostname)) {
+  initializeIfAllowed();
+  window.addEventListener?.('vpcs:analytics-consent', initializeIfAllowed);
 }

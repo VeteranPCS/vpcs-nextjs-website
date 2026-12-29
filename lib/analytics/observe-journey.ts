@@ -124,7 +124,11 @@ function watchReading(article: Element, emit: Emit) {
 // The article and the state directory use this same observer. Delegation also
 // covers asynchronously inserted links (e.g. a selected state in the picker).
 export function observeJourney(root: ParentNode & EventTarget, view: View, state?: string) {
+  const initialConsent = window.vpcsAnalyticsConsent;
   const emit: Emit = (name, props, key) => {
+    // During a consent change the old reader is disposed after the new choice
+    // has been recorded. Never re-label its elapsed time as newly consented.
+    if (window.vpcsAnalyticsConsent !== initialConsent) return;
     if (!measurementEnabled() || (key && view.seen.has(key))) return;
     if (key) view.seen.add(key);
     captureAnalyticsEvent(name, fields(view, props));
@@ -158,10 +162,16 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
       observedControls.delete(el);
       exposed.remove(el);
     }
-    const selector = state ? 'a[data-journey-id],[data-directory-section],[data-buyer-area],[data-buyer-guides]' : 'a[href],table button,[data-buyer-finder],[data-calculator-resource],[data-map-surface]:not([data-map-owner])';
+    const selector = state ? 'a[data-journey-id],[data-directory-section],[data-buyer-area],[data-buyer-area-select],[data-buyer-guides]' : 'a[href],table button,[data-buyer-finder],[data-calculator-resource],[data-map-surface]:not([data-map-owner])';
     for (const el of root.querySelectorAll<HTMLElement>(selector)) {
       if (seen.has(el)) continue;
       seen.add(el);
+      if (state && el.hasAttribute('data-buyer-area-select') && buyerEnabled()) {
+        resources.set(el, {resource_type:'agent_area', placement:'state_hero',
+          resource_instance_id:instance(view, 'area-selector')});
+        exposed.observe(el);
+        continue;
+      }
       if (state && el.dataset.directorySection && buyerEnabled()) exposed.observe(el);
       if (state && (el.hasAttribute('data-buyer-area') || el.hasAttribute('data-buyer-guides')) && buyerEnabled()) {
         const area = el.hasAttribute('data-buyer-area');
@@ -217,7 +227,7 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
         ...target, action: 'select', surface: 'finder', new_tab,
         ...(selected && { installation_id: installation }),
         cta_position: 'installation_finder', cta_id: selected ? 'buyer_installation' : 'buyer_state',
-        cta_instance_id: instance(view, 'finder:' + target.destination_path),
+        cta_instance_id: instance(view, 'finder:' + target.destination_path + ':' + installation),
       });
       return;
     }
@@ -252,6 +262,13 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
     const action = (event as CustomEvent).detail?.filter;
     if (item && ['search', 'branch', 'state'].includes(action)) emit('resource_action', { ...item, action });
   }
+  function areaChanged(event: Event) {
+    if (!state || !(event.target instanceof HTMLSelectElement) || !buyerEnabled()) return;
+    const item = resources.get(event.target);
+    if (item?.resource_type === 'agent_area' && event.target.value) {
+      emit('resource_action', { ...item, action: 'select' });
+    }
+  }
   function calculated(event: Event) {
     const item = event.target instanceof Element ? resources.get(event.target) : null;
     if (item?.resource_type === 'calculator') emit('resource_action', { ...item, action: 'calculate' });
@@ -269,6 +286,7 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
     scan();
   });
   watch.observe(root, { subtree: true, childList: true, attributeFilter: ['href'] });
+  root.addEventListener('change', areaChanged);
   root.addEventListener('vpcs:finder-filter', filter);
   root.addEventListener('vpcs:calculated', calculated);
   root.addEventListener('click', clicked, true);
@@ -284,6 +302,7 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
     stopReading = watchReading(root as Element, emit);
   }
   return () => {
+    root.removeEventListener('change', areaChanged);
     root.removeEventListener('vpcs:finder-filter', filter);
     root.removeEventListener('vpcs:calculated', calculated);
     watch.disconnect();

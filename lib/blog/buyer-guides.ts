@@ -1,3 +1,4 @@
+import { availableToBuyers, relatedBorderGuides } from './market-release';
 import subjectMap from '@/content/_data/blog-subject-state-map.json';
 import { US_STATES } from '@/constants/usStates';
 import { normalizeStateSlug, STATE_ABBR_TO_SLUG } from '@/lib/states';
@@ -46,7 +47,7 @@ export function getBuyerDestinations() {
   const installations: BuyerInstallation[] = [];
   for (const [markets, name, city, branches, slug, aliases = []] of buyerDestinations) {
     const post = getRegistryPost(slug);
-    if (!published(post)) continue;
+    if (!published(post) || !availableToBuyers(post.slug)) continue;
     const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const states = markets.flatMap(code => STATE_ABBR_TO_SLUG[code] ?? []);
     installations.push({ id, name, city, branches, aliases, states, href: post.url });
@@ -56,7 +57,7 @@ export function getBuyerDestinations() {
   for (const state of ['georgia', 'indiana', 'california']) {
     for (const { id, name, city, service, guide } of installationMap(state).locations) {
       const post = getRegistryPost(guide ?? stateGuide(state));
-      if (!published(post)) continue;
+      if (!published(post) || !availableToBuyers(post.slug)) continue;
       const branch = service.startsWith('Air ') ? 'Air Force' : service.startsWith('Army') ? 'Army' : service;
       installations.push({
         id, name, city, branches: [branch], href: post.url, aliases: mapAliases[id] ?? [],
@@ -79,9 +80,10 @@ export function getBuyerStateGuides(stateSlug: string): InternalLinkRegistryPost
   const posts = [
     getRegistryPost(stateGuide(state)),
     ...local,
+    ...relatedBorderGuides(state).map(slug => getRegistryPost(slug)),
     ...getStateGuidePosts(state, Infinity),
     ...Object.entries(subjectMap.posts).filter(([, market]) => market === state)
       .map(([slug]) => getRegistryPost(slug)),
-  ].filter(published);
+  ].filter(published).filter(post => availableToBuyers(post.slug));
   return Array.from(new Map(posts.map(post => [post.slug, post])).values());
 }

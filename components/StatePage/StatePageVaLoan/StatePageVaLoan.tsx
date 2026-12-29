@@ -82,7 +82,7 @@ const StatePageVaLoan = ({ cityName, lendersData, state }: { cityName: string, l
         <div className="text-center">
           <h2 id="lenders" tabIndex={-1}
             data-directory-section={buyers ? 'lender' : undefined}
-            className="scroll-mt-32 text-[#292F6C] text-center md:text-[44px] text-[31px] font-bold md:w-[600px] w-full mx-auto">
+            className="scroll-mt-[calc(var(--site-header-height,160px)+16px)] text-[#292F6C] text-center md:text-[44px] text-[31px] font-bold md:w-[600px] w-full mx-auto">
             {cityName} VA Loan Experts
           </h2>
           <div className="bg-[#7E1618] rounded-full py-1 w-20 mx-auto my-5"></div>

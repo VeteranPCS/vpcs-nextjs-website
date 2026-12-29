@@ -109,6 +109,26 @@ describe('backup buyer events', () => {
     expect(JSON.stringify(sdk.capture.mock.calls)).not.toContain('buyer_consent');
   });
 
+  it('drops the former view reading sample when consent changes from unknown to granted', () => {
+    delete window.vpcsAnalyticsConsent;
+    history.replaceState(null,'','/blog/alabama-military-bases');
+    document.body.innerHTML = '<article><div data-article-body>Read here</div></article>';
+    cleanup = bindView(view => {
+      view.context={state_slug:'alabama'};
+      return observeJourney(document.querySelector('article')!, view);
+    });
+    window.dispatchEvent(new Event('wheel'));
+    vi.advanceTimersByTime(4000);
+    window.vpcsAnalyticsConsent='granted';
+    window.dispatchEvent(new Event('vpcs:analytics-consent'));
+    expect(sent('article_view_ready')).toHaveLength(1);
+    expect(sent('article_engagement')).toEqual([]);
+    expect(sdk.capture.mock.calls.filter(call=>call[0]==='article_engagement')).toEqual([]);
+    window.dispatchEvent(new Event('wheel'));
+    vi.advanceTimersByTime(15000);
+    expect(sent('article_engagement')).toHaveLength(1);
+  });
+
   it('does not replay clicks before a consent grant or after withdrawal', () => {
     window.vpcsAnalyticsConsent = 'denied';
     cleanup = bindView(view => observeJourney(document, view, 'alabama'));
@@ -153,6 +173,29 @@ describe('backup buyer events', () => {
     expect(sent('form_attempt_status')).toHaveLength(1);
     expect(layer.filter(e => e.event === 'conversion_contact_' + role)).toHaveLength(1);
     expect(JSON.stringify(layer)).not.toMatch(/secret|attempt_id|submission_id|instance_id|visitor_id|agent_id/);
+  });
+
+  it('does not deliver new buyer controls to either provider without consent', () => {
+    delete window.vpcsAnalyticsConsent;
+    for (const cta_id of ['buyer_directory_agent', 'directory_jump_lender', 'directory_agent_match']) {
+      captureAnalyticsEvent('cta_clicked', {cta_id});
+      captureAnalyticsEvent('cta_rendered', fields(committedView()!, {cta_id}));
+    }
+    expect(sdk.capture).not.toHaveBeenCalled();
+    expect(layer).toEqual([]);
+  });
+
+  it('tracks a real city selection without the label and keeps the failure and installation keys', () => {
+    document.body.innerHTML = '<select data-buyer-area-select><option value="secret">Private</option></select>';
+    const view = committedView()!;
+    cleanup = observeJourney(document, view, 'alabama');
+    document.querySelector('select')!.dispatchEvent(new Event('change', {bubbles:true}));
+    expect(sent('resource_action')[0]!.buyer).toMatchObject({resource_type:'agent_area', placement:'state_hero'});
+    captureAnalyticsEvent('installation_selected', fields(view, {action:'select',surface:'map',installation_id:'muscatatuck'}));
+    captureAnalyticsEvent('form_submission_failed', fields(view, {failure_stage:'server_submission'}));
+    expect(sent('installation_selected')[0]!.buyer?.installation_id).toBe('muscatatuck');
+    expect(sent('form_submission_failed')[0]!.buyer?.failure_stage).toBe('server_submission');
+    expect(JSON.stringify(layer)).not.toMatch(/secret|Private/);
   });
 
   it('records area and guide jumps without sending a city or counting another page', () => {

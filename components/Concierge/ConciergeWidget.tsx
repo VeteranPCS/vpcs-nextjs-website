@@ -108,8 +108,9 @@ export default function ConciergeWidget() {
   useEffect(() => {
     const launcher = launcherRef.current;
     if (!launcher || isOpen || !hasBlogStickyCta || typeof IntersectionObserver === 'undefined') return;
-    const sections = document.querySelectorAll('#buyer-help, [data-buyer-finder]');
-    if (!sections.length) return;
+    const article = document.querySelector('[data-steph-article]');
+    if (!article?.querySelector('#buyer-help, [data-buyer-finder]')) return;
+    const sections = article.querySelectorAll('#buyer-help, [data-buyer-finder], header');
 
     let observer: IntersectionObserver;
     function observeFootprint(button: HTMLButtonElement) {

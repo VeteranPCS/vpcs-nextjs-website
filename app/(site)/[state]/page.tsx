@@ -175,7 +175,7 @@ export default async function StatePage(props: { params: Promise<{ state: string
             stateCode={state_code}
           />
 
-          <div id="agents" tabIndex={-1} className="scroll-mt-32">
+          <div id="agents" tabIndex={-1} className="scroll-mt-[calc(var(--site-header-height,160px)+16px)]">
           {Object.keys(formatted_data).length === 0 ? (
             <section className="bg-[#F4F4F4] px-5 py-12 text-center">
               <h2 className="text-[#292F6C] text-[31px] font-bold">

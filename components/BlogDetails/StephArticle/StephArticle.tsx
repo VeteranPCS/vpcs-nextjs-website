@@ -20,7 +20,7 @@ import { SITE_URL } from '@/lib/siteUrl';
 import accounts from '@/content/_data/site/media_account.json';
 import reviews from '@/public/json/reviews.json';
 import ArticleLink, { type ArticleContext } from './ArticleLink';
-import { ArticleCapture, ArticleShare, ArticleTestimonial, ArticleToc } from './ArticleActions';
+import { BuyerActionClearance, ArticleCapture, ArticleShare, ArticleTestimonial, ArticleToc } from './ArticleActions';
 import StateHubCta from './StateHubCta';
 import styles from './StephArticle.module.css';
 const resources=[
@@ -75,6 +75,7 @@ export default function StephArticle({ blog, resolvedAuthor, stateSlug, hubState
       <section className={styles.related} aria-label="Related articles"><h2>Other Articles You May Also Like</h2><div>{related.slice(0,4).map(post=><ArticleLink href={`/blog/${post.slug}`} id="blog_related_card" targetArticleId={post.sanityId || "blog:" + post.slug} context={context} key={post.slug}><Image src={post.mainImage?.src??'/assets/BlogpostImage.png'} alt={post.mainImage?.alt??post.title} width={320} height={220}/><h3>{post.shortTitle??post.title}</h3><p>{readingTimeMinutes(post.content)} min read</p></ArticleLink>)}</div></section>
       <section className={styles.finalCta}><h2>We’re Here for Your Next Move</h2><p>Connect with a trusted Veteran or Military Spouse {intent==='agent'?'agent':'VA loan expert'} today!</p><ArticleLink href={href} id="blog_final_contact" intent={`contact_${intent}`} context={context} className={styles.button}>{label}</ArticleLink><div><span><Icon kind="people"/>Veteran &amp; Military Spouse Agents</span><span><Icon kind="dollar"/>No Cost to You</span><span><Icon kind="home-loan"/>VeteranPCS Bonus</span><span><Icon kind="charity"/>Give Back to Military Families</span></div></section>
     </div><aside className={styles.sidebar} aria-label="Article resources"><ArticleToc headings={headings}/><section className={styles.newsletter}><Icon kind="email"/><h2>Get VeteranPCS Updates<br/>Delivered to You</h2><p>Tips, checklists, and resources for military families</p><ArticleCapture/><small>Unsubscribe anytime</small></section><section id="article-social-platforms" className={styles.follow}><h2>Follow VeteranPCS</h2><p>Daily tips, videos &amp; updates made for military families.</p><Socials/></section><HelpfulResources context={context} sidebar/><Bonus context={context}/></aside></div>
-    <div className={styles.sticky} data-cta-id={`blog_mobile_sticky_${intent}`}><ArticleLink href={href} id={`blog_mobile_sticky_${intent}`} intent={`contact_${intent}`} context={context} className={styles.button}>{label}</ArticleLink></div>
+    {(local || (blog.slug === BUYER_FINDER_SLUG && buyerMarketEnabled('national'))) && <BuyerActionClearance key={blog.slug}/>}
+    <div className={styles.sticky} data-buyer-footer="" data-cta-id={`blog_mobile_sticky_${intent}`}><ArticleLink href={href} id={`blog_mobile_sticky_${intent}`} intent={`contact_${intent}`} context={context} className={styles.button}>{label}</ArticleLink></div>
   </main>;
 }

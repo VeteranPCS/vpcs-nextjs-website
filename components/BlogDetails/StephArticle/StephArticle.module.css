@@ -207,3 +207,5 @@
 .newsletter .icon { margin:auto; width:46px; height:34px; }
 .finalCta span { display:inline-flex; gap:6px; align-items:center; }
 .finalCta span .icon, .contextCta small .icon { display:inline-block; width:18px; height:18px; vertical-align:middle; }
+
+.sticky[data-in-action]:not(:focus-within) { display: none; }

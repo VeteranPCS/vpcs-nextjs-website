@@ -3,7 +3,7 @@
   margin-block: 1.75rem;
   padding-block: 1.25rem;
   border-block: 1px solid #cfd3e2;
-  scroll-margin-top: calc(var(--legacy-nav-height, 80px) + 16px);
+  scroll-margin-top: calc(var(--site-header-height, 160px) + 16px);
   container-type: inline-size;
 }
 .help h2 { font-weight: 750; font-size: clamp(1.25rem, 3vw, 1.6rem); line-height: 1.25; }
