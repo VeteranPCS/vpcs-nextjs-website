@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('posthog-js', () => ({ default: { init: vi.fn() } }));
+const optedOut = vi.hoisted(() => vi.fn());
+vi.mock('posthog-js', () => ({ default: { init: vi.fn(), has_opted_out_capturing: optedOut } }));
 
 const site = 'https://www.veteranpcs.com';
 const layer: unknown[] = [];
@@ -17,6 +18,7 @@ function browser(url: string, referrer = '') {
 
 beforeEach(async () => {
   vi.resetModules();
+  optedOut.mockReset();
   vi.stubEnv('NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED', '1');
   vi.stubEnv('NEXT_PUBLIC_BUYER_MEASUREMENT_ENABLED', '0');
   layer.length = 0;
@@ -127,6 +129,26 @@ describe('Google route context', () => {
     expect(fields(0).page_location).toBe(site + '/blog/alabama-military-bases');
     expect(fields(0).page_referrer).toBe(expected);
     expect(JSON.stringify(layer)).not.toMatch(/secret|private/);
+  });
+
+  it('keeps safe defaults on an SDK veto and clears the current path on a cross-tab reset', () => {
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MEASUREMENT_ENABLED', '1');
+    vi.stubEnv('NEXT_PUBLIC_BUYER_IDENTITY_ROLLOUT', 'sitewide');
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', 'all');
+    window.vpcsAnalyticsConsent = 'granted';
+    optedOut.mockReturnValue(true);
+    navigation.primeGoogleNavigation();
+    const release = navigation.bindGoogleNavigation('/alabama');
+    expect(views()).toEqual([]);
+    expect(fields(0)).toMatchObject({ send_page_view: false, page_location: site + '/' });
+    optedOut.mockImplementation(() => { throw Error('offline'); });
+    window.dispatchEvent(new Event('vpcs:analytics-consent'));
+    expect(views()).toHaveLength(1);
+    optedOut.mockReturnValue(true);
+    window.dispatchEvent(new Event('vpcs:visitor-reset'));
+    expect(fields(layer.length - 1)).toMatchObject({ page_location: site + '/', page_referrer: '' });
+    expect(views()).toHaveLength(1);
+    release?.();
   });
 
   it('respects the existing opt-out, and requires a grant for the rolling identity', () => {

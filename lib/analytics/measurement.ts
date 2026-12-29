@@ -15,6 +15,14 @@ export function postHogPermission(): 'allowed' | 'denied' | 'unavailable' {
     return denied === false ? 'allowed' : denied === true ? 'denied' : 'unavailable';
   } catch { return 'unavailable'; }
 }
+
+// The existing Google stream keeps its site policy. Once the buyer rollout
+// is active, a stored SDK veto takes precedence over a site grant. The backup
+// still works with a current grant when the primary SDK is unreachable.
+export function allowsGoogleMeasurement() {
+  return allowsClientAnalytics() && (!buyerMeasurementEnabled() || postHogPermission() !== 'denied');
+}
+
 export function measurementEnabled(): boolean {
   try {
     return process.env.NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED === '1'

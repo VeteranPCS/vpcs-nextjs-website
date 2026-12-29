@@ -1,4 +1,4 @@
-import { allowsClientAnalytics } from './buyer-permission';
+import { allowsGoogleMeasurement } from './measurement';
 import { safeSessionEntryPath } from './journey-attribution';
 
 const site = 'https://www.veteranpcs.com';
@@ -37,7 +37,7 @@ function title(path: string) {
 function update(commit: boolean, restored = false) {
   try {
     if (!enabled()) return;
-    const path = allowsClientAnalytics() ? safeSessionEntryPath(window.location.pathname) : undefined;
+    const path = allowsGoogleMeasurement() ? safeSessionEntryPath(window.location.pathname) : undefined;
     const location = path ? site + path : site + '/';
     if (commit && path && !restored && previous === location) return;
     const referrer = !path || restored ? '' : previous ?? initialReferrer();
@@ -82,8 +82,10 @@ export function bindGoogleNavigation(pathname: string | null) {
   commit();
   window.addEventListener('pageshow', commit);
   window.addEventListener('vpcs:analytics-consent', commit);
+  window.addEventListener('vpcs:visitor-reset', commit);
   return () => {
     window.removeEventListener('pageshow', commit);
     window.removeEventListener('vpcs:analytics-consent', commit);
+    window.removeEventListener('vpcs:visitor-reset', commit);
   };
 }

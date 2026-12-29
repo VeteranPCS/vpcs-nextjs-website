@@ -1,4 +1,4 @@
-import { allowsClientAnalytics } from './buyer-permission';
+import { allowsGoogleMeasurement } from './measurement';
 import { safeSessionEntryPath } from './journey-attribution';
 
 const origins = new Set(['https://www.veteranpcs.com', 'https://veteranpcs.com']);
@@ -13,7 +13,7 @@ function enabled() {
 function observeLink(event: MouseEvent) {
   try {
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-    if (!(link instanceof HTMLAnchorElement) || !enabled() || !allowsClientAnalytics()
+    if (!(link instanceof HTMLAnchorElement) || !enabled() || !allowsGoogleMeasurement()
         || !safeSessionEntryPath(window.location.pathname)) return;
     const url = new URL(link.href);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return;

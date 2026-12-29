@@ -2,6 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bindGoogleLinks } from '../google-interactions';
 
+const optedOut = vi.hoisted(() => vi.fn());
+vi.mock('posthog-js', () => ({ default: { has_opted_out_capturing: optedOut } }));
+
 const site = 'https://www.veteranpcs.com';
 const layer: unknown[] = [];
 const outbound = { event: 'vpcs_outbound_click' };
@@ -31,6 +34,7 @@ function activate(href: string) {
 }
 
 beforeEach(() => {
+  optedOut.mockReset();
   vi.stubEnv('NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED', '1');
   vi.stubEnv('NEXT_PUBLIC_BUYER_MEASUREMENT_ENABLED', '0');
   vi.stubGlobal('dataLayer', layer);
@@ -88,6 +92,20 @@ describe('Google link counts', () => {
     window.vpcsAnalyticsConsent = 'granted';
     activate('https://example.org/');
     expect(layer).toStrictEqual([download, outbound]);
+  });
+
+  it('respects a buyer SDK veto and preserves the granted backup when the SDK is unavailable', () => {
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MEASUREMENT_ENABLED', '1');
+    vi.stubEnv('NEXT_PUBLIC_BUYER_IDENTITY_ROLLOUT', 'sitewide');
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', 'all');
+    window.vpcsAnalyticsConsent = 'granted';
+    cleanups.push(bindGoogleLinks());
+    optedOut.mockReturnValue(true);
+    activate('https://example.org/private.pdf');
+    expect(layer).toEqual([]);
+    optedOut.mockImplementation(() => { throw Error('offline'); });
+    activate('https://example.org/private.pdf');
+    expect(layer).toEqual([outbound, download]);
   });
 
   it('does not run on preview, loopback, non-production origins or when analytics is disabled', () => {
