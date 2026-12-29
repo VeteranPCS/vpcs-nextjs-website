@@ -89,7 +89,11 @@ for (const slug of slugs) {
       const height = heights[width] ?? 900;
       await page.setViewportSize({width,height});
       await page.locator(target).evaluate(el => el.scrollIntoView({block:'center', behavior:'instant'}));
-      if (!directory && width < 1024) await expect(page.locator('[data-buyer-footer]')).toBeHidden();
+      if (!directory && width < 1024) {
+        const footer = page.locator('[data-buyer-footer]');
+        if (height <= 420) await expect(footer).toHaveCSS('position', 'static');
+        else await expect(footer).toBeHidden();
+      }
       const result = await page.evaluate(async css => {
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const controls = Array.from(document.querySelectorAll<HTMLElement>(css));

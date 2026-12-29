@@ -30,7 +30,7 @@ export function BuyerActionClearance() {
   useEffect(() => {
     const article = document.querySelector('[data-steph-article]');
     const bar = article?.querySelector<HTMLElement>('[data-buyer-footer]');
-    const controls = article?.querySelectorAll('#buyer-help, #installation-finder, [data-comparison], [data-reader-visual]');
+    const controls = article?.querySelectorAll('#buyer-help, #installation-finder, [data-comparison], [data-reader-visual], header > img, [data-article-body] img');
     if (!bar || !controls?.length || typeof IntersectionObserver === 'undefined') return;
     const visible = new Set<Element>();
     const observer = new IntersectionObserver(entries => {

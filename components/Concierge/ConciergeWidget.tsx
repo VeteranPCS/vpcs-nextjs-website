@@ -107,10 +107,12 @@ export default function ConciergeWidget() {
   // yield that space. The open panel and its focus management stay untouched.
   useEffect(() => {
     const launcher = launcherRef.current;
-    if (!launcher || isOpen || !hasBlogStickyCta || typeof IntersectionObserver === 'undefined') return;
-    const article = document.querySelector('[data-steph-article]');
-    if (!article?.matches('[data-reader-layout]') && !article?.querySelector('#buyer-help, [data-buyer-finder]')) return;
-    const sections = article.querySelectorAll('#buyer-help, [data-buyer-finder], header, [data-comparison], [data-reader-visual]');
+    if (!launcher || isOpen || typeof IntersectionObserver === 'undefined') return;
+    const sections = document.querySelectorAll(
+      '[data-directory-journey] :is([data-directory-map], a, summary, select, button), ' +
+      '[data-buyer-finder], [data-reader-layout] :is(#buyer-help, header, [data-comparison], [data-reader-visual], [data-article-body] img)',
+    );
+    if (!sections.length) return;
 
     let observer: IntersectionObserver;
     function observeFootprint(button: HTMLButtonElement) {
@@ -137,7 +139,7 @@ export default function ConciergeWidget() {
       observer.disconnect();
       launcher.removeAttribute('data-clear-buyer-controls');
     };
-  }, [pathname, hasBlogStickyCta, isOpen]);
+  }, [pathname, isOpen]);
 
   const pageContextRef = useRef<PageContextHolder>({
     path: undefined,
@@ -389,7 +391,7 @@ export default function ConciergeWidget() {
           ref={launcherRef}
           onClick={() => open()}
           aria-label="Open chat with VeteranPCS concierge"
-          className={`fixed ${hasBlogStickyCta ? styles.blogLauncher : 'bottom-6'} right-6 z-concierge h-14 w-14 rounded-full bg-primary text-white shadow-lg flex items-center justify-center motion-safe:transition-colors hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-red`}
+          className={`fixed ${styles.launcher} ${hasBlogStickyCta ? styles.blogLauncher : 'bottom-6'} right-6 z-concierge h-14 w-14 rounded-full bg-primary text-white shadow-lg flex items-center justify-center motion-safe:transition-colors hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-red`}
         >
           <ChatBubbleIcon className="h-6 w-6" />
         </button>

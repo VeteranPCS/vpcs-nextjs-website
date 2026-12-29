@@ -64,6 +64,7 @@ const StatePageHeroSection = ({
           </div>
           <div className="md:mt-0 mt-10">
             <Image
+              data-directory-map=""
               src={imageUrl}
               alt={stateImage?.alt || `Map of ${stateName}`}
               width={1000}

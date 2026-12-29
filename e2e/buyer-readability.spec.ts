@@ -115,3 +115,38 @@ test('the contact footer never conceals a focused share control on a short scree
     })).toBe(true);
   }
 });
+
+test('the launcher clears the Georgia map and returns when the map scrolls away', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/georgia');
+  const launcher = page.locator('button[aria-label="Open chat with VeteranPCS concierge"]');
+  const map = page.locator('[data-directory-journey] [data-directory-map]');
+  await expect(map).toBeVisible();
+  await expect(launcher).toBeAttached();
+  await map.evaluate(img => img.scrollIntoView({ block: 'end', behavior: 'instant' }));
+  await expect(launcher).toBeHidden();
+  const menu = page.locator('[data-buyer-guides]').locator('..');
+  await menu.evaluate(el => {
+    const y = el.getBoundingClientRect().bottom;
+    window.scrollBy({ top: y - innerHeight + 40, behavior: 'instant' });
+  });
+  const guides = page.locator('[data-buyer-guides]');
+  await expect(guides).toBeInViewport();
+  await expect.poll(() => guides.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(rect.right - 4, rect.top + rect.height / 2));
+  })).toBe(true);
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await expect(launcher).toBeVisible();
+  await assertNoOverflow(page);
+});
+
+test('short viewports keep the contact action in the page flow', async ({ page }) => {
+  await page.setViewportSize({width: 320, height: 228});
+  await page.goto('/blog/alabama-military-bases');
+  const action = page.locator('[data-buyer-footer]');
+  await expect(action).toHaveCSS('position', 'static');
+  await assertNoOverflow(page);
+  await page.setViewportSize({width: 1280, height: 400});
+  await expect(action).toBeHidden();
+});

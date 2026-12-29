@@ -241,3 +241,12 @@
     gap: 22px;
   }
 }
+
+/* Leave the page readable on landscape phones and at high browser zoom.
+   The contact link stays in the reading order at the end of the article. */
+@media (max-width: 1199px) and (max-height: 420px) {
+  .page:is([data-reader-layout], :has([data-buyer-finder])) .sticky {
+    position: static;
+    display: block;
+  }
+}
