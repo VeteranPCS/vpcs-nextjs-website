@@ -47,7 +47,7 @@ export default function ContactAgentPage() {
     try { tracking = formTrackingPayload('contact_agent'); } catch { /* Optional attribution. */ }
     const result = await submitContactAgentLead({ ...formData, ...tracking }, fullQueryString);
     if (result.outcome === 'accepted') {
-      trackContactResponse('agent', queryState, result.submissionId);
+      trackContactResponse('agent', queryState, result.submissionId, formData.state);
     }
     return result;
   };

@@ -4,7 +4,7 @@ import { normalizeStateSlug } from '@/lib/states';
 import { captureAnalyticsEvent, type AnalyticsEventName } from './client';
 import { exposureTracker } from './exposure';
 import { safeSessionEntryPath } from './journey-attribution';
-import { fields, instance, measurementEnabled, observedControls, type View } from './measurement';
+import { fields, instance, canMeasureView, observedControls, type View } from './measurement';
 import type { AnalyticsProperties } from './sanitizer';
 
 type Properties = AnalyticsProperties;
@@ -130,7 +130,7 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
     // During a consent change the old reader is disposed after the new choice
     // has been recorded. Never re-label its elapsed time as newly consented.
     if (window.vpcsAnalyticsConsent !== initialConsent) return;
-    if (!measurementEnabled() || (key && view.seen.has(key))) return;
+    if (!canMeasureView(view) || (key && view.seen.has(key))) return;
     if (key) view.seen.add(key);
     captureAnalyticsEvent(name, fields(view, props));
   };

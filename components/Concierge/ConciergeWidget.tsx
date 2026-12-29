@@ -103,14 +103,14 @@ export default function ConciergeWidget() {
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
 
   // The article action bar already has its own clearance. Where a floating
-  // launcher would cover the finder or property-state choices, temporarily
+  // launcher would cover controls, a comparison or a photo, temporarily
   // yield that space. The open panel and its focus management stay untouched.
   useEffect(() => {
     const launcher = launcherRef.current;
     if (!launcher || isOpen || !hasBlogStickyCta || typeof IntersectionObserver === 'undefined') return;
     const article = document.querySelector('[data-steph-article]');
-    if (!article?.querySelector('#buyer-help, [data-buyer-finder]')) return;
-    const sections = article.querySelectorAll('#buyer-help, [data-buyer-finder], header');
+    if (!article?.matches('[data-reader-layout]') && !article?.querySelector('#buyer-help, [data-buyer-finder]')) return;
+    const sections = article.querySelectorAll('#buyer-help, [data-buyer-finder], header, [data-comparison], [data-reader-visual]');
 
     let observer: IntersectionObserver;
     function observeFootprint(button: HTMLButtonElement) {

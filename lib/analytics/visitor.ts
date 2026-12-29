@@ -1,5 +1,7 @@
 'use client';
 
+import { allowsClientAnalytics, buyerMeasurementEnabled, grantedForBuyers } from './buyer-permission';
+import { validSessionId } from './journey-attribution';
 import {
   safePath,
   safeReferrerDomain,
@@ -12,6 +14,9 @@ const FIRST_TOUCH_KEY = 'vpcs_first_touch';
 const LAST_TOUCH_KEY = 'vpcs_last_touch';
 const COUNTERS_KEY = 'vpcs_analytics_counters';
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
+export const RETURN_DAYS = 90;
+export const VISIT_KEY = 'vpcs_last_eligible_visit';
+const RETURN_SECONDS = RETURN_DAYS * 86_400;
 
 const CAMPAIGN_PARAM_ALLOWLIST = [
   'utm_source',
@@ -48,7 +53,9 @@ export interface ClientAnalyticsContext extends AnalyticsCounters {
 }
 
 function hasBrowserStorage(): boolean {
-  return typeof window !== 'undefined' && window.vpcsAnalyticsConsent !== 'denied' && typeof window.localStorage !== 'undefined';
+  try {
+    return typeof window !== 'undefined' && allowsClientAnalytics() && Boolean(window.localStorage);
+  } catch { return false; }
 }
 
 function isValidVisitorId(value: string | null | undefined): value is string {
@@ -69,15 +76,59 @@ function getCookieValue(name: string): string | undefined {
   return match ? decodeURIComponent(match.split('=').slice(1).join('=')) : undefined;
 }
 
-function setVisitorCookie(visitorId: string): void {
+function setVisitorCookie(visitorId: string, seconds = COOKIE_MAX_AGE_SECONDS): void {
   if (typeof document === 'undefined') return;
   const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = `${VISITOR_ID_KEY}=${encodeURIComponent(visitorId)}; Path=/; Max-Age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax${secure}`;
+  document.cookie = `${VISITOR_ID_KEY}=${encodeURIComponent(visitorId)}; Path=/; Max-Age=${seconds}; SameSite=Lax${secure}`;
+}
+
+// In the opt-in build neither a durable storage key nor a cookie alone is
+// proof of a recent visit. Only a foreground visit advances this clock.
+export function clearBuyerVisit(): void {
+  for (const key of [VISIT_KEY, VISITOR_ID_KEY, FIRST_TOUCH_KEY, LAST_TOUCH_KEY, COUNTERS_KEY]) {
+    try { window.localStorage.removeItem(key); } catch { /* Storage denied. */ }
+  }
+  try { setVisitorCookie('', 0); } catch { /* Storage denied. */ }
+}
+
+export function currentBuyerVisitor(): string | undefined {
+  if (!grantedForBuyers()) return;
+  try {
+    const record = readJson<{ id: string; at: number }>(VISIT_KEY);
+    const id = record?.id;
+    if (record && typeof id === 'string' && id.startsWith('vpcs_') && validSessionId(id.slice(5))
+      && Number.isSafeInteger(record.at) && record.at > 0 && record.at <= Date.now()
+      && Date.now() - record.at < RETURN_SECONDS * 1000
+      && window.localStorage.getItem(VISITOR_ID_KEY) === id && getCookieValue(VISITOR_ID_KEY) === id) {
+      return id;
+    }
+  } catch { /* Reject invalid cookies and blocked storage. */ }
+  return undefined;
+}
+
+// Called only from a visit, an explicit grant or a foreground interaction.
+// A background capture can check the clock but cannot refresh or mint an ID.
+export function beginBuyerVisit(): string | undefined {
+  if (!grantedForBuyers() || !hasBrowserStorage()) return;
+  try {
+    const current = currentBuyerVisitor();
+    if (!current) clearBuyerVisit();
+    const id = current ?? generateVisitorId();
+    if (!current) window.localStorage.setItem(VISITOR_ID_KEY, id);
+    setVisitorCookie(id, RETURN_SECONDS);
+    window.localStorage.setItem(VISIT_KEY, JSON.stringify({ id, at: Date.now() }));
+    if (currentBuyerVisitor() === id) return id;
+  } catch { /* For example, reads work but writes are blocked. */ }
+  clearBuyerVisit();
+  return undefined;
 }
 
 export function getOrCreateVisitorId(): string {
+  if (buyerMeasurementEnabled()) return currentBuyerVisitor() ?? generateVisitorId();
   if (!hasBrowserStorage()) return generateVisitorId();
 
+  // A rollback must not turn a bounded visit into a year-long legacy ID.
+  if (window.localStorage.getItem(VISIT_KEY) !== null) clearBuyerVisit();
   const stored = window.localStorage.getItem(VISITOR_ID_KEY);
   if (isValidVisitorId(stored)) {
     setVisitorCookie(stored);
@@ -145,6 +196,7 @@ function hasAttributionSignal(snapshot: AttributionSnapshot): boolean {
 export function captureAttributionFromLocation(): void {
   if (!hasBrowserStorage()) return;
 
+  if (buyerMeasurementEnabled() && !currentBuyerVisitor()) return;
   const snapshot = currentAttributionSnapshot();
   const existingFirst = readJson<AttributionSnapshot>(FIRST_TOUCH_KEY);
   if (!existingFirst) {
@@ -157,6 +209,7 @@ export function captureAttributionFromLocation(): void {
 }
 
 export function getAttributionSnapshots() {
+  if (buyerMeasurementEnabled() && !currentBuyerVisitor()) return {};
   return {
     first_touch_attribution: readJson<AttributionSnapshot>(FIRST_TOUCH_KEY),
     last_touch_attribution: readJson<AttributionSnapshot>(LAST_TOUCH_KEY),
@@ -179,6 +232,9 @@ function writeCounters(counters: AnalyticsCounters): void {
 export function incrementAnalyticsCounter(
   counter: keyof AnalyticsCounters,
 ): AnalyticsCounters {
+  if (buyerMeasurementEnabled() && !currentBuyerVisitor()) return {
+    pageview_count_before_conversion: 0, cta_click_count_before_conversion: 0, form_attempt_count_before_conversion: 0,
+  };
   const counters = getCounters();
   counters[counter] += 1;
   writeCounters(counters);
@@ -186,9 +242,11 @@ export function incrementAnalyticsCounter(
 }
 
 export function getClientAnalyticsContext(): ClientAnalyticsContext {
+  const visitorId = buyerMeasurementEnabled() ? currentBuyerVisitor() : getOrCreateVisitorId();
+  if (!visitorId) throw new Error('No current analytics visit');
   const { first_touch_attribution, last_touch_attribution } = getAttributionSnapshots();
   return {
-    vpcs_visitor_id: getOrCreateVisitorId(),
+    vpcs_visitor_id: visitorId,
     source_page_path: safePath(typeof window !== 'undefined' ? window.location.pathname : '/') ?? '/',
     ...getCounters(),
     ...(first_touch_attribution ? { first_touch_attribution } : {}),

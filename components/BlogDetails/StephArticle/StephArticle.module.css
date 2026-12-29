@@ -209,4 +209,35 @@
 .finalCta span { display:inline-flex; gap:6px; align-items:center; }
 .finalCta span .icon, .contextCta small .icon { display:inline-block; width:18px; height:18px; vertical-align:middle; }
 
+/* A short screen can place keyboard focus behind the fixed contact bar.
+   Keep the contact action available whenever the reader leaves the links. */
+.page[data-reader-layout]:has(.share :focus-visible) .sticky,
 .sticky[data-in-action]:not(:focus-within) { display: none; }
+
+/* Keep the snapshot title and ZIP legible against its navy banner. */
+.body [data-article-body] [data-rate-banner] :is(h3, p) {
+  color: white;
+}
+
+/* A tall headline should never force a wide photo into a portrait crop. */
+.page[data-reader-layout] .heroImage {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto 1.8;
+  align-self: center;
+}
+
+.page[data-reader-layout] .related img {
+  height: auto;
+  aspect-ratio: 1.8;
+  object-fit: contain;
+  background: theme('colors.surface.DEFAULT');
+}
+
+@media (min-width: 768px) and (max-width: 959px) {
+  .page[data-reader-layout] .articleHeader {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+}

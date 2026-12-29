@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { beginBuyerVisit, clearBuyerVisit } from '../visitor';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -14,15 +15,19 @@ vi.mock('@next/third-parties/google', () => ({ sendGTMEvent() { throw Error('blo
 const layer: { event: string }[] = [];
 beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED', '1');
+  vi.stubEnv('NEXT_PUBLIC_BUYER_MEASUREMENT_ENABLED', '1');
+  vi.stubEnv('NEXT_PUBLIC_BUYER_IDENTITY_ROLLOUT', 'sitewide');
   vi.stubEnv('NEXT_PUBLIC_POSTHOG_ENABLE_LOCAL_CAPTURE', '1');
   vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', 'all');
   vi.stubGlobal('dataLayer', layer);
   window.vpcsAnalyticsConsent = 'granted';
+  beginBuyerVisit();
   layer.length = 0;
   sdk.capture.mockReset();
 });
 afterEach(() => {
   cleanup();
+  clearBuyerVisit();
   delete window.vpcsAnalyticsConsent;
   history.replaceState(null, '', '/');
   committedView();

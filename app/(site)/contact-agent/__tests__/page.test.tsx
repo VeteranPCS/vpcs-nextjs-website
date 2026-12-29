@@ -11,7 +11,7 @@ vi.mock('@next/third-parties/google', () => ({ sendGTMEvent: vi.fn() }));
 vi.mock('@/lib/analytics/client', () => ({ formTrackingPayload: () => ({ vpcs_visitor_id: 'vpcs_test' }) }));
 vi.mock('@/components/ContactAgents/ContactAgent', () => ({
   default: ({ onSubmit }: { onSubmit: (data: object) => Promise<unknown> }) =>
-    <button onClick={async () => { seen.response = await onSubmit({ firstName: 'QA' }); }}>Test callback</button>,
+    <button onClick={async () => { seen.response = await onSubmit({ firstName: 'QA', state: 'AL' }); }}>Test callback</button>,
 }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); seen.response = undefined; });
 describe('agent page callback', () => {
@@ -29,5 +29,8 @@ describe('agent page callback', () => {
     render(<Page />); fireEvent.click(screen.getByRole('button'));
     await waitFor(() => expect(seen.response).toEqual(response));
     expect(window.location.pathname).toBe('/');
+    expect(sendGTMEvent).toHaveBeenCalledWith({
+      event: 'conversion_contact_agent', partner_type: 'agent', state: 'alabama',
+    });
   });
 });

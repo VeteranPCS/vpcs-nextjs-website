@@ -225,3 +225,15 @@ describe('analytics sanitizer', () => {
     })).toBeUndefined();
   });
 });
+
+describe('receipt UUID safety', () => {
+  it('does not exempt malformed identifiers, nested values or arbitrary phone-like strings', () => {
+    for (const value of ['+1 (555) 555-5555', 'bad', '025284ba-b587-4777-b974-12345678901x',
+      1234567890, ['025284ba-b587-4777-b974-123456789012'], { utm_source: 'text' }]) {
+      expect(sanitizeAnalyticsProperties({ event_id: value, submission_id: value })).toEqual({});
+    }
+    const uuid = '025284ba-b587-4777-b974-123456789012';
+    expect(sanitizeAnalyticsProperties({ event_id: uuid, submission_id: uuid, customer_note: uuid, phone: uuid }))
+      .toEqual({ event_id: uuid, submission_id: uuid });
+  });
+});

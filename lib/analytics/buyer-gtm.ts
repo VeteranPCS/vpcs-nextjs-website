@@ -1,23 +1,10 @@
 import { buyerMarketEnabled, buyerStates } from '@/lib/blog/market-release';
 import { normalizeStateSlug } from '@/lib/states';
 import { safeSessionEntryPath } from './journey-attribution';
-import { shouldInitializePostHog } from './posthog-before-send';
+import { grantedForBuyers } from './buyer-permission';
 import type { AnalyticsProperties } from './sanitizer';
 
-// This is a read-only signal from the site's consent owner. The application
-// must never manufacture a grant, persist it, or infer it from SDK availability.
-declare global {
-  interface Window {
-    vpcsAnalyticsConsent?: 'granted' | 'denied';
-  }
-}
-
-export function grantedForBuyers(): boolean {
-  return typeof window !== 'undefined' && window.vpcsAnalyticsConsent === 'granted'
-    && process.env.NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED === '1'
-    && Boolean(process.env.NEXT_PUBLIC_BUYER_MARKETS)
-    && shouldInitializePostHog(location.hostname);
-}
+export { grantedForBuyers };
 
 function state(value: unknown) {
   return typeof value === 'string' ? normalizeStateSlug(value) : null;
@@ -25,7 +12,9 @@ function state(value: unknown) {
 
 function market(path: string, p: AnalyticsProperties) {
   if (path === '/contact-agent' || path === '/contact-lender') {
-    return state(new URLSearchParams(location.search).get('state'));
+    // Match getEffectiveLeadState on the server. A valid URL determines the
+    // destination. Direct visits use the state selected on the current attempt.
+    return state(new URLSearchParams(location.search).get('state')) ?? state(p.state_code);
   }
   return state(path.slice(1)) || state(p.state_slug);
 }

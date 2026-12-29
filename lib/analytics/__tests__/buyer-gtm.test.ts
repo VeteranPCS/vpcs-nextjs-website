@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { beginBuyerVisit, clearBuyerVisit } from '../visitor';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { captureAnalyticsEvent } from '../client';
 import { trackContactResponse } from '../contact-success';
@@ -25,6 +26,8 @@ const sent = (name: string) => layer.filter(row => row.event === 'vpcs_' + name)
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubEnv('NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED', '1');
+  vi.stubEnv('NEXT_PUBLIC_BUYER_MEASUREMENT_ENABLED', '1');
+  vi.stubEnv('NEXT_PUBLIC_BUYER_IDENTITY_ROLLOUT', 'sitewide');
   vi.stubEnv('NEXT_PUBLIC_POSTHOG_ENABLE_LOCAL_CAPTURE', '1');
   vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', 'alabama');
   vi.stubGlobal('dataLayer', layer);
@@ -36,6 +39,7 @@ beforeEach(() => {
   });
   Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
   window.vpcsAnalyticsConsent = 'granted';
+  beginBuyerVisit();
   sdk.has_opted_out_capturing.mockReturnValue(false);
   sdk.capture.mockReset();
   layer.length = 0;
@@ -44,6 +48,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup?.();
   cleanup = undefined;
+  clearBuyerVisit();
   delete window.vpcsAnalyticsConsent;
   document.body.innerHTML = '';
   history.replaceState(null, '', '/');
@@ -133,7 +138,8 @@ describe('backup buyer events', () => {
   });
 
   it('fails closed on missing consent, a veto, disabled releases and unlaunched states', () => {
-    const send = () => captureAnalyticsEvent('cta_clicked', fields(committedView()!, { partner_type: 'agent' }));
+    const view = committedView()!;
+    const send = () => captureAnalyticsEvent('cta_clicked', fields(view, { partner_type: 'agent' }));
     delete window.vpcsAnalyticsConsent;
     send();
     window.vpcsAnalyticsConsent = 'granted';
@@ -219,13 +225,61 @@ describe('backup buyer events', () => {
   });
 
   it('does not deliver new buyer controls to either provider without consent', () => {
+    const previous = committedView()!;
     delete window.vpcsAnalyticsConsent;
     for (const cta_id of ['buyer_directory_agent', 'directory_jump_lender', 'directory_agent_match']) {
       captureAnalyticsEvent('cta_clicked', {cta_id});
-      captureAnalyticsEvent('cta_rendered', fields(committedView()!, {cta_id}));
+      captureAnalyticsEvent('cta_rendered', fields(previous, {cta_id}));
     }
     expect(sdk.capture).not.toHaveBeenCalled();
     expect(layer).toEqual([]);
+  });
+
+  it('keeps visible buyer features independent from new analytics', () => {
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MEASUREMENT_ENABLED', undefined);
+    const view = committedView()!;
+    captureAnalyticsEvent('cta_clicked', fields(view, { cta_id: 'buyer_directory_agent' }));
+    expect(sdk.capture).not.toHaveBeenCalled();
+    captureAnalyticsEvent('article_view_ready', fields(view));
+    expect(layer).toEqual([]);
+    expect(sdk.capture.mock.calls[0]![1]).not.toHaveProperty('buyer_consent');
+    trackContactResponse('lender', 'AL');
+    expect(layer).toContainEqual({ event: 'conversion_contact_lender', partner_type: 'lender', state: 'alabama' });
+  });
+
+  it.each(['agent', 'lender'] as const)('attributes the %s dispatch and accepted browser response to the effective state', role => {
+    history.replaceState(null, '', '/contact-' + role);
+    const form = measureForm(committedView()!, role === 'agent' ? 'contact_agent' : 'contact_lender')!;
+    form.attempt(false, 'FL')!.status('dispatched');
+    expect(sent('form_attempt_status')).toEqual([]); // not an active state
+    form.attempt(false, 'AL')!.status('dispatched');
+    expect(sent('form_attempt_status')[0]!.buyer).toMatchObject({ state_slug: 'alabama', partner_type: role });
+    const dispatch = sdk.capture.mock.calls.filter(([name]) => name === 'form_attempt_status').at(-1)!;
+    expect(dispatch[1]).toMatchObject({ state_code: 'AL', buyer_consent: true });
+    trackContactResponse(role, null, undefined, 'AL');
+    expect(layer.at(-1)).toMatchObject({ event: 'conversion_contact_' + role, state: 'alabama' });
+    // The server routes a valid URL first. An invalid URL falls back to the picker.
+    trackContactResponse(role, 'Georgia', undefined, 'AL');
+    expect(layer.at(-1)).toMatchObject({state:'georgia'});
+    trackContactResponse(role, 'bogus', undefined, 'AL');
+    expect(layer.at(-1)).toMatchObject({state:'alabama'});
+    trackContactResponse(role, null);
+    expect(layer.at(-1)).toMatchObject({state:''});
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', 'national');
+    form.attempt(false)!.status('dispatched');
+    expect(sent('form_attempt_status').at(-1)!.buyer).not.toHaveProperty('state_slug');
+  });
+
+  it.each(['agent', 'lender'] as const)('uses a valid URL state over a conflicting %s picker on both providers', role => {
+    history.replaceState(null, '', '/contact-' + role + '?state=AL');
+    const form = measureForm(committedView()!, role === 'agent' ? 'contact_agent' : 'contact_lender')!;
+    const attempt = form.attempt(false, 'GA')!;
+    expect(attempt.properties()).toMatchObject({ state_code: 'AL' });
+    attempt.status('dispatched');
+    expect(sdk.capture.mock.calls.at(-1)?.[1]).toMatchObject({ state_code: 'AL' });
+    expect(sent('form_attempt_status')[0]?.buyer).toMatchObject({ state_slug: 'alabama' });
+    history.replaceState(null, '', '/contact-' + role + '?state=invalid');
+    expect(form.attempt(false, 'GA')!.properties()).toMatchObject({ state_code: 'GA' });
   });
 
   it('tracks a real city selection without the label and keeps the failure and installation keys', () => {

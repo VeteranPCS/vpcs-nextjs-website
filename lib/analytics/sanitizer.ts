@@ -164,7 +164,7 @@ export function redactAnalyticsText(value: string, maxLength = 512): string | un
 function cleanScalar(key: string, value: unknown): AnalyticsValue {
   if (key === 'posthog_session_id' || key === '$session_id') return validSessionId(value);
   if (['contact_agent_experiment_view_id', 'form_instance_id', 'attempt_id', 'cta_instance_id',
-    'view_id', 'event_id', 'professional_key', 'resource_instance_id'].includes(key)) return validSessionId(value);
+    'view_id', 'professional_key', 'resource_instance_id'].includes(key)) return validSessionId(value);
   if ((key === 'content_revision' || key === 'release_id') && typeof value === 'string'
     && /^[a-f0-9]{40}$/.test(value)) return value;
   if (key === 'session_entry_path') return safeSessionEntryPath(value);
@@ -202,6 +202,13 @@ export function sanitizeAnalyticsProperties(
   for (const [key, value] of Object.entries(properties)) {
     if (/session_entry.*(?:url|referrer|pathname)/i.test(key)) continue;
     if (isBlockedKey(key)) continue;
+    // Receipt joins require one UUID on each side. Reject structured data
+    // and malformed identifiers before the generic phone-number heuristic.
+    if (key === 'submission_id' || key === 'event_id') {
+      const id = validSessionId(value);
+      if (id) clean[key] = id;
+      continue;
+    }
 
     if (Array.isArray(value)) {
       const values = value

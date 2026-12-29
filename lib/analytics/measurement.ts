@@ -1,5 +1,6 @@
 import posthog from 'posthog-js';
-import { grantedForBuyers } from './buyer-gtm';
+import { allowsClientAnalytics, buyerMeasurementEnabled, grantedForBuyers } from './buyer-permission';
+import { currentBuyerVisitor } from './visitor';
 import { safeSessionEntryPath } from './journey-attribution';
 import { shouldInitializePostHog } from './posthog-before-send';
 import type { AnalyticsProperties } from './sanitizer';
@@ -20,7 +21,8 @@ export function measurementEnabled(): boolean {
       && typeof window !== 'undefined'
       && shouldInitializePostHog(location.hostname)
       && typeof crypto.randomUUID === 'function'
-      && window.vpcsAnalyticsConsent !== 'denied'
+      && allowsClientAnalytics()
+      && (!buyerMeasurementEnabled() || Boolean(currentBuyerVisitor()))
       && (postHogPermission() === 'allowed' || (grantedForBuyers() && postHogPermission() === 'unavailable'))
       && Boolean(window.localStorage && window.sessionStorage);
   } catch { return false; }
@@ -32,6 +34,7 @@ export type View = {
   seen: Set<string>;
   instances: Map<string, string>;
   context: AnalyticsProperties;
+  visitor?: string;
 };
 
 let current: View | undefined;
@@ -40,10 +43,16 @@ export function committedView(): View | undefined {
   if (!measurementEnabled()) { current = undefined; return; }
   const path = safeSessionEntryPath(location.pathname);
   if (!path) { current = undefined; return; }
-  if (current?.path !== path) {
-    current = { path, id: crypto.randomUUID(), seen: new Set(), instances: new Map(), context: {} };
+  const visitor = currentBuyerVisitor();
+  if (current?.path !== path || current.visitor !== visitor) {
+    current = { path, visitor, id: crypto.randomUUID(), seen: new Set(), instances: new Map(), context: {} };
   }
   return current;
+}
+
+// Prevent an old form attempt or reader timer from crossing a rotation.
+export function canMeasureView(view: View) {
+  return measurementEnabled() && view.visitor === currentBuyerVisitor();
 }
 
 export function instance(view: View, key: string) {
@@ -66,28 +75,34 @@ export function fields(view: View, props: AnalyticsProperties = {}) {
 // pageviews, and no query parameter or hash induced activations.
 export function bindView(start: (view: View) => void | (() => void)) {
   let teardown: void | (() => void);
+  let mounted: View | undefined;
   function mount() {
     try {
       const view = committedView();
-      if (view) teardown = start(view);
+      if (view === mounted) return;
+      unmount();
+      if (view) {
+        mounted = view;
+        teardown = start(view);
+      }
     } catch { /* A measurement failure must not prevent page or form use. */ }
   }
   function unmount() {
-    try { teardown?.(); } finally { teardown = undefined; }
+    try { teardown?.(); } finally { teardown = undefined; mounted = undefined; }
   }
   const hide = () => { unmount(); current = undefined; };
   const show = (event: PageTransitionEvent) => { if (event.persisted) mount(); };
-  const refresh = () => {
-    // Never replay pre-consent interaction or resume a withdrawn view.
-    hide();
-    mount();
-  };
+  // Consent owners can re-announce the same state. Only committedView can
+  // rotate the shared identity for a new visitor, route or withdrawal.
+  const refresh = mount;
   mount();
   window.addEventListener('vpcs:analytics-consent', refresh);
+  window.addEventListener('vpcs:visitor-reset', refresh);
   window.addEventListener('pagehide', hide);
   window.addEventListener('pageshow', show);
   return () => {
     window.removeEventListener('vpcs:analytics-consent', refresh);
+    window.removeEventListener('vpcs:visitor-reset', refresh);
     window.removeEventListener('pagehide', hide);
     window.removeEventListener('pageshow', show);
     unmount();
@@ -104,7 +119,7 @@ export function clickFields(event: {
 }): AnalyticsProperties {
   try {
     const tracked = observedControls.get(event.currentTarget);
-    if (!tracked || !measurementEnabled() || tracked.view !== current) return {};
+    if (!tracked || !canMeasureView(tracked.view) || tracked.view !== current) return {};
     return fields(tracked.view, {
       ...tracked.props,
       new_tab: Boolean(event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1

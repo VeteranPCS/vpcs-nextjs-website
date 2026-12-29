@@ -37,10 +37,10 @@ export function useCustomerSubmission<T extends FieldValues>({ formId, form, onS
     let accepted = false;
     const values = form.getValues();
     let observed: ReturnType<NonNullable<typeof measurement.current>['attempt']>;
-    bestEffort(() => { observed = measurement.current?.attempt(Boolean(recoveryReference)); });
+    bestEffort(() => { observed = measurement.current?.attempt(Boolean(recoveryReference), values.state); });
     bestEffort(() => trackFormSubmitAttempted(formId, {
-      ...observed?.properties(),
       has_email: Boolean(values.email), has_phone: Boolean(values.phone), state_code: values.state,
+      ...observed?.properties(),
     }));
     try {
       await form.handleSubmit(async (data) => {

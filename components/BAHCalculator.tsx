@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { allowsClientAnalytics } from '@/lib/analytics/buyer-permission';
 import { sendGTMEvent } from '@next/third-parties/google';
 import type { BAHData } from '@/lib/bah-scraper';
 import { BAH_API_YEAR, BAH_YEAR } from '@/lib/bah/year';
@@ -96,7 +97,7 @@ export default function BAHCalculator({ fullPage = false }: { fullPage?: boolean
             }
             setResult({ data, submitted });
             try {
-                if (window.vpcsAnalyticsConsent !== 'denied') sendGTMEvent({ event: 'bah_calculator_use' });
+                if (allowsClientAnalytics()) sendGTMEvent({ event: 'bah_calculator_use' });
             } catch { /* A blocked analytics provider cannot invalidate an estimate. */ }
             captureAnalyticsEvent('bah_calculator_used', {
                 zip_prefix: zipPrefix(submitted.zipCode),

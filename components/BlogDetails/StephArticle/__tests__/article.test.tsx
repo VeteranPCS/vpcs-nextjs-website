@@ -18,8 +18,22 @@ const blog:BlogPost={title:'An intentionally long PCS article title that retains
 const fallback:ResolvedAuthor={kind:'fallback',salesforceId:null,sourceSalesforceId:null,role:'organization',active:false,matchKind:'fallback',firstName:'',lastName:'',fullName:'VeteranPCS',name:'VeteranPCS',city:null,state:null,stateSlug:null,militaryStatus:null,brokerage:null,headshotPath:null,contactHref:'/contact-agent',isAgent:false,isLender:false};
 function article(author=fallback,intent:'agent'|'lender'='agent',stateSlug:string|null='texas') {return <StephArticle blog={blog} resolvedAuthor={author} stateSlug={stateSlug} intent={intent} category={{label:'PCS Help',slug:'pcs-help'}} related={[]}/>;}
 beforeEach(()=>{factory.mockClear();track.mockClear();HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new Event('close'));};});
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 describe('Steph article',()=>{
+  it.each([
+    ['', 'alabama', 'alabama-military-bases', false],
+    ['alabama', 'alabama', 'alabama-military-bases', true],
+    ['alabama', 'georgia', 'army-bases-in-georgia', false],
+    ['alabama', 'alabama', 'living-near-fort-benning-local-guide', false],
+    ['alabama,georgia', 'alabama', 'living-near-fort-benning-local-guide', true],
+    ['all', null, 'national-article', true],
+  ] as const)('limits the reading layout to enabled markets (%s %s %s)', (market, state, slug, enabled) => {
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', market);
+    render(<StephArticle blog={{...blog, slug}} resolvedAuthor={fallback} stateSlug={state}
+      hubStateSlug={state} intent="agent" category={null} related={[]} />);
+    expect(screen.getByRole('main').hasAttribute('data-reader-layout')).toBe(enabled);
+  });
+
   it('keeps body completeness, duplicate heading IDs, full title and default VeteranPCS byline',()=>{
     render(article());
     expect(screen.getByRole('heading',{level:1}).textContent).toBe(blog.title);

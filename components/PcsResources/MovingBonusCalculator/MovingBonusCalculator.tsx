@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { sendGTMEvent } from '@next/third-parties/google';
-import { grantedForBuyers } from '@/lib/analytics/buyer-gtm';
+import { allowsClientAnalytics, buyerMeasurementEnabled } from '@/lib/analytics/buyer-permission';
 import { measurementEnabled } from '@/lib/analytics/measurement';
 import { buyerMarketEnabled } from '@/lib/blog/market-release';
 import { captureAnalyticsEvent } from '@/lib/analytics/client';
@@ -20,9 +20,9 @@ const currency = new Intl.NumberFormat('en-US', {
 });
 
 function mayMeasure(resource: boolean) {
-  if (window.vpcsAnalyticsConsent === 'denied') return false;
-  if (buyerMarketEnabled('national')) return grantedForBuyers() && measurementEnabled();
-  return !resource;
+  if (!allowsClientAnalytics()) return false;
+  if (!buyerMeasurementEnabled()) return !resource;
+  return (!resource || buyerMarketEnabled('national')) && measurementEnabled();
 }
 
 type Props = {

@@ -6,7 +6,7 @@ import { featureFlags } from '@/lib/feature-flags';
 import { buildLeadConversionProperties, captureLeadConversionCreated } from '../server';
 import { captureServerEvent } from '@/lib/posthog-server';
 const id = '01994000-0000-7000-8000-123456789012';
-const input = { formId: 'contact_agent', leadSource: 'Customer', submissionId: 'submission-test',
+const input = { formId: 'contact_agent', leadSource: 'Customer', submissionId: '025284ba-b587-4777-b974-123456789012',
   formData: { vpcs_visitor_id: 'vpcs_test_visitor', posthog_session_id: id, session_entry_path: '/california', journey_attribution_version: 1 } };
 afterEach(() => { featureFlags.customerJourneyAttributionEnabled = false; vi.clearAllMocks(); });
 describe('accepted customer session linkage', () => {
@@ -21,7 +21,14 @@ describe('accepted customer session linkage', () => {
     expect(captureServerEvent).toHaveBeenCalledTimes(1);
     expect(captureServerEvent).toHaveBeenCalledWith(expect.objectContaining({ distinctId: 'vpcs_test_visitor',
       event: 'lead_conversion_created', properties: expect.objectContaining({ $session_id: id,
-        posthog_session_id: id, session_entry_path: '/california', submission_id: 'submission-test' }) }));
+        posthog_session_id: id, session_entry_path: '/california', submission_id: input.submissionId }) }));
+  });
+  it.each([input.submissionId, '025284ba-b587-4777-b974-e5ebbf0ef6c7'])('retains matching receipt IDs for %s', async submissionId => {
+    const formData = { ...input.formData, measurement_version: 2, view_id: id, form_instance_id: id, attempt_id: id };
+    await captureLeadConversionCreated({ ...input, submissionId, formData });
+    expect(captureServerEvent).toHaveBeenCalledWith(expect.objectContaining({
+      properties: expect.objectContaining({ submission_id: submissionId, event_id: submissionId }),
+    }));
   });
   it('omits attribution when disabled, malformed, old, or a non-customer form', () => {
     expect(buildLeadConversionProperties(input)).not.toHaveProperty('$session_id');

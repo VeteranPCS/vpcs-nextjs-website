@@ -25,7 +25,7 @@ export default function ContactLenderPage() {
     try { tracking = formTrackingPayload('contact_lender'); } catch { /* Optional attribution. */ }
     const result = await submitContactLenderLead({ ...formData, ...tracking }, fullQueryString);
     if (result.outcome === 'accepted') {
-      trackContactResponse('lender', queryParams.get("state"), result.submissionId);
+      trackContactResponse('lender', queryParams.get("state"), result.submissionId, formData.state);
     }
     return result;
   };

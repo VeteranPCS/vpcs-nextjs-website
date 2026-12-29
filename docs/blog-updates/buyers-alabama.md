@@ -1,10 +1,10 @@
 # Alabama buyer guides · December 29, 2026
 
-Nine existing addresses. Original publication dates, author fields, hero images, credits and legacy IDs remain intact. The two Montgomery-area contributions retain their first-person accounts. The other revisions use editorial voice. The bylines are historical, with no new author or professional endorsement implied. All nine articles link to both Alabama directory sections. The directory and provider availability require integrated verification. These changes do not create a referral or offer personal financial advice.
+Nine existing addresses. Original publication dates, author fields and legacy IDs remain intact. For the Maxwell guide, the existing [Air University headquarters photo](https://www.dvidshub.net/image/9087160/air-university-campus-photo-collection) replaces a mansion interior. The source identifies Senior Airman Evan Lichtenhan and the building at Maxwell. Keep the photo credit and non-endorsement notice. Other hero files remain unchanged. The two Montgomery-area contributions retain their first-person accounts. The other revisions use editorial voice. The bylines are historical, with no new author or professional endorsement implied. All nine articles link to both Alabama directory sections. The directory and provider availability require integrated verification. These changes do not create a referral or offer personal financial advice.
 
 | Existing slug | Primary search | Reader's next step |
 | --- | --- | --- |
-| alabama-military-bases | military bases in Alabama | Look up a city and service, then open the correct installation guide. Six rows include two separate Coast Guard locations and treat Maxwell and Gunter together. This is a selection, not an exhaustive unit count. |
+| alabama-military-bases | military bases in Alabama | Find the duty station by area, then open the correct installation guide. Six rows include two separate Coast Guard locations and treat Maxwell and Gunter together. This is a selection, not an exhaustive unit count. |
 | army-bases-in-alabama | Army bases in Alabama | Compare three Army housing areas and plan a shift commute, especially at Anniston. |
 | pcs-to-maxwell-afb-montgomery-2026-guide | PCS to Maxwell AFB | Separate Gunter from Maxwell. Check the return trip, arrival, short course timing and close date. |
 | prattville-millbrook-wetumpka-maxwell-afb | Prattville vs Millbrook vs Wetumpka | Test three towns and go directly to the Montgomery purchase timeline. |

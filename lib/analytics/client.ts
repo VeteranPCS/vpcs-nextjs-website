@@ -1,6 +1,7 @@
 'use client';
 
 import posthog from 'posthog-js';
+import { allowsClientAnalytics, buyerMeasurementEnabled } from './buyer-permission';
 import { enabledForBuyer, grantedForBuyers, sendBuyerEvent } from './buyer-gtm';
 import { measurementEnabled, postHogPermission } from './measurement';
 import { customerJourney } from './journey-client';
@@ -112,7 +113,7 @@ export function captureAnalyticsEvent(
   event: AnalyticsEventName,
   properties: AnalyticsProperties = {},
 ): void {
-  if (typeof window !== 'undefined' && window.vpcsAnalyticsConsent === 'denied') return;
+  if (!allowsClientAnalytics()) return;
   if (buyerControl(properties) && (!grantedForBuyers() || !measurementEnabled())) return;
   let eligible = false;
   if (properties.measurement_version === 2 || process.env.NEXT_PUBLIC_BUYER_MARKETS) {
@@ -148,7 +149,7 @@ export function captureAnalyticsEvent(
 }
 
 export function formTrackingPayload(formId?: string): Record<string, unknown> {
-  if (typeof window !== 'undefined' && window.vpcsAnalyticsConsent === 'denied') return {};
+  if (!allowsClientAnalytics() || (buyerMeasurementEnabled() && postHogPermission() !== 'allowed')) return {};
   try {
     return { ...getClientAnalyticsContext(), ...customerJourney.payload(formId) };
   } catch {

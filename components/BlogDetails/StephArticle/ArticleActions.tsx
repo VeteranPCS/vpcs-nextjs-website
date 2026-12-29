@@ -25,12 +25,12 @@ export function ArticleTestimonial({ quotes }: { quotes:Quote[] }) {
 }
 
 // The fixed footer would otherwise sit over the last property-state choice
-// or a search result on a short screen. Retain focus during keyboard use.
+// or a table value on a short screen. Retain focus during keyboard use.
 export function BuyerActionClearance() {
   useEffect(() => {
     const article = document.querySelector('[data-steph-article]');
     const bar = article?.querySelector<HTMLElement>('[data-buyer-footer]');
-    const controls = article?.querySelectorAll('#buyer-help, #installation-finder');
+    const controls = article?.querySelectorAll('#buyer-help, #installation-finder, [data-comparison], [data-reader-visual]');
     if (!bar || !controls?.length || typeof IntersectionObserver === 'undefined') return;
     const visible = new Set<Element>();
     const observer = new IntersectionObserver(entries => {

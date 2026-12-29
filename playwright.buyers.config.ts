@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 import base from './playwright.config';
 
 export default defineConfig({
-  ...base, testMatch:'buyer-markets.spec.ts', timeout:90000,
+  ...base, testMatch:['buyer-markets.spec.ts', 'buyer-readability.spec.ts', 'buyer-identity.spec.ts'], timeout:90000,
   webServer: process.env.CI ? {
     command:'npm run test:e2e:server', url:base.use!.baseURL!, timeout:120000, reuseExistingServer:false,
   } : undefined,

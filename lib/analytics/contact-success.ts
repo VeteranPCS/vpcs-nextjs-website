@@ -1,17 +1,18 @@
 import { sendGTMEvent } from '@next/third-parties/google';
-import { buyerMarketEnabled } from '@/lib/blog/market-release';
+import { allowsClientAnalytics, buyerMeasurementEnabled } from './buyer-permission';
 import { normalizeStateSlug } from '@/lib/states';
-import { grantedForBuyers } from './buyer-gtm';
 import { measurementEnabled } from './measurement';
 
 // The receipt is only a local duplicate guard. No ID goes into the data layer.
 const sent = new Set<string>();
 
-export function trackContactResponse(role: 'agent' | 'lender', queryState: string | null, submissionId?: string) {
+export function trackContactResponse(role: 'agent' | 'lender', queryState: string | null, submissionId?: string, selectedState?: string) {
   try {
-    if (typeof window === 'undefined' || window.vpcsAnalyticsConsent === 'denied') return;
-    const state = normalizeStateSlug(queryState);
-    if (buyerMarketEnabled(state ?? 'national') && (!grantedForBuyers() || !measurementEnabled())) return;
+    if (typeof window === 'undefined' || !allowsClientAnalytics()) return;
+    // Existing response events are sitewide. Only the additional buyer stream
+    // uses staged markets. Keep the same state priority as CRM dispatch.
+    const state = normalizeStateSlug(queryState) ?? normalizeStateSlug(selectedState);
+    if (buyerMeasurementEnabled() && !measurementEnabled()) return;
     const key = submissionId && role + ':' + submissionId;
     if (key && sent.has(key)) return;
     sendGTMEvent({ event: 'conversion_contact_' + role, partner_type: role, state: state || '' });
