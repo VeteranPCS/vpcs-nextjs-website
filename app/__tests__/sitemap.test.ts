@@ -94,6 +94,18 @@ describe('sitemap blog invariants', () => {
     }
   });
 
+  it('never dates the HTML or Markdown before the public article or its last revision', async () => {
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', '');
+    const [actual, blogs] = await Promise.all([dates(), getAllBlogs()]);
+    for (const post of blogs) {
+      const date = new Date(Math.max(Date.parse(post.publishedAt), Date.parse(post.updatedAt ?? post.publishedAt)));
+      const path = '/blog/' + post.slug;
+      for (const suffix of ['', '/page.md']) {
+        expect(actual.get(path + suffix), path + suffix).toBe(date.toISOString());
+      }
+    }
+  });
+
   it('includes every category hub and its full page/N range, and nothing beyond', async () => {
     const [{ urls }, blogs] = await Promise.all([build(), getAllBlogs()]);
     for (const component of BLOG_COMPONENTS) {

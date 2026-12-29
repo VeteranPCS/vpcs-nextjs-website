@@ -1,6 +1,7 @@
 import { BLOG_COMPONENTS } from "@/lib/blog/components";
 import { BUYER_FINDER_SLUG } from "@/lib/blog/buyer-finder-path";
 import { buyerMarketEnabled } from "@/lib/blog/market-release";
+import { publicationDates } from "@/lib/blog/publication";
 import {
     BLOG_CATEGORY_PAGE_SIZE,
     getAllBlogs,
@@ -20,11 +21,9 @@ const HOW_IT_WORKS_LAST_MODIFIED = latestDate(
         .map((updatedAt) => new Date(updatedAt)),
 );
 
-function dateFromBlog(post: { updatedAt?: string; publishedAt?: string }): Date {
-    // The weekday publication checker compares lastmod to the exact MDX revision timestamp.
-    const candidate = post.updatedAt ?? post.publishedAt;
-    const date = candidate ? new Date(candidate) : STATIC_LAST_MODIFIED;
-    return Number.isNaN(date.getTime()) ? STATIC_LAST_MODIFIED : date;
+function dateFromBlog(post: { updatedAt?: string; publishedAt: string }): Date {
+    // A draft edit before publication must not predate the public article.
+    return new Date(publicationDates(post).updatedAt);
 }
 
 function latestDate(dates: Date[]): Date {

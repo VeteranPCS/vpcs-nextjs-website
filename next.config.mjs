@@ -141,6 +141,7 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
   async redirects() {
     return [
+      { source: "/find-an-agent", destination: "/agents", permanent: true },
       { source: "/intership", destination: "/internship", permanent: true },
       { source: "/intership/", destination: "/internship", permanent: true },
       {

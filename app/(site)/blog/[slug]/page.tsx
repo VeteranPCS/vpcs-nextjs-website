@@ -16,6 +16,8 @@ import {
     resolveBlogSubjectState,
 } from "@/lib/blog/state";
 import { publicationDates } from "@/lib/blog/publication";
+import { buyerMarketEnabled, buyerStates } from "@/lib/blog/market-release";
+import { BUYER_FINDER_SLUG } from "@/lib/blog/buyer-finder-path";
 import { articleIdentity } from "@/lib/blog/article-identity";
 import { buildBreadcrumbList } from "@/lib/structured-data";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -47,12 +49,17 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
 
     const { blog, resolvedAuthor } = pageData;
     const { publishedAt, updatedAt } = publicationDates(blog);
+    // Keep held markets' metadata unchanged until their coordinated release.
+    const showAlternate = buyerMarketEnabled("all")
+        || (blog.slug === BUYER_FINDER_SLUG && buyerMarketEnabled("national"))
+        || buyerStates(blog.slug, resolveBlogSubjectState(blog)?.stateSlug ?? null).length > 0;
 
     return {
         title: blog.metaTitle,
         description: blog.metaDescription,
         alternates: {
             canonical: `${BASE_URL}/blog/${params.slug}`,
+            ...(showAlternate ? { types: { "text/markdown": `${BASE_URL}/blog/${params.slug}/page.md` } } : {}),
         },
         openGraph: {
             title: blog.metaTitle,

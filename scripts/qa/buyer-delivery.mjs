@@ -76,7 +76,10 @@ function decode(request) {
   });
 }
 try {
-  const context = await browser.newContext({serviceWorkers:'block'});
+  // Match the site's synthetic Chromium journey profile. Reconcile against
+  // DebugView and Realtime independently of browser transport success.
+  const context = await browser.newContext({serviceWorkers:'block',
+    userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36'});
   const page = await context.newPage();
   await context.route('**/*', async route=>{
     const req = route.request(), url = new URL(req.url());
@@ -187,7 +190,7 @@ try {
       gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
       // Set defaults before loading GTM as well as on the Google tag. The
       // approved QA trigger owns the first view, including on a cold load.
-      gtag('set',{send_page_view:false, allow_google_signals:false, allow_ad_personalization_signals:false,
+      gtag('set',{debug_mode:true, send_page_view:false, allow_google_signals:false, allow_ad_personalization_signals:false,
         cookie_expires:7776000, page_referrer:location.origin+'/'});
       window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js',qa_permission:'denied'});
     });

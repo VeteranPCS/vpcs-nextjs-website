@@ -76,6 +76,7 @@ for (const role of ['agent','lender']) {
   test('Maxwell to '+role+' and matching contact form',async ({page})=>{
     const {events}=await interceptTelemetry(page);
     await page.goto(maxwell);
+    await expect(page.locator('link[rel="alternate"][type="text/markdown"]')).toHaveAttribute('href', new RegExp(maxwell+'/page[.]md$'));
     await expect.poll(()=>events.some(e=>e.event==='article_view_ready' &&
       e.properties.buyer_consent===true && e.properties.template_version==='buyers-1' &&
       e.properties.content_slug===maxwell.slice(6) && typeof e.properties.vpcs_visitor_id==='string')).toBe(true);
@@ -119,6 +120,7 @@ test('destination index has crawlable links with JavaScript disabled', async ({b
     const page=await context.newPage();
     await interceptTelemetry(page);
     await page.goto(finder);
+    await expect(page.locator('link[rel="alternate"][type="text/markdown"]')).toHaveAttribute('href', new RegExp(finder+'/page[.]md$'));
     const list=page.locator('#installation-finder');
     // Browsers supporting the scripting media query hide the filter group.
     await expect(list.locator('input[type="search"]')).toBeDisabled();
