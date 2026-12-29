@@ -160,7 +160,7 @@ export default async function Home(props: { params: Promise<{ slug: string }> })
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }}
             />
             <ContentViewedTracker
-                {...articleIdentity(blog)}
+                {...articleIdentity(blog, subjectState)}
                 stateSlug={subjectState}
                 intent={ctaIntent}
                 category={blogComponent?.slug}

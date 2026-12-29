@@ -4,9 +4,9 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import ContactAgents from "@/components/ContactAgents/ContactAgent";
 import { submitContactAgentLead } from "./actions";
-import { sendGTMEvent } from "@next/third-parties/google";
+import { trackContactResponse } from '@/lib/analytics/contact-success';
 import { ContactAgentFormData } from "@/types";
-import { normalizeStateCode, normalizeStateSlug } from "@/lib/states";
+import { normalizeStateCode } from "@/lib/states";
 import { formTrackingPayload } from "@/lib/analytics/client";
 import type { CustomerSubmitResult } from "@/lib/leads/submission-outcome";
 import { CONTACT_AGENT_VARIANT_ATTRIBUTE } from "@/lib/experiments/desktop-contact-agent";
@@ -47,11 +47,7 @@ export default function ContactAgentPage() {
     try { tracking = formTrackingPayload('contact_agent'); } catch { /* Optional attribution. */ }
     const result = await submitContactAgentLead({ ...formData, ...tracking }, fullQueryString);
     if (result.outcome === 'accepted') {
-      try { sendGTMEvent({
-        event: "conversion_contact_agent",
-        agent_id: queryParams.get("id") || "",
-        state: normalizeStateSlug(queryState) || "",
-      }); } catch { /* Optional conversion telemetry. */ }
+      trackContactResponse('agent', queryState, result.submissionId);
     }
     return result;
   };

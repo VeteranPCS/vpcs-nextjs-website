@@ -1,3 +1,4 @@
+import { enabledForBuyer } from './buyer-gtm';
 import { normalizeStateSlug } from '@/lib/states';
 import { captureAnalyticsEvent, type AnalyticsEventName } from './client';
 import { exposureTracker } from './exposure';
@@ -11,17 +12,22 @@ function destination(link: HTMLAnchorElement) {
   try {
     const url = new URL(link.href);
     const path = safeSessionEntryPath(url.origin === location.origin ? url.pathname : link.href);
+    if (path === location.pathname && url.hash === '#buyer-help') return {
+      destination_path: path, target_type: 'resource', partner_type: undefined,
+    };
     const state = path && /^\/[a-z-]+$/.test(path) ? normalizeStateSlug(path.slice(1)) : null;
     const role = path === '/contact-agent' ? 'agent' : path === '/contact-lender' ? 'lender' : undefined;
     const slug = path && /^\/blog\/([a-z0-9-]+)$/.exec(path)?.[1];
     const targetState = state || (role && normalizeStateSlug(url.searchParams.get('state'))) || undefined;
+    const directoryRole = url.hash === '#lenders' ? 'lender' : url.hash === '#agents' ? 'agent'
+      : link.dataset.destinationRole === 'lender' ? 'lender' : 'agent';
     const named = role && Boolean(url.searchParams.get('id'));
     return {
       destination_path: path,
       target_type: state ? 'directory' : role ? named ? 'named_contact' : 'contact' : slug ? 'article' : 'resource',
       ...(targetState && { destination_state: targetState }),
       ...(role && { partner_type: role }),
-      ...(state && { partner_type: link.dataset.destinationRole || 'agent', directory_id: state }),
+      ...(state && { partner_type: directoryRole, directory_id: state }),
       ...(slug && { target_article_id: token(link.dataset.targetArticle) ?? 'blog:' + slug, target_slug: slug }),
     };
   } catch { return undefined; }
@@ -45,7 +51,7 @@ function control(link: HTMLAnchorElement, view: View) {
   // Use a view-local opaque key for the named control. Never export the query or CRM identity.
   const named = target.target_type === 'named_contact'
     ? instance(view, 'person:' + target.partner_type + ':' + new URL(link.href).searchParams.get('id')) : undefined;
-  const key = [id, position, target.destination_path, named, target.destination_state].join('|');
+  const key = [id, position, target.destination_path, target.partner_type, named, target.destination_state].join('|');
   return {
     cta_instance_id: instance(view, 'cta:' + key), cta_id: id, cta_position: position,
     cta_intent: token(link.dataset.journeyIntent) ?? (target.partner_type ? 'contact_' + target.partner_type : 'content_navigation'),
@@ -123,9 +129,16 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
     if (key) view.seen.add(key);
     captureAnalyticsEvent(name, fields(view, props));
   };
+  const buyerEnabled = () => enabledForBuyer(view.path, view.context);
   const controls = new Map<Element, Properties>();
   const resources = new Map<Element, Properties>();
   const exposed = exposureTracker(el => {
+    const section = el.getAttribute('data-directory-section');
+    if (state && buyerEnabled() && (section === 'agent' || section === 'lender')) {
+      emit('directory_section_visible', {
+        directory_id: state, state_slug: state, partner_type: section, placement: 'directory_heading',
+      }, 'section:' + section);
+    }
     const cta = controls.get(el), item = resources.get(el);
     if (cta) emit('cta_visible', cta, 'visible:' + cta.cta_instance_id);
     if (item) emit('resource_visible', item, 'resource:' + item.resource_instance_id);
@@ -145,10 +158,31 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
       observedControls.delete(el);
       exposed.remove(el);
     }
-    const selector = state ? 'a[data-journey-id]' : 'a[href],table button,[data-calculator-resource],[data-map-surface]:not([data-map-owner])';
+    const selector = state ? 'a[data-journey-id],[data-directory-section],[data-buyer-area],[data-buyer-guides]' : 'a[href],table button,[data-buyer-finder],[data-calculator-resource],[data-map-surface]:not([data-map-owner])';
     for (const el of root.querySelectorAll<HTMLElement>(selector)) {
       if (seen.has(el)) continue;
       seen.add(el);
+      if (state && el.dataset.directorySection && buyerEnabled()) exposed.observe(el);
+      if (state && (el.hasAttribute('data-buyer-area') || el.hasAttribute('data-buyer-guides')) && buyerEnabled()) {
+        const area = el.hasAttribute('data-buyer-area');
+        resources.set(el, {
+          resource_type: area ? 'agent_area' : 'state_guides', placement: area ? 'agent_heading' : 'below_hero',
+          resource_instance_id: instance(view, 'directory-link:' + ordinal++),
+        });
+        exposed.observe(el);
+        continue;
+      }
+      if (el.dataset.buyerFinder && buyerEnabled()) {
+        resources.set(el, { resource_type: 'finder', placement: 'installation_finder',
+          resource_instance_id: instance(view, 'finder') });
+        // A long result list can never reach half visibility. Measure the controls.
+        const finderControls = el.querySelector('[role="search"]') ?? el;
+        resources.set(finderControls, resources.get(el)!);
+        exposed.observe(finderControls);
+      }
+      // The finder can contain hundreds of destinations in closed disclosures.
+      // Observe the finder as one resource, then measure actual selections below.
+      if (el.dataset.buyerLink) continue;
       if (el.dataset.mapSurface && !el.hasAttribute('data-map-owner')) exposed.observe(el);
       if (el.dataset.mapAction) continue;
       if (el instanceof HTMLAnchorElement) {
@@ -173,6 +207,20 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
     const el = event.target instanceof Element ? event.target.closest<HTMLElement>('a, button, [data-map-action]') : null;
     if (!el) return;
     const new_tab = Boolean(mouse.metaKey || mouse.ctrlKey || mouse.shiftKey || mouse.button === 1 || el.getAttribute('target') === '_blank');
+    if (el instanceof HTMLAnchorElement && el.dataset.buyerLink && buyerEnabled()) {
+      const target = destination(el);
+      if (!target?.destination_path || target.target_type !== 'article') return;
+      const installation = el.dataset.installationId;
+      const selected = el.dataset.buyerLink === 'installation';
+      if (selected && (!installation || !/^[a-z][a-z0-9-]{1,79}$/.test(installation))) return;
+      emit(selected ? 'installation_selected' : 'article_link_clicked', {
+        ...target, action: 'select', surface: 'finder', new_tab,
+        ...(selected && { installation_id: installation }),
+        cta_position: 'installation_finder', cta_id: selected ? 'buyer_installation' : 'buyer_state',
+        cta_instance_id: instance(view, 'finder:' + target.destination_path),
+      });
+      return;
+    }
     const action = token(el.dataset.mapAction);
     if (action && ['select','filter','zoom','pan'].includes(action)) {
       const ctx = mapContext(el);
@@ -197,6 +245,13 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
       emit(cta.target_type === 'article' ? 'article_link_clicked' : 'cta_clicked', { ...cta, new_tab });
     }
   }
+  function filter(event: Event) {
+    if (!(event.target instanceof Element) || !buyerEnabled()) return;
+    const finder = event.target.closest('[data-buyer-finder]');
+    const item = finder && resources.get(finder);
+    const action = (event as CustomEvent).detail?.filter;
+    if (item && ['search', 'branch', 'state'].includes(action)) emit('resource_action', { ...item, action });
+  }
   function calculated(event: Event) {
     const item = event.target instanceof Element ? resources.get(event.target) : null;
     if (item?.resource_type === 'calculator') emit('resource_action', { ...item, action: 'calculate' });
@@ -214,6 +269,7 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
     scan();
   });
   watch.observe(root, { subtree: true, childList: true, attributeFilter: ['href'] });
+  root.addEventListener('vpcs:finder-filter', filter);
   root.addEventListener('vpcs:calculated', calculated);
   root.addEventListener('click', clicked, true);
   root.addEventListener('auxclick', clicked, true);
@@ -228,6 +284,7 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
     stopReading = watchReading(root as Element, emit);
   }
   return () => {
+    root.removeEventListener('vpcs:finder-filter', filter);
     root.removeEventListener('vpcs:calculated', calculated);
     watch.disconnect();
     exposed.disconnect();

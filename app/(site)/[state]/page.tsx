@@ -1,3 +1,6 @@
+import { DirectoryHeading, DirectoryNav, DirectoryGuides } from '@/components/StatePage/BuyerDirectory';
+import { buyerMarketEnabled } from '@/lib/blog/market-release';
+import { getBuyerStateGuides } from '@/lib/blog/buyer-guides';
 import StatePageHeroSection from "@/components/StatePage/StatePaheHeroSection/StatePageHeroSection";
 import StatePageHeroSecondSection from "@/components/StatePage/StatePageHeroSecondSection/StatePageHeroSecondSection";
 import StatePageVaLoan from "@/components/StatePage/StatePageVaLoan/StatePageVaLoan";
@@ -94,7 +97,9 @@ export default async function StatePage(props: { params: Promise<{ state: string
   const stateName = state_data.state_name;
   const agentCount = agents_data.records.length;
   const lenderCount = lenders_data.records.length;
-  const guidePosts = getStateGuidePosts(state, 6);
+  const buyers = buyerMarketEnabled(state);
+  const guidePosts = buyers ? getBuyerStateGuides(state) : getStateGuidePosts(state, 6);
+  const cities = Object.keys(formatted_data).toSorted();
 
   const localBusinessJsonLd = buildStateLocalBusiness({
     stateName,
@@ -137,41 +142,58 @@ export default async function StatePage(props: { params: Promise<{ state: string
       <StatePageHeroSection
         stateName={state_data?.state_name || 'Unknown'}
         stateImage={state_data?.state_map}
-        cityList={Object.keys(formatted_data).toSorted()}
+        cityList={cities}
         stateSlug={state}
         stateCode={state_code}
       />
+      {buyers && <DirectoryNav name={stateName} slug={state} />}
       <StatePageHeroSecondSection
         stateName={state_data?.state_name || 'Unknown'}
         stateCode={state_code}
         stateSlug={state}
       />
       <StatePageViewedTracker stateCode={state_code} stateSlug={state} />
-      <StatePageVaLoan cityName={state_data?.state_name || 'Unknown'} lendersData={lenders_data} state={state} />
-      <StatePageCTA cityName={state_data?.state_name || 'Unknown'} stateSlug={state} />
-
-      <StatePageRelatedGuides
-        stateName={stateName}
-        guides={guidePosts}
-        stateSlug={state}
-        stateCode={state_code}
-      />
-
-      {Object.keys(formatted_data).length === 0 ? (
-        <section className="bg-[#F4F4F4] px-5 py-12 text-center">
-          <h2 className="text-[#292F6C] text-[31px] font-bold">
-            {stateName} Real Estate Agents
-          </h2>
-          <p className="text-[#515151] text-[18px] mt-4">
-            No agents are currently listed for this state. Contact us and we will help find the right match.
-          </p>
-        </section>
+      {buyers ? (
+        <>
+          <DirectoryHeading name={stateName} slug={state} cities={cities} />
+          {cities.map(city => (
+            <StatePageCityAgents key={city} city={city} agent_data={formatted_data[city] ?? []} state={state} />
+          ))}
+          <StatePageVaLoan cityName={state_data?.state_name || 'Unknown'} lendersData={lenders_data} state={state} />
+          <StatePageCTA cityName={stateName} stateSlug={state} />
+          <DirectoryGuides name={stateName} slug={state} guides={guidePosts} />
+        </>
       ) : (
-        Object.entries(formatted_data)
-          .toSorted(([left], [right]) => left.localeCompare(right))
-          .map(([cityName, agents]) => (
-            <StatePageCityAgents key={cityName} city={cityName} agent_data={agents} state={state} />
-          ))
+        <>
+          <StatePageVaLoan cityName={state_data?.state_name || 'Unknown'} lendersData={lenders_data} state={state} />
+          <StatePageCTA cityName={state_data?.state_name || 'Unknown'} stateSlug={state} />
+
+          <StatePageRelatedGuides
+            stateName={stateName}
+            guides={guidePosts}
+            stateSlug={state}
+            stateCode={state_code}
+          />
+
+          <div id="agents" tabIndex={-1} className="scroll-mt-32">
+          {Object.keys(formatted_data).length === 0 ? (
+            <section className="bg-[#F4F4F4] px-5 py-12 text-center">
+              <h2 className="text-[#292F6C] text-[31px] font-bold">
+                {stateName} Real Estate Agents
+              </h2>
+              <p className="text-[#515151] text-[18px] mt-4">
+                No agents are currently listed for this state. Contact us and we will help find the right match.
+              </p>
+            </section>
+          ) : (
+            Object.entries(formatted_data)
+              .toSorted(([left], [right]) => left.localeCompare(right))
+              .map(([cityName, agents]) => (
+                <StatePageCityAgents key={cityName} city={cityName} agent_data={agents} state={state} />
+              ))
+          )}
+          </div>
+        </>
       )}
 
       <StatePageLetFindAgent stateSlug={state} stateCode={state_code} />

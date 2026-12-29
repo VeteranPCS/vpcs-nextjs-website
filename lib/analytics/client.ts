@@ -1,6 +1,8 @@
 'use client';
 
 import posthog from 'posthog-js';
+import { enabledForBuyer, sendBuyerEvent } from './buyer-gtm';
+import { measurementEnabled, postHogPermission } from './measurement';
 import { customerJourney } from './journey-client';
 import {
   ANALYTICS_SCHEMA_VERSION,
@@ -28,6 +30,7 @@ export type AnalyticsEventName =
   | 'installation_selected'
   | 'article_link_clicked'
   | 'directory_ready'
+  | 'directory_section_visible'
   | 'form_ready'
   | 'form_input_started'
   | 'form_attempt_status'
@@ -36,6 +39,7 @@ export type AnalyticsEventName =
   | 'blog_search_submitted'
   | 'blog_search_results'
   | 'homepage_location_search_completed'
+  | 'va_loan_calculated'
   | 'bah_calculator_used'
   | 'moving_bonus_calculated'
   | 'calculator_cta_clicked'
@@ -65,6 +69,7 @@ const EVENT_STAGE: Record<AnalyticsEventName, JourneyStage> = {
   installation_selected: 'mid',
   article_link_clicked: 'top',
   directory_ready: 'mid',
+  directory_section_visible: 'mid',
   form_ready: 'mid',
   form_input_started: 'mid',
   form_attempt_status: 'mid',
@@ -72,6 +77,7 @@ const EVENT_STAGE: Record<AnalyticsEventName, JourneyStage> = {
   blog_search_submitted: 'top',
   blog_search_results: 'top',
   homepage_location_search_completed: 'top',
+  va_loan_calculated: 'top',
   bah_calculator_used: 'top',
   moving_bonus_calculated: 'top',
   calculator_cta_clicked: 'mid',
@@ -101,6 +107,21 @@ export function captureAnalyticsEvent(
   event: AnalyticsEventName,
   properties: AnalyticsProperties = {},
 ): void {
+  if (typeof window !== 'undefined' && window.vpcsAnalyticsConsent === 'denied') return;
+  let eligible = false;
+  if (properties.measurement_version === 2 || process.env.NEXT_PUBLIC_BUYER_MARKETS) {
+    const v2 = properties.measurement_version === 2;
+    const measurable = measurementEnabled();
+    if (v2 && !measurable) return;
+    if (measurable) {
+      try {
+        const path = typeof properties.source_page_path === 'string' ? properties.source_page_path : location.pathname;
+        eligible = enabledForBuyer(path, properties);
+        if (eligible) sendBuyerEvent(event, properties);
+      } catch { /* A blocked secondary provider cannot stop primary delivery. */ }
+    }
+    if (v2 && postHogPermission() !== 'allowed') return;
+  }
   try {
     const context = getClientAnalyticsContext();
     const props = sanitizeAnalyticsProperties({
@@ -109,6 +130,7 @@ export function captureAnalyticsEvent(
       vpcs_visitor_id: context.vpcs_visitor_id,
       source_page_path: context.source_page_path,
       ...properties,
+      ...(eligible && properties.measurement_version === 2 ? { buyer_consent: true } : {}),
     });
 
     posthog.capture(event, props);

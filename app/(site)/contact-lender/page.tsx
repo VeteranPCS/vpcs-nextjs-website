@@ -3,8 +3,8 @@ import type { LeadSubmissionFields } from '@/lib/leads/captcha-types';
 import { useEffect, useState } from "react";
 import ContactLender from "@/components/ContactLender/ContactLender";
 import { submitContactLenderLead } from "./actions";
-import { sendGTMEvent } from "@next/third-parties/google";
-import { normalizeStateCode, normalizeStateSlug } from "@/lib/states";
+import { trackContactResponse } from '@/lib/analytics/contact-success';
+import { normalizeStateCode } from "@/lib/states";
 import { ContactLenderFormData } from "@/types";
 import { formTrackingPayload } from "@/lib/analytics/client";
 import type { CustomerSubmitResult } from "@/lib/leads/submission-outcome";
@@ -25,11 +25,7 @@ export default function ContactLenderPage() {
     try { tracking = formTrackingPayload('contact_lender'); } catch { /* Optional attribution. */ }
     const result = await submitContactLenderLead({ ...formData, ...tracking }, fullQueryString);
     if (result.outcome === 'accepted') {
-      try { sendGTMEvent({
-        event: "conversion_contact_lender",
-        agent_id: queryParams.get("id") || "",
-        state: normalizeStateSlug(queryParams.get("state")) || "",
-      }); } catch { /* Optional conversion telemetry. */ }
+      trackContactResponse('lender', queryParams.get("state"), result.submissionId);
     }
     return result;
   };

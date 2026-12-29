@@ -1,5 +1,7 @@
 "use client";
 
+import { buyerMarketEnabled } from '@/lib/blog/market-release';
+import TrackedCtaLink from '@/components/common/TrackedCtaLink';
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Button from "@/components/common/Button";
@@ -60,6 +62,7 @@ const LenderBio = ({ bio }: { bio: string }) => {
 };
 
 const StatePageVaLoan = ({ cityName, lendersData, state }: { cityName: string, lendersData: LendersData, state: string }) => {
+  const buyers = buyerMarketEnabled(state);
   const lenderContactHref = (lender: Lenders) => buildContactCtaHref({
     firstName: lender.FirstName,
     salesforceId: lender.AccountId_15__c,
@@ -77,16 +80,22 @@ const StatePageVaLoan = ({ cityName, lendersData, state }: { cityName: string, l
     <div>
       <div className="container mx-auto md:py-12 py-5 md:px-0 px-5">
         <div className="text-center">
-          <h2 className="text-[#292F6C] text-center md:text-[44px] text-[31px] font-bold md:w-[600px] w-full mx-auto">
+          <h2 id="lenders" tabIndex={-1}
+            data-directory-section={buyers ? 'lender' : undefined}
+            className="scroll-mt-32 text-[#292F6C] text-center md:text-[44px] text-[31px] font-bold md:w-[600px] w-full mx-auto">
             {cityName} VA Loan Experts
           </h2>
           <div className="bg-[#7E1618] rounded-full py-1 w-20 mx-auto my-5"></div>
           <p className="text-[#515151] text-center md:text-[18px] text-[14px] font-normal xl:max-w-[1300px] px-5 xl:px-0 w-full mx-auto">
-            VA loan intricacies can be overwhelming. At VeteranPCS, we
-            facilitate your connection with specialized VA loan experts, who
-            will not only guide you expertly but also ensure that all potential
-            benefits are maximized and costly errors are avoided.
+            {buyers ? 'Discuss your move timeline and financing questions with a VA lender.' :
+              'VA loan intricacies can be overwhelming. At VeteranPCS, we facilitate your connection with specialized VA loan experts, who will not only guide you expertly but also ensure that all potential benefits are maximized and costly errors are avoided.'}
           </p>
+          {buyers && <TrackedCtaLink href={buildContactCtaHref({stateSlug:state,form:'lender'})}
+            className="inline-flex items-center min-h-11 text-[#292F6C] underline underline-offset-4"
+            cta={{ctaId:'directory_lender_match',ctaPosition:'lender_heading',ctaIntent:'contact_lender',
+              ctaComponent:'directory_heading',pageType:'state_page',stateSlug:state,partnerType:'lender'}}>
+            Help me find a lender in {cityName}
+          </TrackedCtaLink>}
         </div>
         <div className="grid lg:grid-cols-2 grid-cols-1 items-start justify-between gap-10 mt-10">
           {lendersData.records.length === 0

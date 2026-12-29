@@ -102,6 +102,42 @@ export default function ConciergeWidget() {
   const wasNearBottomRef = useRef<boolean>(true);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
 
+  // The article action bar already has its own clearance. Where a floating
+  // launcher would cover the finder or property-state choices, temporarily
+  // yield that space. The open panel and its focus management stay untouched.
+  useEffect(() => {
+    const launcher = launcherRef.current;
+    if (!launcher || isOpen || !hasBlogStickyCta || typeof IntersectionObserver === 'undefined') return;
+    const sections = document.querySelectorAll('#buyer-help, [data-buyer-finder]');
+    if (!sections.length) return;
+
+    let observer: IntersectionObserver;
+    function observeFootprint(button: HTMLButtonElement) {
+      observer?.disconnect();
+      const box = button.getBoundingClientRect();
+      // Limit observation to the button's actual footprint, including safe-area
+      // offsets. Its CSS visibility changes do not change that rectangle.
+      const margins = [-box.top, box.right - innerWidth, box.bottom - innerHeight, -box.left];
+      const touching = new Set<Element>();
+      observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) touching.add(entry.target);
+          else touching.delete(entry.target);
+        }
+        button.toggleAttribute('data-clear-buyer-controls', touching.size > 0);
+      }, { rootMargin: margins.map(margin => (margin + 6) + 'px').join(' ') });
+      sections.forEach(section => observer.observe(section));
+    }
+    const resize = () => observeFootprint(launcher);
+    resize();
+    window.addEventListener('resize', resize);
+    return () => {
+      window.removeEventListener('resize', resize);
+      observer.disconnect();
+      launcher.removeAttribute('data-clear-buyer-controls');
+    };
+  }, [pathname, hasBlogStickyCta, isOpen]);
+
   const pageContextRef = useRef<PageContextHolder>({
     path: undefined,
     topic: undefined,

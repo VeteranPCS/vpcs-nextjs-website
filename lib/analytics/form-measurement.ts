@@ -1,5 +1,5 @@
 import { captureAnalyticsEvent } from './client';
-import { fields, instance, measurementEnabled, type View } from './measurement';
+import { fields, instance, measurementEnabled, postHogPermission, type View } from './measurement';
 
 export type CustomerForm = 'contact_agent' | 'contact_lender';
 
@@ -27,7 +27,7 @@ export function measureForm(view: View, formId: CustomerForm) {
           return measurementEnabled() ? fields(view, { ...base, attempt_id, recovery }) : {};
         },
         bridge() {
-          if (!measurementEnabled() || recovery) return {};
+          if (!measurementEnabled() || recovery || postHogPermission() !== 'allowed') return {};
           return { form_instance_id: key, view_id: view.id, attempt_id, measurement_version: 2 };
         },
         status(outcome: 'challenge_pending' | 'dispatched' | 'client_error' | 'accepted_response') {

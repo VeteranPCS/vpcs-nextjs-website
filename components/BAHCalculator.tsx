@@ -95,7 +95,9 @@ export default function BAHCalculator({ fullPage = false }: { fullPage?: boolean
                 return;
             }
             setResult({ data, submitted });
-            sendGTMEvent({ event: 'bah_calculator_use', bah_zip_prefix: zipPrefix(submitted.zipCode), bah_paygrade: ranks[Number(submitted.rank) - 1] });
+            try {
+                if (window.vpcsAnalyticsConsent !== 'denied') sendGTMEvent({ event: 'bah_calculator_use' });
+            } catch { /* A blocked analytics provider cannot invalidate an estimate. */ }
             captureAnalyticsEvent('bah_calculator_used', {
                 zip_prefix: zipPrefix(submitted.zipCode),
                 paygrade: ranks[Number(submitted.rank) - 1],

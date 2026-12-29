@@ -100,6 +100,7 @@ export async function runNext(command, requestedProfile, args, { fixture = false
         if (config.profile !== 'mock') throw new Error('Browser fixtures require the isolated mock profile.');
         env.LEAD_DRY_RUN = '1';
         env.VPCS_BROWSER_FIXTURE = '1';
+        if (process.env.E2E_BUYER_MARKETS === '1') env.NEXT_PUBLIC_BUYER_MARKETS = 'all';
         env.NEXT_PUBLIC_CONCIERGE_ENABLED = '1';
         if (process.env.E2E_POSTHOG_LOCAL_CAPTURE === '1') {
             // The browser suite intercepts ingestion; never use a real project token.

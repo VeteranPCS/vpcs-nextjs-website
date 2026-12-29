@@ -3,3 +3,5 @@
 @media (min-width: 1200px) {
   .blogLauncher { bottom: 24px; }
 }
+/* Keep the launcher's footprint stable and never hide a focused control. */
+.blogLauncher[data-clear-buyer-controls]:not(:focus) { visibility: hidden; }

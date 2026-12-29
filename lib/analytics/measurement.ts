@@ -1,17 +1,27 @@
 import posthog from 'posthog-js';
+import { grantedForBuyers } from './buyer-gtm';
 import { safeSessionEntryPath } from './journey-attribution';
 import { shouldInitializePostHog } from './posthog-before-send';
 import type { AnalyticsProperties } from './sanitizer';
 
 // This layer is additive. Legacy analytics, CRM dispatch and the opt-in
 // session attribution experiment do not depend on its availability.
+// A recorded opt-out is a hard veto. A missing or unavailable provider is
+// different: only an explicit, current site grant can authorize the fallback.
+export function postHogPermission(): 'allowed' | 'denied' | 'unavailable' {
+  try {
+    const denied = posthog.has_opted_out_capturing();
+    return denied === false ? 'allowed' : denied === true ? 'denied' : 'unavailable';
+  } catch { return 'unavailable'; }
+}
 export function measurementEnabled(): boolean {
   try {
     return process.env.NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED === '1'
       && typeof window !== 'undefined'
       && shouldInitializePostHog(location.hostname)
       && typeof crypto.randomUUID === 'function'
-      && posthog.has_opted_out_capturing() === false
+      && window.vpcsAnalyticsConsent !== 'denied'
+      && (postHogPermission() === 'allowed' || (grantedForBuyers() && postHogPermission() === 'unavailable'))
       && Boolean(window.localStorage && window.sessionStorage);
   } catch { return false; }
 }
@@ -67,10 +77,17 @@ export function bindView(start: (view: View) => void | (() => void)) {
   }
   const hide = () => { unmount(); current = undefined; };
   const show = (event: PageTransitionEvent) => { if (event.persisted) mount(); };
+  const refresh = () => {
+    // Never replay pre-consent interaction or resume a withdrawn view.
+    hide();
+    mount();
+  };
   mount();
+  window.addEventListener('vpcs:analytics-consent', refresh);
   window.addEventListener('pagehide', hide);
   window.addEventListener('pageshow', show);
   return () => {
+    window.removeEventListener('vpcs:analytics-consent', refresh);
     window.removeEventListener('pagehide', hide);
     window.removeEventListener('pageshow', show);
     unmount();

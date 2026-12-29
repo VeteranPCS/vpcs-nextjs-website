@@ -1,5 +1,5 @@
 {
-  "contentHash": "bee1852e7ee1fbae357e6a98b3360364373433905f267161759ced4fcbf559a1",
+  "contentHash": "767958a0da7cfa03572763e27b9bd0aacb94203ad9852723fe32438e04b436bd",
   "totalPosts": 446,
   "byComponent": {
     "Financial Guidance": [
@@ -931,11 +931,14 @@
       "alabama-military-bases",
       "alabama-veteran-property-tax-exemptions-2026",
       "army-bases-in-alabama",
+      "best-neighborhoods-redstone-arsenal-military",
       "buying-a-home-montgomery-alabama-va-loan",
+      "pcs-redstone-arsenal-huntsville-guide",
       "pcs-to-fort-rucker-2026-guide",
       "pcs-to-maxwell-afb-montgomery-2026-guide",
       "prattville-millbrook-wetumpka-maxwell-afb",
-      "settling-down-pcsing-to-birmingham-alabama-with-the-military"
+      "settling-down-pcsing-to-birmingham-alabama-with-the-military",
+      "va-loan-huntsville-madison-county-2026"
     ],
     "alaska": [
       "air-force-bases-in-alaska",
@@ -1315,10 +1318,10 @@
     ]
   },
   "stateCoverage": {
-    "resolved": 287,
+    "resolved": 290,
     "bySource": {
       "author-state-slug": 3,
-      "frontmatter-state-slug": 264,
+      "frontmatter-state-slug": 267,
       "slug-heuristic": 19,
       "state-map-post": 1
     },
@@ -1355,7 +1358,6 @@
       "pcs-high-value-inventory",
       "pcs-inconvenience-claim-guide",
       "pcs-moves-buying-or-selling-during-relocation",
-      "pcs-redstone-arsenal-huntsville-guide",
       "pcs-rental-move-out-inspection",
       "pcs-to-bremerton-naval-base-kitsap-2026-guide",
       "pcs-to-kitsap-county-five-things-military-families",
@@ -2063,7 +2065,7 @@
     },
     {
       "slug": "alabama-military-bases",
-      "title": "What Military Bases are in Alabama?",
+      "title": "What Military Bases Are in Alabama?",
       "url": "/blog/alabama-military-bases",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -2072,26 +2074,23 @@
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "Alabama is home to over 100,000 active-duty military personnel and their families. The military community in Alabama is diverse and close-knit, bringing together service members from across the country and around the world.",
+      "description": "Find the city and entrance for your assignment, then compare nearby towns before you tour homes.",
       "publishedAt": "2023-09-19T03:34:43.000Z",
-      "updatedAt": "2026-11-25T00:00:00.000Z",
-      "primaryKeyword": "army forts in alabama",
+      "updatedAt": "2026-12-29T08:30:00-08:00",
+      "primaryKeyword": "military bases in alabama",
       "secondaryKeywords": [
         "air force base alabama",
         "alabama army base",
+        "alabama military installations",
         "fort rucker alabama",
-        "military base alabama",
-        "military bases in alabama"
+        "military base alabama"
       ],
       "h2Outline": [
-        "List of Military Bases in Alabama",
-        "1. Anniston Army Depot",
-        "2. Fort Rucker (Formerly Fort Novosel)",
-        "3. Maxwell Air Force Base & Gunter Annex",
-        "4. Redstone Arsenal",
-        "5. USCG Sector Mobile",
-        "Moving to Alabama? We Can Help!",
-        "Where Military Families Live Near Alabama's Bases"
+        "Alabama military bases by city and branch",
+        "Where should you look for a home near Maxwell or Gunter?",
+        "Which Army installation is on your orders?",
+        "Which Coast Guard location is in Mobile?",
+        "What should you check before you travel?"
       ]
     },
     {
@@ -2258,7 +2257,7 @@
     },
     {
       "slug": "army-bases-in-alabama",
-      "title": "PCS Housing Near Redstone Arsenal, Fort Rucker and Anniston",
+      "title": "Army Bases in Alabama and Where to Buy Near Each Post",
       "url": "/blog/army-bases-in-alabama",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -2268,10 +2267,10 @@
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "Moving to an Army post in Alabama? Compare nearby towns and 2026 housing pay, and see what to consider before you rent or buy.",
+      "description": "Choose a starting point in Huntsville, the Wiregrass or east Alabama and compare two homes on the same terms.",
       "publishedAt": "2026-11-19T09:00:00.000Z",
-      "updatedAt": "2026-11-25T00:00:00.000Z",
-      "primaryKeyword": "alabama army pcs housing",
+      "updatedAt": "2026-12-29T08:30:00-08:00",
+      "primaryKeyword": "army bases in alabama",
       "secondaryKeywords": [
         "alabama army bah",
         "anniston army depot housing",
@@ -2279,13 +2278,11 @@
         "redstone arsenal housing"
       ],
       "h2Outline": [
-        "Where to Look for Housing Near Alabama Army Posts",
-        "Redstone Arsenal",
-        "Fort Rucker",
-        "Anniston Army Depot",
-        "What BAH Covers Near Alabama Army Bases",
-        "Buying a Home Near Alabama Army Bases",
-        "Frequently Asked Questions"
+        "Which towns should you compare?",
+        "Redstone Arsenal near Huntsville",
+        "Fort Rucker near Enterprise, Daleville and Ozark",
+        "Anniston Army Depot near Anniston and Oxford",
+        "How much of the monthly cost will BAH cover?"
       ]
     },
     {
@@ -2873,19 +2870,19 @@
     },
     {
       "slug": "best-neighborhoods-redstone-arsenal-military",
-      "title": "Best Neighborhoods Near Redstone Arsenal for Military Families (2026)",
+      "title": "Where to Live Near Redstone Arsenal for Your Daily Drive",
       "url": "/blog/best-neighborhoods-redstone-arsenal-military",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
-      "stateSlug": null,
-      "stateSource": null,
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "Compare Madison, Hampton Cove, Harvest, Meridianville, Athens, and South Huntsville by schools, commute, and typical home value before your Redstone PCS.",
+      "description": "Build a two-day house hunt around Redstone’s entrances, school pickup and the errands you do every week.",
       "publishedAt": "2026-05-20T12:00:00.000Z",
-      "updatedAt": "2026-06-18T12:00:00.000Z",
+      "updatedAt": "2026-12-29T08:30:00-08:00",
       "primaryKeyword": "best neighborhoods near redstone arsenal",
       "secondaryKeywords": [
         "hampton cove military families",
@@ -2895,15 +2892,9 @@
         "where to live near redstone arsenal"
       ],
       "h2Outline": [
-        "Neighborhoods at a Glance",
-        "Madison: Best for Schools and Resale",
-        "Hampton Cove and Owens Cross Roads: Master-Planned and Spacious",
-        "Harvest and Monrovia: Best Value for New Construction",
-        "Meridianville: Rural and Affordable",
-        "Athens: Lower Taxes, Fast Growth",
-        "South Huntsville, Jones Valley, and Blossomwood: Established and Central",
-        "A Quick Note on Schools and Living On Post",
-        "How to Decide"
+        "Six areas to compare near Redstone Arsenal",
+        "How do you confirm a school zone?",
+        "A two-day plan for comparing homes"
       ]
     },
     {
@@ -3239,7 +3230,7 @@
       ],
       "description": "Work back from your report date to plan your offer, inspection, cash needs and first night in Montgomery.",
       "publishedAt": "2026-12-13T02:00:00-08:00",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-29T08:30:00-08:00",
       "primaryKeyword": "VA loan in Montgomery Alabama",
       "secondaryKeywords": [
         "Maxwell AFB home buying",
@@ -6985,39 +6976,34 @@
     },
     {
       "slug": "pcs-redstone-arsenal-huntsville-guide",
-      "title": "PCSing to Redstone Arsenal: The Complete 2026 Guide for Military Families Moving to Huntsville",
+      "title": "PCS to Redstone Arsenal in Huntsville, Alabama",
       "url": "/blog/pcs-redstone-arsenal-huntsville-guide",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
-      "stateSlug": null,
-      "stateSource": null,
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "A complete Redstone Arsenal PCS guide covering SPACECOM, in-processing, housing, BAH, schools, VA loans, taxes, and local life in Huntsville.",
+      "description": "Plan the first week at Redstone and the daily drive you’ll have after you unpack.",
       "publishedAt": "2026-05-23T12:00:00.000Z",
-      "updatedAt": "2026-06-18T12:00:00.000Z",
+      "updatedAt": "2026-12-29T08:30:00-08:00",
       "primaryKeyword": "pcs to redstone arsenal",
       "secondaryKeywords": [
-        "huntsville bah 2026",
         "moving to huntsville military",
+        "redstone arsenal gate access",
         "redstone arsenal housing",
         "redstone arsenal pcs guide",
         "space command huntsville move"
       ],
       "h2Outline": [
-        "The SPACECOM Move: What It Means for the Huntsville Housing Market",
-        "Redstone Arsenal at a Glance",
-        "In-Processing and Temporary Lodging",
-        "Your BAH at Redstone: A Quick Snapshot",
-        "Neighborhoods at a Glance",
-        "The Three School Systems",
-        "Cost of Living, Taxes, and Climate",
-        "Using Your VA Loan in Huntsville",
-        "Is Now a Good Time to Buy?",
-        "Things to Do",
-        "Putting It All Together"
+        "Which gate at Redstone Arsenal should I use?",
+        "What if you’re moving with U.S. Space Command?",
+        "Your first week in Huntsville",
+        "Should you look in Huntsville or Madison?",
+        "How do you compare costs before an offer?",
+        "What if you can’t make a second trip?"
       ]
     },
     {
@@ -8279,7 +8265,7 @@
     },
     {
       "slug": "pcs-to-fort-rucker-2026-guide",
-      "title": "PCS to Fort Rucker: A 2026 Guide for Military Families in Southeast Alabama",
+      "title": "PCS to Fort Rucker, Alabama and Where to Live Near the Gates",
       "url": "/blog/pcs-to-fort-rucker-2026-guide",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -8289,9 +8275,9 @@
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "A 2026 guide for military families moving to Fort Rucker, covering where to live, BAH, schools, healthcare, and life in southeast Alabama's Wiregrass region.",
+      "description": "Compare three approaches to post and work out whether a purchase fits your training or duty schedule.",
       "publishedAt": "2026-04-24T09:00:00.000Z",
-      "updatedAt": "2026-06-22T00:00:00.000Z",
+      "updatedAt": "2026-12-29T08:30:00-08:00",
       "primaryKeyword": "pcs to fort rucker",
       "secondaryKeywords": [
         "enterprise alabama military families",
@@ -8302,14 +8288,11 @@
         "where to live near fort rucker"
       ],
       "h2Outline": [
-        "What and Where Is Fort Rucker?",
-        "Where to Live When PCSing to Fort Rucker",
-        "Fort Rucker BAH and the Cost of Living",
-        "Schools Near Fort Rucker",
-        "Healthcare: Lyster Army Health Clinic",
-        "Climate and Things to Do",
-        "Plan Your PCS to Fort Rucker",
-        "Frequently Asked Questions"
+        "Is Fort Novosel the same place as Fort Rucker?",
+        "Where to live near Fort Rucker",
+        "Does buying make sense during flight school?",
+        "How do you build a Fort Rucker housing budget?",
+        "School, care and moving day"
       ]
     },
     {
@@ -9122,7 +9105,7 @@
     },
     {
       "slug": "pcs-to-maxwell-afb-montgomery-2026-guide",
-      "title": "PCS to Maxwell AFB: A 2026 Guide for Military Families in Montgomery, Alabama",
+      "title": "PCS to Maxwell AFB and Gunter Annex in Montgomery, Alabama",
       "url": "/blog/pcs-to-maxwell-afb-montgomery-2026-guide",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -9132,9 +9115,9 @@
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "A 2026 guide for military families moving to Maxwell AFB, covering where to live, BAH, schools, healthcare, and life in Montgomery, Alabama.",
+      "description": "Start with the gate you’ll use most days, then match your house hunt to your report date.",
       "publishedAt": "2026-03-13T09:00:00.000Z",
-      "updatedAt": "2026-06-22T00:00:00.000Z",
+      "updatedAt": "2026-12-29T08:30:00-08:00",
       "primaryKeyword": "pcs to maxwell afb",
       "secondaryKeywords": [
         "maxwell afb bah",
@@ -9144,14 +9127,11 @@
         "where to live near maxwell afb"
       ],
       "h2Outline": [
-        "What and Where Is Maxwell AFB?",
-        "Where to Live When PCSing to Maxwell AFB",
-        "Maxwell AFB BAH and the Cost of Living",
-        "Schools Near Maxwell AFB",
-        "Healthcare: 42nd Medical Group",
-        "Climate and Things to Do",
-        "Plan Your PCS to Maxwell AFB",
-        "Frequently Asked Questions"
+        "Check in at Maxwell or Gunter",
+        "Where to live near Maxwell AFB",
+        "Can you buy a home during an Air University assignment?",
+        "Schools and health care in Montgomery",
+        "A plan for your last day of house hunting"
       ]
     },
     {
@@ -11157,7 +11137,7 @@
       ],
       "description": "Try a weekday in each town, from the drive to Maxwell or Gunter to school pickup and the trip home.",
       "publishedAt": "2026-12-16T02:00:00-08:00",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-29T08:30:00-08:00",
       "primaryKeyword": "Prattville vs Millbrook vs Wetumpka",
       "secondaryKeywords": [
         "Gunter Annex commute",
@@ -13421,33 +13401,32 @@
     },
     {
       "slug": "va-loan-huntsville-madison-county-2026",
-      "title": "Using Your VA Loan to Buy a Home in Huntsville (Madison County, 2026)",
+      "title": "Buying a Home in Huntsville With a VA Loan",
       "url": "/blog/va-loan-huntsville-madison-county-2026",
       "component": "VA Loan Help",
       "componentSlug": "va-loan-help",
-      "stateSlug": null,
-      "stateSource": null,
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "PCS Help",
         "VA Loan Help"
       ],
-      "description": "Learn how VA loan entitlement, Madison County limits, the funding fee, Alabama tax breaks, and Redstone-area jobs affect a Huntsville home purchase.",
+      "description": "See how keeping your current home changes the questions to ask before you buy in the Huntsville area.",
       "publishedAt": "2026-06-01T12:00:00.000Z",
-      "updatedAt": "2026-06-18T12:00:00.000Z",
+      "updatedAt": "2026-12-29T08:30:00-08:00",
       "primaryKeyword": "va loan huntsville",
       "secondaryKeywords": [
         "alabama veteran property tax exemption",
-        "madison county va loan limit 2026",
-        "va funding fee 2026",
+        "madison county va loan limit",
+        "va funding fee",
         "va loan entitlement huntsville"
       ],
       "h2Outline": [
-        "The 2026 Madison County VA Loan Limit",
-        "Full vs. Partial Entitlement",
-        "The VA Funding Fee (and the Disabled-Veteran Waiver)",
-        "Alabama's Tax Breaks for Veterans",
-        "From Active Duty to a Civilian Redstone Job: Your Eligibility Still Counts",
-        "Putting It All Together"
+        "Does Madison County have a VA loan limit?",
+        "What if your current home hasn’t sold?",
+        "Which costs can change before closing?",
+        "Comparing offers on the same home",
+        "Before you set a move-in date"
       ]
     },
     {

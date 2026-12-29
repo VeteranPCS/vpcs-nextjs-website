@@ -1,0 +1,64 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import VaLoanCalculatorPage from '@/app/(site)/va-loan-calculator/page';
+import BAHCalculator from '@/components/BAHCalculator';
+import { committedView } from '../measurement';
+
+const sdk = vi.hoisted(() => ({ capture: vi.fn(), has_opted_out_capturing: () => false }));
+vi.mock('posthog-js', () => ({ default: sdk }));
+vi.mock('react-chartjs-2', () => ({ Line: () => null, Doughnut: () => null }));
+vi.mock('@next/third-parties/google', () => ({ sendGTMEvent() { throw Error('blocked legacy tag'); } }));
+const layer: { event: string }[] = [];
+beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED', '1');
+  vi.stubEnv('NEXT_PUBLIC_POSTHOG_ENABLE_LOCAL_CAPTURE', '1');
+  vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', 'all');
+  vi.stubGlobal('dataLayer', layer);
+  window.vpcsAnalyticsConsent = 'granted';
+  layer.length = 0;
+  sdk.capture.mockReset();
+});
+afterEach(() => {
+  cleanup();
+  delete window.vpcsAnalyticsConsent;
+  history.replaceState(null, '', '/');
+  committedView();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+describe('buyer calculators', () => {
+  it('counts one adjusted estimate per activation, excluding defaults, invalid results and raw values', () => {
+    vi.useFakeTimers();
+    history.replaceState(null, '', '/va-loan-calculator');
+    render(<VaLoanCalculatorPage />);
+    const input = screen.getByLabelText('Home Value:');
+    const adjust = (value: string) => {
+      fireEvent.change(input, { target: { value } });
+      act(() => vi.advanceTimersByTime(700));
+    };
+    act(() => vi.advanceTimersByTime(700));
+    adjust('0');
+    expect(layer).toHaveLength(0);
+    adjust('375000');
+    adjust('411990');
+    expect(layer.map(e => e.event)).toEqual(['vpcs_va_loan_calculated']);
+    expect(sdk.capture).toHaveBeenCalledOnce();
+    expect(JSON.stringify([layer, sdk.capture.mock.calls])).not.toMatch(/375000|411990/);
+  });
+  it('keeps a valid BAH estimate when a legacy tag fails, with no calculator inputs in GA4', async () => {
+    history.replaceState(null, '', '/bah-calculator');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true,
+      data: { year: '2026', zipCode: '12345', rank: 'E05', mha: 'EXAMPLE', withDependents: 2901,
+        withoutDependents: 2618, isValid: true } }) }));
+    render(<BAHCalculator />);
+    fireEvent.change(screen.getByLabelText('Pay Grade'), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText('Duty Station ZIP Code'), { target: { value: '12345' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Calculate My BAH' }));
+    expect((await screen.findByTestId('bah-monthly')).textContent).toBe('$2,618');
+    expect(layer.map(e => e.event)).toEqual(['vpcs_bah_calculator_used']);
+    expect(JSON.stringify(layer)).not.toMatch(/EXAMPLE|123|zip|E-5|2618/);
+  });
+});
