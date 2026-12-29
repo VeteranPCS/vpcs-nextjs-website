@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { DirectoryHeading, DirectoryNav, DirectoryGuides } from '@/components/StatePage/BuyerDirectory';
 import { buyerMarketEnabled } from '@/lib/blog/market-release';
 import { getBuyerStateGuides } from '@/lib/blog/buyer-guides';
@@ -124,6 +125,7 @@ export default async function StatePage(props: { params: Promise<{ state: string
     { name: "Home", url: `${BASE_URL}/` },
     { name: stateName, url: `${BASE_URL}/${state}` },
   ]);
+  const Directory = buyers ? 'div' : Fragment;
 
   return (
     <>
@@ -139,6 +141,7 @@ export default async function StatePage(props: { params: Promise<{ state: string
         type="application/ld+json"
         id={`json-ld-state-${state}-breadcrumb`}
       >{JSON.stringify(breadcrumbJsonLd)}</script>
+      <Directory {...(buyers ? { 'data-directory-journey': state } : {})}>
       <StatePageHeroSection
         stateName={state_data?.state_name || 'Unknown'}
         stateImage={state_data?.state_map}
@@ -197,6 +200,7 @@ export default async function StatePage(props: { params: Promise<{ state: string
       )}
 
       <StatePageLetFindAgent stateSlug={state} stateCode={state_code} />
+      </Directory>
       <StatePageWhyChooseVetpcs cityName={state_data?.state_name || 'Unknown'} />
       <FrequentlyAskedQuestion />
       <KeepInTouch />

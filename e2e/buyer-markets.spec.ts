@@ -20,11 +20,27 @@ async function buyerEvents(page: Page, event: string) {
   }, 'vpcs_'+event);
 }
 
+test('directory readiness reaches both destinations without unrelated navigation bursts', async ({page})=>{
+  const {events}=await interceptTelemetry(page);
+  const warnings:string[]=[];
+  page.on('console', message=>{
+    if (/rate.limit/i.test(message.text())) warnings.push(message.type());
+  });
+  await page.goto('/alabama');
+  await expect.poll(()=>events.filter(e=>e.event==='directory_ready').length).toBe(2);
+  await expect.poll(async()=> (await buyerEvents(page,'directory_ready')).length).toBe(2);
+  const controls=events.filter(e=>e.event==='cta_rendered');
+  expect(controls.length).toBeLessThan(20);
+  expect(controls.filter(e=>/^(header_|footer_|state_related_guide)/.test(String(e.properties.cta_id)))).toHaveLength(0);
+  expect(warnings).toHaveLength(0);
+});
+
 test('former name and empty searches return usable links without exposing text', async ({page})=>{
   const {events}=await interceptTelemetry(page);
   await page.goto(finder+'#installation-finder');
   const input=page.getByRole('searchbox',{name:'Installation or city'});
   await expect(input).toBeVisible();
+  await expect(input).toBeEnabled();
   await input.fill('not a real destination');
   await input.press('Enter');
   await expect(page.locator('#installation-finder')).toContainText('0 installations');
@@ -43,6 +59,9 @@ test('property state and service survive a cross-border choice', async ({page})=
   for(const state of ['alabama','georgia']) {
     for(const role of ['agent','lender']) {
       await expect(help.locator('a[href="/'+state+'#'+role+'s"]')).toHaveAttribute('data-destination-role',role);
+      const label = role === 'agent' ? 'Browse agents' : 'Browse VA lenders';
+      await expect(help.locator('a[href="/'+state+'#'+role+'s"]')).toHaveAccessibleName(
+        label + ' in ' + (state === 'alabama' ? 'Alabama' : 'Georgia'));
     }
   }
   await assertNoOverflow(page);
@@ -101,6 +120,8 @@ test('destination index has crawlable links with JavaScript disabled', async ({b
     await interceptTelemetry(page);
     await page.goto(finder);
     const list=page.locator('#installation-finder');
+    // Browsers supporting the scripting media query hide the filter group.
+    await expect(list.locator('input[type="search"]')).toBeDisabled();
     await list.locator('summary').filter({hasText:'installations'}).click();
     await expect(list.locator('a[href="'+maxwell+'"]').first()).toBeVisible();
     expect(await list.locator('a[href^="/blog/"]').count()).toBeGreaterThan(100);

@@ -12,7 +12,7 @@ function unobstructed(node: Element): boolean {
   return hit !== null && (node.contains(hit) || hit.contains(node));
 }
 
-export function exposureTracker(onVisible: (element: Element) => void) {
+export function exposureTracker(onVisible: (element: Element) => void, onEnter?: (element: Element) => void) {
   const candidates = new Set<Element>();
   const timers = new Map<Element, ReturnType<typeof setTimeout>>();
   const cancel = (el: Element) => {
@@ -32,6 +32,7 @@ export function exposureTracker(onVisible: (element: Element) => void) {
   };
   const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
     for (const entry of entries) {
+      if (entry.isIntersecting) onEnter?.(entry.target);
       if (entry.isIntersecting && entry.intersectionRatio >= 0.5) candidates.add(entry.target);
       else candidates.delete(entry.target);
       update(entry.target);

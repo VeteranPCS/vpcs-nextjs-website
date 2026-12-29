@@ -1,4 +1,5 @@
 import { enabledForBuyer } from './buyer-gtm';
+import { buyerMarketEnabled } from '@/lib/blog/market-release';
 import { normalizeStateSlug } from '@/lib/states';
 import { captureAnalyticsEvent, type AnalyticsEventName } from './client';
 import { exposureTracker } from './exposure';
@@ -136,6 +137,13 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
   const buyerEnabled = () => enabledForBuyer(view.path, view.context);
   const controls = new Map<Element, Properties>();
   const resources = new Map<Element, Properties>();
+  const directory = state && buyerMarketEnabled(state);
+  const pending = new Set<Element>();
+  function rendered(el: Element) {
+    if (!pending.delete(el)) return;
+    const cta = controls.get(el);
+    if (cta) emit('cta_rendered', cta, 'render:' + cta.cta_instance_id);
+  }
   const exposed = exposureTracker(el => {
     const section = el.getAttribute('data-directory-section');
     if (state && buyerEnabled() && (section === 'agent' || section === 'lender')) {
@@ -150,13 +158,14 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
       const ctx = mapContext(el);
       if (ctx) emit('map_visible', ctx, 'map:' + ctx.map_id + ':' + ctx.surface);
     }
-  });
+  }, directory ? rendered : undefined);
   const seen = new Set<HTMLElement>();
   let ordinal = 0;
   function scan() {
     for (const el of seen) {
       if (root.contains(el)) continue;
       seen.delete(el);
+      pending.delete(el);
       controls.delete(el);
       resources.delete(el);
       observedControls.delete(el);
@@ -200,7 +209,11 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
         if (props) {
           controls.set(el, props);
           observedControls.set(el, { view, props });
-          emit('cta_rendered', props, 'render:' + props.cta_instance_id);
+          // A long roster has three links per person. First intersection
+          // or activation counts as a render for those and collapsed guides.
+          if (directory && (props.target_type === 'named_contact' || props.cta_id === 'state_related_guide')) {
+            pending.add(el);
+          } else emit('cta_rendered', props, 'render:' + props.cta_instance_id);
           exposed.observe(el);
           continue;
         }
@@ -216,6 +229,7 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
     if (event.type === 'auxclick' && mouse.button !== 1) return;
     const el = event.target instanceof Element ? event.target.closest<HTMLElement>('a, button, [data-map-action]') : null;
     if (!el) return;
+    rendered(el);
     const new_tab = Boolean(mouse.metaKey || mouse.ctrlKey || mouse.shiftKey || mouse.button === 1 || el.getAttribute('target') === '_blank');
     if (el instanceof HTMLAnchorElement && el.dataset.buyerLink && buyerEnabled()) {
       const target = destination(el);
@@ -275,9 +289,13 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
   }
   scan();
   const watch = new MutationObserver(changes => {
+    // A retained legacy directory observes the whole document. On a client
+    // transition React may insert the next route before detaching this view.
+    if (state && process.env.NEXT_PUBLIC_BUYER_MARKETS && location.pathname !== view.path) return;
     for (const change of changes) {
       if (change.type !== 'attributes' || !(change.target instanceof HTMLElement)) continue;
       seen.delete(change.target);
+      pending.delete(change.target);
       controls.delete(change.target);
       resources.delete(change.target);
       observedControls.delete(change.target);
@@ -306,6 +324,7 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
     root.removeEventListener('vpcs:finder-filter', filter);
     root.removeEventListener('vpcs:calculated', calculated);
     watch.disconnect();
+    pending.clear();
     exposed.disconnect();
     seen.forEach(el => observedControls.delete(el));
     root.removeEventListener('click', clicked, true);

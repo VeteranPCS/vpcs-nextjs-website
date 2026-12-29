@@ -1,10 +1,13 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { getBuyerDestinations } from '@/lib/blog/buyer-guides';
 import styles from './BuyerFinder.module.css';
 
 type Destinations = ReturnType<typeof getBuyerDestinations>;
+const subscribeToNothing = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
 
 function normalize(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -23,6 +26,9 @@ function reportFilter(control: HTMLElement, filter: 'state' | 'branch' | 'search
 }
 
 export default function BuyerFinder({ destinations }: { destinations: Destinations }) {
+  // Keep the server-rendered lists fully functional while the filter handlers
+  // load. Otherwise a fast search can be lost when React hydrates the field.
+  const ready = useSyncExternalStore(subscribeToNothing, clientReady, serverReady);
   const { states, installations } = destinations;
   const [query, setQuery] = useState('');
   const [state, setState] = useState('');
@@ -89,7 +95,7 @@ export default function BuyerFinder({ destinations }: { destinations: Destinatio
       <div role="search" aria-label="Installation guides" className={styles.controls}>
         <label>
           Installation or city
-          <input ref={search} type="search" value={query} placeholder="Fort Moore or Columbus"
+          <input disabled={!ready} ref={search} type="search" value={query} placeholder="Fort Moore or Columbus"
             autoComplete="off" maxLength={100} className="ph-no-capture ph-mask"
             onChange={event => { edited.current = true; setQuery(event.target.value); }}
             onBlur={event => commitSearch(event.currentTarget)}
@@ -99,7 +105,7 @@ export default function BuyerFinder({ destinations }: { destinations: Destinatio
         </label>
         <label>
           State
-          <select value={state} onChange={event => {
+          <select disabled={!ready} value={state} onChange={event => {
             setState(event.target.value);
             reportFilter(event.currentTarget, 'state');
           }}>
@@ -109,7 +115,7 @@ export default function BuyerFinder({ destinations }: { destinations: Destinatio
         </label>
         <label>
           Branch
-          <select value={branch} onChange={event => {
+          <select disabled={!ready} value={branch} onChange={event => {
             setBranch(event.target.value);
             reportFilter(event.currentTarget, 'branch');
           }}>

@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { bindView, committedView } from '@/lib/analytics/measurement';
 import { observeJourney } from '@/lib/analytics/observe-journey';
+import { buyerMarketEnabled } from '@/lib/blog/market-release';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
   captureAnalyticsEvent,
@@ -46,7 +47,12 @@ export function StatePageViewedTracker({
   useEffect(() => bindView(view => {
     if (view.path !== '/' + stateSlug) return;
     view.context = { state_slug: stateSlug, state_code: stateCode };
-    return observeJourney(document, view, stateSlug);
+    // The header, both copies of site navigation and adjacent route transitions
+    // are not directory offers. Keep the old measurement surface for controls.
+    const scope = buyerMarketEnabled(stateSlug)
+      ? document.querySelector('[data-directory-journey="' + stateSlug + '"]')
+      : document;
+    if (scope) return observeJourney(scope, view, stateSlug);
   }), [stateCode, stateSlug]);
 
   return null;

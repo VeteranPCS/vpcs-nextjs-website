@@ -54,6 +54,49 @@ afterEach(() => {
 });
 
 describe('backup buyer events', () => {
+  it('keeps the outgoing legacy observer off a newly activated directory', async () => {
+    history.replaceState(null, '', '/georgia');
+    document.body.innerHTML = Array.from({length:105}, (_,i) =>
+      '<a data-journey-id="state_agent_card_contact" href="/contact-agent?id=old'+i+'&state=georgia"></a>').join('');
+    const previous = observeJourney(document, committedView()!, 'georgia');
+    try {
+      sdk.capture.mockClear();
+      history.pushState(null, '', '/alabama');
+      document.body.innerHTML = '<div data-directory-journey="alabama">' +
+        '<a data-journey-id="directory_agent_match" href="/contact-agent?state=alabama">Help</a></div>';
+      await Promise.resolve();
+      expect(sdk.capture).not.toHaveBeenCalled();
+      cleanup = observeJourney(document.querySelector('div')!, committedView()!, 'alabama');
+      expect(sent('directory_ready')).toHaveLength(2);
+      expect(sent('cta_rendered')).toHaveLength(1);
+    } finally { previous(); }
+  });
+
+  it('counts availability immediately and defers long lists until intersection or activation', () => {
+    document.body.innerHTML =
+      '<a data-journey-id="directory_agent_match" href="/contact-agent?state=alabama">Help</a>' +
+      Array.from({length:120}, (_,i) => '<a data-journey-id="state_agent_card_contact" href="/contact-agent?id=sample'+i+'&state=alabama"></a>').join('') +
+      '<details><summary>Guides</summary><a data-journey-id="state_related_guide" href="/blog/alabama-military-bases"></a></details>';
+    const view = committedView()!;
+    view.context = {state_slug:'alabama'};
+    cleanup = observeJourney(document, view, 'alabama');
+    expect(sent('directory_ready').map(e => e.buyer?.results_available)).toEqual([1,0]);
+    expect(sent('cta_rendered')).toHaveLength(1);
+    expect(sdk.capture.mock.calls.filter(([event]) => event === 'directory_ready')).toHaveLength(2);
+    const first = document.querySelectorAll('a')[1]!;
+    visible(first);
+    expect(sent('cta_rendered')).toHaveLength(2);
+    expect(sent('cta_visible')).toHaveLength(0);
+    vi.advanceTimersByTime(1000);
+    expect(sent('cta_visible')).toHaveLength(1);
+    click(first);
+    const guide = document.querySelector('details a')!;
+    click(guide);
+    visible(guide);
+    expect(sent('cta_rendered')).toHaveLength(3);
+    expect(JSON.stringify(layer)).not.toContain('sample');
+  });
+
   it('reports real section visibility independently for each role, even with PostHog unavailable', () => {
     sdk.has_opted_out_capturing.mockImplementation(() => { throw Error('offline'); });
     document.body.innerHTML = '<h2 data-directory-section="agent">Agents</h2><h2 data-directory-section="lender">Lenders</h2>';

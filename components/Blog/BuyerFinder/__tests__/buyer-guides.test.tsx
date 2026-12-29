@@ -27,6 +27,7 @@ describe('nationwide buyer finder', () => {
     }
     const el = document.createElement('div');
     el.innerHTML = renderToStaticMarkup(<BuyerFinder destinations={destinations} />);
+    expect(el.querySelectorAll('[role="search"] :disabled')).toHaveLength(3);
     expect(el.querySelectorAll('a[data-buyer-link=state]')).toHaveLength(50);
     expect(el.querySelectorAll('details a[data-buyer-link=installation]')).toHaveLength(installations.length);
     for (const row of installations) {
@@ -65,6 +66,7 @@ describe('nationwide buyer finder', () => {
     const events: unknown[] = [];
     container.addEventListener('vpcs:finder-filter', event => events.push((event as CustomEvent).detail));
     const input = screen.getByRole('searchbox');
+    expect(input.hasAttribute('disabled')).toBe(false);
     fireEvent.change(input, { target: { value: 'Ft. Moore' } });
     expect(events).toEqual([]);
     fireEvent.keyDown(input, { key: 'Enter' });

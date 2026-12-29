@@ -78,6 +78,7 @@
 .related img { width:100%; height:165px; object-fit:cover; border-radius:4px; }
 .related h3 { font-size:19px; font-weight:750; line-height:1.2; margin:12px 0 8px; overflow-wrap:break-word; }
 .related p { font-size:14px; color:#888; }
+.page:has([data-buyer-finder], [id="buyer-help"]) .related p { color:#595959; }
 .finalCta { background:#f7f7f8; text-align:center; padding:36px 25px 26px; border-bottom:8px solid #a91f23; }
 .finalCta h2 { font-weight:750; font-size:28px; margin:0 0 8px; }
 .finalCta p { color:#222; font-size:15px; margin:0 0 18px; }

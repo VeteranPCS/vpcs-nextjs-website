@@ -10,6 +10,8 @@ Use the same build setting as the site. An unset `NEXT_PUBLIC_BUYER_MARKETS` dis
 
 Unknown consent excludes new buyer messages and return matching. A recorded PostHog opt-out also blocks the backup. If the PostHog API is missing or throws, an explicit existing grant can still support the GTM events. A blocked GTM request cannot prevent the primary event. Production host checks, storage checks and `NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED=1` still apply. Protected Preview and the isolated development server do not include live GTM.
 
+Nonparticipating states retain their existing collection behavior. Large rosters and both copies of footer navigation on those pages can exhaust PostHog's shared event budget. Mark the old directory readiness series and rapid journeys crossing from a legacy directory as potentially incomplete. Recheck matched samples in each release. Do not lift SDK limits or silently backfill missing events with GTM counts.
+
 ## Container handoff
 
 1. Inventory the published Google tag, consent settings, page view triggers, automatic form events and existing conversion tags. Verify the destination property. Keep one page view per committed route, including browser history. Ignore hash jumps and tracking parameter changes. Exclude personal data, URL queries and fragments from page location and referrer at tag configuration level, including automatic events. Remove automatic form capture if it duplicates manual reporting. Verify these decisions in the outgoing requests.
@@ -32,6 +34,8 @@ Unknown consent excludes new buyer messages and return matching. A recorded Post
 Register low-cardinality event dimensions needed in GA4 reporting. Keep high-cardinality revision and full path fields for diagnostics. Test the actual reporting queries. Use the new calculator series independently of historical calculator tags. The VA calculator counts the first valid user adjustment after 500 ms of stability. Embedded calculator results use resource_action. The existing BAH success tag keeps its name and omits ZIP and pay grade. Contact success messages omit the professional ID. Audit dependencies on the removed parameters before launch.
 
 ## Independent acceptance evidence
+
+In activated states only, the directory observer covers the directory itself. It excludes the site header and footer. A named card link or related guide counts as rendered when it first intersects the viewport or is activated, whichever comes first. Other directory controls count at mount. Use `directory_ready` for the availability denominator and `cta_visible` for actual exposure (at least half visible for one continuous second). Never compare raw render counts with legacy markets or infer that users saw every item in the roster.
 
 - Run the analytics suite, BAH interaction tests and both customer form callback suites. Use local mock transports and intercept all provider requests before browser startup. Only a local harness may supply synthetic consent. Verify a denied visit, a grant, withdrawal, unavailable storage, provider failures in both directions, both providers blocked, retries, duplicate mounts and two tabs.
 - Test Maxwell, a border market and an empty directory on phones and desktop. Trace agent and lender choices through visible section, generic or named contact, matching form, failed input, retry and accepted response. Inspect private identifiers only in controlled page state. Save redacted evidence. Never submit production test leads.
