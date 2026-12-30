@@ -100,6 +100,7 @@ export async function runNext(command, requestedProfile, args, { fixture = false
         if (config.profile !== 'mock') throw new Error('Browser fixtures require the isolated mock profile.');
         env.LEAD_DRY_RUN = '1';
         env.VPCS_BROWSER_FIXTURE = '1';
+        if (process.env.E2E_MAXWELL_ROSTER === '1') env.E2E_MAXWELL_ROSTER = '1';
         if (process.env.E2E_BUYER_MARKETS === 'alabama') {
             // Rehearse the first geographic release without national features
             // or rolling identity. Only the isolated mock launcher reads this.
