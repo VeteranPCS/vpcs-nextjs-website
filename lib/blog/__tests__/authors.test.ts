@@ -33,6 +33,7 @@ vi.mock('@/services/api', () => ({
 
 import { salesForceAPIWithRefresh } from '@/services/api';
 import { resolveAuthor } from '@/lib/blog/authors';
+import AgentContactLink from '@/components/Blog/mdx/AgentContactLink';
 import AgentCTA from '@/components/Blog/mdx/AgentCTA';
 import AuthorByline from '@/components/Blog/AuthorByline';
 import * as trackedLink from '@/components/common/TrackedCtaLink';
@@ -197,6 +198,15 @@ describe('resolveAuthor', () => {
       cta: { ctaId: 'blog_author_contact', ctaPosition: 'author_card', partnerType: role, ctaIntent: `contact_${role}` },
     });
     expect(salesForceAPIWithRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['georgia', 'alabama,georgia'])('keeps an explicit Georgia link usable without the named agent in %s', async markets => {
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', markets);
+    vi.mocked(salesForceAPIWithRefresh).mockResolvedValueOnce(queryResponse([]) as never);
+    const link = await AgentContactLink({ salesforceId: AGENT_ID, stateSlug: 'georgia', children: 'Ask a named agent' });
+    expect(link.props.href).toBe('/georgia#agents');
+    expect(link.props.cta.partnerSalesforceId).toBeUndefined();
+    expect(link.props.children).toBe('browse local real estate agents');
   });
 
   it.each([

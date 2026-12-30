@@ -225,7 +225,7 @@ export function createBlogMdxComponents({
     AgentContactLink: (
       props: ComponentProps<typeof BlogMdx.AgentContactLink>,
     ) => (
-      <BlogMdx.AgentContactLink {...props} contentSlug={contentSlug} resolvedAuthor={resolvedAuthor} />
+      <BlogMdx.AgentContactLink {...props} resolvedAuthor={resolvedAuthor} />
     ),
   };
 }

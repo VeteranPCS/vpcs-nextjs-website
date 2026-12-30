@@ -1,5 +1,5 @@
 import { normalizeStateSlug } from '@/lib/states';
-import { buyerMarketEnabled, buyerStates } from '@/lib/blog/market-release';
+import { buyerMarketEnabled } from '@/lib/blog/market-release';
 import type { ReactNode } from 'react';
 import TrackedCtaLink from '@/components/common/TrackedCtaLink';
 import {
@@ -15,7 +15,6 @@ type Props = {
   state?: string;
   stateSlug?: string;
   children: ReactNode;
-  contentSlug?: string;
   resolvedAuthor?: ResolvedAuthor | null;
 };
 
@@ -25,7 +24,6 @@ export default async function AgentContactLink({
   state,
   stateSlug,
   children,
-  contentSlug,
   resolvedAuthor,
 }: Props) {
   const authorInput = { salesforceId, name, state, stateSlug };
@@ -34,7 +32,7 @@ export default async function AgentContactLink({
     : await resolveAuthor(authorInput);
 
   const market = normalizeStateSlug(stateSlug || state || '');
-  const fallback = market && (contentSlug ? buyerStates(contentSlug, market).includes(market) : buyerMarketEnabled(market)) &&
+  const fallback = market && buyerMarketEnabled(market) &&
     (author.kind === 'fallback' || author.isLender);
   const href = fallback ? '/' + market + '#agents' : getAuthorContactHref(author, authorInput);
 
