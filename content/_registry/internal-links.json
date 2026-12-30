@@ -1,5 +1,5 @@
 {
-  "contentHash": "1d4b2a41c61fb600b87f51290c302475b6527725975d4570e18b319e7154845a",
+  "contentHash": "439552276e0eee1fe38a8e60ab8cb7347b1bcca43143b35b89a032cb33f32eb6",
   "totalPosts": 447,
   "byComponent": {
     "Financial Guidance": [
@@ -1327,8 +1327,8 @@
     "resolved": 294,
     "bySource": {
       "author-state-slug": 3,
-      "frontmatter-state-slug": 272,
-      "slug-heuristic": 18,
+      "frontmatter-state-slug": 273,
+      "slug-heuristic": 17,
       "state-map-post": 1
     },
     "unmappedHighIntent": [
@@ -7171,7 +7171,7 @@
     },
     {
       "slug": "pcs-to-barksdale-afb-bossier-city-2026-guide",
-      "title": "PCS to Barksdale AFB: A 2026 Guide for Military Families in Bossier City",
+      "title": "PCS to Barksdale AFB in Bossier City, Louisiana",
       "url": "/blog/pcs-to-barksdale-afb-bossier-city-2026-guide",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -7181,9 +7181,9 @@
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "A 2026 guide for military families moving to Barksdale AFB, covering where to live, BAH, schools, healthcare, and life in the Shreveport-Bossier area.",
+      "description": "Try both sides of the Red River before choosing a house for your move to Barksdale.",
       "publishedAt": "2026-03-25T09:00:00.000Z",
-      "updatedAt": "2026-06-22T00:00:00.000Z",
+      "updatedAt": "2026-12-30T06:23:15-08:00",
       "primaryKeyword": "pcs to barksdale afb",
       "secondaryKeywords": [
         "barksdale afb bah",
@@ -7193,14 +7193,11 @@
         "where to live near barksdale afb"
       ],
       "h2Outline": [
-        "What and Where Is Barksdale AFB?",
-        "Where to Live When PCSing to Barksdale AFB",
-        "Barksdale AFB BAH and the Cost of Living",
-        "Schools Near Barksdale AFB",
-        "Healthcare: 2nd Medical Group",
-        "Climate and Things to Do",
-        "Plan Your PCS to Barksdale AFB",
-        "Frequently Asked Questions"
+        "Which gate should I use on arrival?",
+        "Bossier City or Shreveport?",
+        "What school serves the address?",
+        "Will the home fit your Barksdale budget?",
+        "What should I do before the truck arrives?"
       ]
     },
     {
@@ -8228,7 +8225,7 @@
     },
     {
       "slug": "pcs-to-fort-polk-2026-guide",
-      "title": "PCS to Fort Polk: A 2026 Guide for Military Families",
+      "title": "PCS to Fort Polk Near Leesville, Louisiana",
       "url": "/blog/pcs-to-fort-polk-2026-guide",
       "component": "PCS Help",
       "componentSlug": "pcs-help",
@@ -8238,9 +8235,9 @@
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "A 2026 guide for military families moving to Fort Polk, home of the Joint Readiness Training Center, covering where to live, BAH, schools, healthcare, and life in west-central Louisiana.",
+      "description": "Check your arrival route and compare the drive from four towns before you make an offer near Fort Polk.",
       "publishedAt": "2025-09-13T09:00:00.000Z",
-      "updatedAt": "2026-06-20T00:00:00.000Z",
+      "updatedAt": "2026-12-30T06:23:15-08:00",
       "primaryKeyword": "pcs to fort polk",
       "secondaryKeywords": [
         "fort johnson louisiana",
@@ -8250,14 +8247,12 @@
         "where to live near fort polk"
       ],
       "h2Outline": [
-        "What and Where Is Fort Polk?",
-        "Where to Live When PCSing to Fort Polk",
-        "Fort Polk BAH and the Cost of Living",
-        "Schools Near Fort Polk",
-        "Healthcare: Bayne-Jones Army Community Hospital",
-        "Climate and Things to Do",
-        "Plan Your PCS to Fort Polk",
-        "Frequently Asked Questions"
+        "Is Fort Polk the same as Fort Johnson?",
+        "Which entrance should I use?",
+        "Where should you look for a house near Fort Polk?",
+        "Can you get ready for school before closing?",
+        "What should you check before making an offer?",
+        "If the move comes before the keys"
       ]
     },
     {
@@ -14527,18 +14522,18 @@
     },
     {
       "slug": "what-military-bases-are-in-louisiana",
-      "title": "What Military Bases are in Louisiana?",
+      "title": "Military Bases in Louisiana by City and Service",
       "url": "/blog/what-military-bases-are-in-louisiana",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
       "stateSlug": "louisiana",
-      "stateSource": "slug-heuristic",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "Louisiana has a rich military history dating back to the colonial era when European settlers formed militias to defend their territories. One of the most significant moments in the state's military past was the Battle of New Orleans duri...",
+      "description": "Use your reporting location to compare homes near Bossier City, Leesville, Pineville and New Orleans.",
       "publishedAt": "2024-07-16T14:54:18.000Z",
-      "updatedAt": "2026-07-19T00:00:00.000Z",
+      "updatedAt": "2026-12-30T06:23:15-08:00",
       "primaryKeyword": "louisiana military bases",
       "secondaryKeywords": [
         "air force bases in louisiana",
@@ -14546,7 +14541,13 @@
         "military base in louisiana",
         "military bases in louisiana"
       ],
-      "h2Outline": []
+      "h2Outline": [
+        "Where are Louisiana’s military bases?",
+        "Barksdale and Camp Minden in northwest Louisiana",
+        "Fort Polk and Camp Beauregard in central Louisiana",
+        "Which base is in New Orleans?",
+        "What should I ask before buying in Louisiana?"
+      ]
     },
     {
       "slug": "what-military-bases-are-in-maine",
