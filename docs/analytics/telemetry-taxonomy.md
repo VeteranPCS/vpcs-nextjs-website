@@ -1,6 +1,6 @@
 # VeteranPCS Telemetry Taxonomy
 
-Last updated: 2026-12-28
+Last updated December 30, 2026
 
 This is the durable reference for VeteranPCS web telemetry. Use it when changing analytics code, troubleshooting PostHog, comparing against Google Analytics, or planning Salesforce closed-loop reporting.
 
@@ -47,7 +47,7 @@ This additive series starts with a verified release. Keep the SDK pageview, hist
 | `resource_visible`, `resource_action` | Exposed `resource_instance_id` with subsequent deliberate action divided by exposed instances. Types cover TOC, anchors, interactive table buttons, official .gov and .mil links and supported embedded calculators. Count successful calculation, never input. Use `placement`, `action` and `destination_category`. No external URLs. Keep historical calculator events. |
 | `map_visible`, `map_engaged`, `installation_selected` | Match exposed views by map ID, dataset version and surface. Count one deliberate interaction and one or more installation choices per exposed view. Keep map and accessible list distinct. Choices carry installation ID. Only local article links qualify for matching onward arrivals. |
 | `directory_ready` | One state directory view per role with `results_available`. Divide selecting views by role-ready views offering a named contact. Count empty directories separately. Require `named_contact` and a view-local opaque `professional_key`. Generic contacts are excluded. |
-| `form_ready`, `form_input_started` | Customer agent or lender form activation. Divide distinct deliberate changes or intentional submissions by ready instances. Keep the same `form_instance_id` over retries. Focus-only `form_started` remains historical. |
+| `form_ready`, `form_input_started` | Customer agent or lender form activation. Each step reads the current validated link. `destination_state` is the canonical state slug when present. `target_type` is `named_contact` for a selected professional and `contact` otherwise. These categories establish the requested type, never the individual’s identity. Exclude invalid links and separate missing context from a verified general choice. Divide distinct deliberate changes or intentional submissions by ready instances. Keep the same `form_instance_id` over retries. Focus-only `form_started` remains historical. |
 | `form_submit_attempted`, `form_validation_failed`, `form_submission_failed`, `form_attempt_status` | Count distinct non-recovery attempts by `attempt_id` and affected starts separately. Use validation stage and safe categories. Separate challenge, dispatch, client error and accepted response. A recovery readback cannot create another start or acceptance. |
 | `lead_conversion_created` | Sole accepted receipt. Match validated customer form, instance, attempt and view keys on the existing server event. Submission ID deduplicates receipts. Never use measurement keys to decide submission eligibility, dispatch, CRM association or professional qualification. |
 

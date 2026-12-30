@@ -263,6 +263,38 @@ describe('reader measurement v2', () => {
 });
 
 describe('optional form bridge', () => {
+  it.each(['agent', 'lender'] as const)('records only validated %s state and choice per step', role => {
+    const path = '/contact-' + role;
+    const name = role === 'agent' ? 'contact_agent' : 'contact_lender';
+    history.replaceState(null, '', path + '/?state=AL&id=001AA0000000001&fn=Sample');
+    const view = committedView()!;
+    const meter = measureForm(view, name)!;
+    expect(events('form_ready')[0]).toMatchObject({
+      partner_type: role, destination_state: 'alabama', target_type: 'named_contact',
+    });
+    expect(JSON.stringify(events('form_ready'))).not.toMatch(/001AA|Sample|[?]|&id=/);
+    history.replaceState(null, '', path + '?state=invalid');
+    meter.start();
+    expect(events('form_input_started')).toHaveLength(0);
+    history.replaceState(null, '', path + '?state=Georgia');
+    measureForm(view, name)?.start();
+    meter.start();
+    expect(events('form_ready')).toHaveLength(1);
+    expect(events('form_input_started')).toHaveLength(1);
+    expect(events('form_input_started')[0]).toMatchObject({
+      destination_state: 'georgia', target_type: 'contact', form_instance_id: events('form_ready')[0].form_instance_id,
+    });
+  });
+
+  it('does not copy a prior address, infer a state or accept stale form callbacks', () => {
+    history.replaceState(null, '', '/contact-agent');
+    const meter = measureForm(committedView()!, 'contact_agent')!;
+    expect(events('form_ready')[0]).not.toHaveProperty('destination_state');
+    history.replaceState(null, '', '/contact-lender?state=AL');
+    meter.start();
+    expect(events('form_input_started')).toHaveLength(0);
+  });
+
   it.each(['contact_agent','contact_lender'] as const)('keeps one %s instance and distinct attempts until confirmed', formId => {
     history.replaceState(null, '', '/' + formId.replace('_','-'));
     const meter = measureForm(committedView()!, formId)!;

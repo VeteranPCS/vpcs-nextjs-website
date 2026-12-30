@@ -1,6 +1,7 @@
-import { normalizeStateCode } from '@/lib/states';
+import { normalizeStateCode, normalizeStateSlug } from '@/lib/states';
 import { parseContactSelection } from '@/lib/leads/contact-selection';
 import { captureAnalyticsEvent } from './client';
+import { safeSessionEntryPath } from './journey-attribution';
 import { fields, instance, canMeasureView, postHogPermission, type View } from './measurement';
 
 export type CustomerForm = 'contact_agent' | 'contact_lender';
@@ -11,9 +12,17 @@ export function measureForm(view: View, formId: CustomerForm) {
   const key = instance(view, 'form:' + formId);
   const base = { form_id: formId, partner_type: role, form_instance_id: key, placement: 'contact_page' };
   const once = (name: 'form_ready' | 'form_input_started') => {
-    if (!canMeasureView(view) || view.seen.has(name) || !parseContactSelection(location.search, role)) return;
+    if (!canMeasureView(view) || view.seen.has(name) || safeSessionEntryPath(location.pathname) !== view.path) return;
+    const selection = parseContactSelection(location.search, role);
+    if (!selection) return;
     view.seen.add(name);
-    captureAnalyticsEvent(name, fields(view, base));
+    // Read the validated current selection at each step. A same-page change
+    // can change the first input's context without creating another view.
+    captureAnalyticsEvent(name, fields(view, {
+      ...base,
+      ...(selection.state && { destination_state: normalizeStateSlug(selection.state) }),
+      target_type: selection.id ? 'named_contact' : 'contact',
+    }));
   };
   once('form_ready');
 

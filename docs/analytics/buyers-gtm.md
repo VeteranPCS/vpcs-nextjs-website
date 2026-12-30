@@ -28,6 +28,19 @@ The separate test container `GTM-MLHWPVFS` version 2 targets GA4 property 571940
 - Rebuild an import only for the QA container with `node scripts/qa/buyer-container.mjs /path/to/qa.json`. Never import this file into the live container. Production needs its own reviewed hostname checks, consent binding, single route owner, clean locations and referrers, and removal of test signals and debug mode.
 - A separate PostHog QA project is required for provider tests. Until capacity is available, keep all PostHog browser and server tests intercepted. Do not substitute the production project. Treat chat analytics, legacy tags and operational server receipts as separate consent review items. Never claim sitewide withdrawal coverage from buyer tests alone.
 
+## Maxwell same-session checks
+
+The regular browser suite omits this matrix unless the fixture is selected. Configure both shells identically for each case. Start the mock with `npm run test:e2e:server` in one shell and run `node_modules/.bin/playwright test e2e/maxwell-referrals.spec.ts --project=desktop --project=phone --workers=3` in the other. Restart the mock after changing switches.
+
+```sh
+export E2E_BASE_URL=http://127.0.0.1:3212 E2E_LEAD_DRY_RUN=1 E2E_POSTHOG_LOCAL_CAPTURE=1
+export E2E_BUYER_MARKETS=0 E2E_MAXWELL_ROSTER=1
+```
+
+Use `0` for the current reader, `alabama` for the directory panel under current rules and `1` for all markets with a synthetic test grant. Set `E2E_MAXWELL_ROSTER=0` to check an empty directory. The tests intercept both providers, never submit a form and attach category-level event traces with synthetic identifiers scoped to one test. Test denial separately from an unavailable provider. No environment setting here belongs in a hosted deployment.
+
+Match the next article, directory and form activations by session, browser tab, canonical path and view. Confirm one deliberate choice and match the role, `destination_state` and `target_type` against `form_ready`. This establishes a category match, not the identity of a professional. Separate missing clicks, direct links and role switches. The two `directory_ready` events describe roster availability. Only `directory_section_visible` demonstrates a visible heading. The directory panel can navigate without click telemetry under current permissions.
+
 ## Container handoff
 
 1. Inventory the published Google tag, consent settings, page view triggers, automatic form events and existing conversion tags. Verify the destination property. Keep one page view per committed route, including browser history. Ignore hash jumps and tracking parameter changes. Exclude personal data, URL queries and fragments from page location and referrer at tag configuration level, including automatic events. Remove automatic form capture if it duplicates manual reporting. Verify these decisions in the outgoing requests.
@@ -45,7 +58,7 @@ The separate test container `GTM-MLHWPVFS` version 2 targets GA4 property 571940
 | Decisions | Map target_type, destination_path, destination_state, partner_type, cta_position, placement and new_tab. Keep the source state separate from the property state. |
 | Resources and installation choices | Map resource_type, surface, installation_id and action. The finder records filter type and public installation choice. Never collect search text, addresses, calculator values or selected financing terms. |
 | Directory | results_available is a boolean represented as 0 or 1. Require the matching role and directory_section_visible to claim the heading was seen. Half the heading must be visible for one continuous foreground second. |
-| Forms | Map partner_type, failure_stage and outcome. Deliberate input starts a form. Recovery reads are excluded. Successful browser responses use conversion_contact_agent or conversion_contact_lender with state and partner_type. Keep them separate from PostHog server receipts. |
+| Forms | Map partner_type, failure_stage and outcome. At readiness and first input, use the existing destination_state and target_type parameters for validated link context. Deliberate input starts a form. Recovery reads are excluded. Successful browser responses use conversion_contact_agent or conversion_contact_lender with state and partner_type. Keep them separate from PostHog server receipts. |
 
 Register low-cardinality event dimensions needed in GA4 reporting. Keep high-cardinality revision and full path fields for diagnostics. Test the actual reporting queries. Use the new calculator series independently of historical calculator tags. The VA calculator counts the first valid user adjustment after 500 ms of stability. Embedded calculator results use resource_action. The existing BAH success tag keeps its name and omits ZIP and pay grade. Contact success messages omit the professional ID. Audit dependencies on the removed parameters before launch.
 

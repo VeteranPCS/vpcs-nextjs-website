@@ -234,10 +234,29 @@ describe('backup buyer events', () => {
     meter.attempt(true)!.status('dispatched');
     trackContactResponse(role, 'AL', 'secret');
     trackContactResponse(role, 'AL', 'secret');
-    expect(sent('form_input_started')).toHaveLength(1);
+    for (const name of ['form_ready', 'form_input_started']) {
+      expect(sent(name)).toHaveLength(1);
+      expect(sent(name)[0]?.buyer).toEqual({
+        source_page_path: '/contact-' + role, measurement_version: 2, partner_type: role, placement: 'contact_page',
+        state_slug: 'alabama', destination_state: 'alabama', target_type: 'named_contact',
+      });
+    }
     expect(sent('form_attempt_status')).toHaveLength(1);
     expect(layer.filter(e => e.event === 'conversion_contact_' + role)).toHaveLength(1);
-    expect(JSON.stringify(layer)).not.toMatch(/secret|attempt_id|submission_id|instance_id|visitor_id|agent_id/);
+    expect(JSON.stringify(layer)).not.toMatch(/secret|001000000000001|attempt_id|submission_id|instance_id|visitor_id|agent_id/);
+  });
+
+  it.each(['agent','lender'] as const)('keeps the %s general match in the authorized backup if the SDK is unavailable', role => {
+    sdk.has_opted_out_capturing.mockImplementation(() => { throw Error('offline'); });
+    history.replaceState(null, '', '/contact-' + role + '?state=AL');
+    measureForm(committedView()!, role === 'agent' ? 'contact_agent' : 'contact_lender')?.start();
+    for (const name of ['form_ready', 'form_input_started']) {
+      expect(sent(name)).toHaveLength(1);
+      expect(sent(name)[0]?.buyer).toMatchObject({
+        destination_state: 'alabama', target_type: 'contact', partner_type: role,
+      });
+    }
+    expect(sdk.capture).not.toHaveBeenCalled();
   });
 
   it('does not deliver new buyer controls to either provider without consent', () => {
