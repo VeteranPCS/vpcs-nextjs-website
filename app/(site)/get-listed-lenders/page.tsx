@@ -11,7 +11,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { GetListedLendersPostForm } from "@/services/salesForcePostFormsService";
 import { useRouter } from 'next/navigation'
-import { sendGTMEvent } from "@next/third-parties/google";
+import { sendGTMEvent } from "@/lib/analytics/google-event";
 import { useHoneypot, HoneypotField } from '@/components/common/honeypot';
 
 export interface FormData {

@@ -1,57 +1,33 @@
 "use client";
 import type { LeadSubmissionFields } from '@/lib/leads/captcha-types';
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import ContactQueryWatcher from "@/components/common/ContactQueryWatcher";
 import ContactAgents from "@/components/ContactAgents/ContactAgent";
 import { submitContactAgentLead } from "./actions";
-import { sendGTMEvent } from "@next/third-parties/google";
+import { trackContactResponse } from '@/lib/analytics/contact-success';
 import { ContactAgentFormData } from "@/types";
-import { normalizeStateCode, normalizeStateSlug } from "@/lib/states";
+import { invalidContactLink, parseContactSelection } from "@/lib/leads/contact-selection";
 import { formTrackingPayload } from "@/lib/analytics/client";
 import type { CustomerSubmitResult } from "@/lib/leads/submission-outcome";
 import { CONTACT_AGENT_VARIANT_ATTRIBUTE } from "@/lib/experiments/desktop-contact-agent";
 import { useDesktopContactAgentVariant } from "@/components/ContactAgents/useDesktopContactAgentVariant";
 import v2 from "@/components/ContactAgents/ContactAgentV2.module.css";
 
-/**
- * Reports the page's current query string, including changes made without a page load (a link
- * to another agent, Back and Forward). It renders nothing and sits in its own Suspense
- * boundary so that only this component opts out of static rendering; the form itself stays in
- * the prerendered HTML.
- */
-function QueryStringWatcher({ onChange }: { onChange: (search: string) => void }) {
-  const searchParams = useSearchParams();
-  const query = searchParams ? searchParams.toString() : null;
-  useEffect(() => {
-    onChange(query === null ? window.location.search : query ? `?${query}` : '');
-  }, [query, onChange]);
-  return null;
-}
-
 export default function ContactAgentPage() {
   // null until the browser has reported the address; the selected agent and state live there.
   const [search, setSearch] = useState<string | null>(null);
-  const followAddress = useCallback((next: string) => setSearch(next), []);
-  const derivedStateCode = useMemo(
-    () => (search === null ? null : normalizeStateCode(new URLSearchParams(search).get("state"))),
-    [search],
-  );
+  const derivedStateCode = search ? parseContactSelection(search, 'agent')?.state : null;
   const experiment = useDesktopContactAgentVariant();
 
   const handleSubmit = async (formData: ContactAgentFormData & LeadSubmissionFields): Promise<CustomerSubmitResult> => {
-    const fullQueryString = window.location.search;
-    const queryParams = new URLSearchParams(fullQueryString);
-    const queryState = queryParams.get("state");
+    const selection = parseContactSelection(window.location.search, 'agent');
+    if (!selection) return { success: false, outcome: 'validation_error', fieldErrors: { selection: invalidContactLink } };
 
     let tracking = {};
     try { tracking = formTrackingPayload('contact_agent'); } catch { /* Optional attribution. */ }
-    const result = await submitContactAgentLead({ ...formData, ...tracking }, fullQueryString);
+    const result = await submitContactAgentLead({ ...formData, ...tracking }, selection.query);
     if (result.outcome === 'accepted') {
-      try { sendGTMEvent({
-        event: "conversion_contact_agent",
-        agent_id: queryParams.get("id") || "",
-        state: normalizeStateSlug(queryState) || "",
-      }); } catch { /* Optional conversion telemetry. */ }
+      trackContactResponse('agent', selection.state, result.submissionId, formData.state);
     }
     return result;
   };
@@ -80,7 +56,7 @@ export default function ContactAgentPage() {
       <div className={`flex flex-wrap md:flex-nowrap justify-between items-center md:pt-[140px] pt-[80px] md:mx-0 mx-5 ${v2.spacer}`}>
       </div>
       <Suspense fallback={null}>
-        <QueryStringWatcher onChange={followAddress} />
+        <ContactQueryWatcher onChange={setSearch} />
       </Suspense>
       <ContactAgents
         onSubmit={handleSubmit}

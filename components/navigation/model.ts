@@ -1,3 +1,6 @@
+import { BUYER_FINDER_HREF } from '@/lib/blog/buyer-finder-path';
+import { buyerMarketEnabled } from '@/lib/blog/market-release';
+
 export type NavItem = {
   label: string;
   href: string;
@@ -36,6 +39,7 @@ export const navigation: NavSection[] = [
         { label: 'VA Loan Guide', href: '/guides#va-loan-guide' },
       ] },
       { title: 'Military base locations', icon: 'pin', items: [
+        ...(buyerMarketEnabled('national') ? [{ label: 'Find your duty station', href: BUYER_FINDER_HREF }] : []),
         { label: 'Colorado Springs', href: blog('pcs-to-fort-carson-colorado-springs-2026-guide') },
         { label: 'Military Bases in Hawaii', href: blog('what-military-bases-are-in-hawaii') },
         { label: 'Peterson & Schriever SFB', href: blog('pcs-to-peterson-schriever-sfb-colorado-springs-2026-guide') },

@@ -49,13 +49,13 @@ describe('submitContactLenderLead', () => {
       submissionId: 'submission-test-id',
     });
 
-    await expect(submitContactLenderLead(payload, '?id=001&state=colorado')).resolves.toEqual({
+    await expect(submitContactLenderLead(payload, '?id=001000000000001&state=colorado')).resolves.toEqual({
       success: true,
       outcome: 'accepted',
       submissionId: 'submission-test-id',
       redirectUrl: 'https://www.veteranpcs.com/thank-you',
     });
-    expect(contactLenderPostForm).toHaveBeenCalledWith(expect.objectContaining({ ...payload, state: 'CO' }), '?id=001&state=colorado');
+    expect(contactLenderPostForm).toHaveBeenCalledWith(expect.objectContaining({ ...payload, state: 'CO' }), '?id=001000000000001&state=colorado');
   });
 
   it('normalizes accepted results without a redirect to the thank-you route', async () => {
@@ -65,7 +65,7 @@ describe('submitContactLenderLead', () => {
         submissionId: 'submission-test-id',
     });
 
-    await expect(submitContactLenderLead(payload, '?id=001&state=colorado')).resolves.toEqual({
+    await expect(submitContactLenderLead(payload, '?id=001000000000001&state=colorado')).resolves.toEqual({
       success: true,
       outcome: 'accepted',
       submissionId: 'submission-test-id',
@@ -76,7 +76,7 @@ describe('submitContactLenderLead', () => {
   it('returns failure when the service throws', async () => {
     vi.mocked(contactLenderPostForm).mockRejectedValueOnce(new Error('Salesforce failed'));
 
-    await expect(submitContactLenderLead(payload, '?id=001&state=colorado')).resolves.toEqual({
+    await expect(submitContactLenderLead(payload, '?id=001000000000001&state=colorado')).resolves.toEqual({
       success: false,
       outcome: 'unconfirmed',
     });

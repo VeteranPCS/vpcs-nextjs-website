@@ -38,13 +38,13 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.history.replaceState(
 describe('agent contact page follows the address', () => {
   it('shows and submits agent B after a same-page change from agent A', async () => {
     vi.mocked(submitContactAgentLead).mockResolvedValue({ success: true, outcome: 'accepted', redirectUrl: '/thank-you' });
-    const view = open('form=agent&fn=Alpha&id=partner-a&state=texas');
+    const view = open('form=agent&fn=Alpha&id=001E2EAGENT0001&state=texas');
     expect(heading()).toBe('Contact Alpha');
     expect(input('state')).toBeNull();
     fireEvent.change(input('firstName')!, { target: { value: 'Synthetic' } });
     fireEvent.change(input('email')!, { target: { value: 'qa@example.com' } });
 
-    go(view, 'form=agent&fn=Bravo&id=partner-b&state=florida');
+    go(view, 'form=agent&fn=Bravo&id=001E2EAGENT0002&state=florida');
     expect(heading()).toBe('Contact Bravo');
     expect(input('state')).toBeNull();
     // What the visitor typed is kept.
@@ -57,21 +57,21 @@ describe('agent contact page follows the address', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
     await waitFor(() => expect(submitContactAgentLead).toHaveBeenCalledTimes(1));
     const [formData, query] = vi.mocked(submitContactAgentLead).mock.calls[0]!;
-    expect(query).toBe('?form=agent&fn=Bravo&id=partner-b&state=florida');
+    expect(query).toBe('?id=001E2EAGENT0002&state=florida');
     expect(formData).toMatchObject({ firstName: 'Synthetic', state: 'FL' });
   });
 
   it('returns to agent A when the address does (Back)', () => {
-    const view = open('form=agent&fn=Alpha&id=partner-a&state=texas');
-    go(view, 'form=agent&fn=Bravo&id=partner-b&state=florida');
-    go(view, 'form=agent&fn=Alpha&id=partner-a&state=texas');
+    const view = open('form=agent&fn=Alpha&id=001E2EAGENT0001&state=texas');
+    go(view, 'form=agent&fn=Bravo&id=001E2EAGENT0002&state=florida');
+    go(view, 'form=agent&fn=Alpha&id=001E2EAGENT0001&state=texas');
     expect(heading()).toBe('Contact Alpha');
   });
 
   it('asks for the state again when the new address names none', () => {
-    const view = open('form=agent&fn=Alpha&id=partner-a&state=texas');
+    const view = open('form=agent&fn=Alpha&id=001E2EAGENT0001&state=texas');
     expect(input('state')).toBeNull();
-    go(view, 'form=agent&fn=Bravo&id=partner-b');
+    go(view, 'form=agent&fn=Bravo&id=001E2EAGENT0002');
     expect(heading()).toBe('Contact Bravo');
     // The picker is back and empty: Texas belonged to the previous selection.
     expect(input('state')!.value).toBe('');
@@ -81,7 +81,7 @@ describe('agent contact page follows the address', () => {
     const view = open('form=agent');
     expect(heading()).toBe('Contact Us');
     fireEvent.change(input('state')!, { target: { value: 'CO' } });
-    go(view, 'form=agent&fn=Bravo&id=partner-b');
+    go(view, 'form=agent&fn=Bravo&id=001E2EAGENT0002');
     expect(input('state')!.value).toBe('CO');
   });
 });

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import StateMapSvg from '@/components/homepage/StateMapSvg';
 import { US_STATES } from '@/constants/usStates';
 import TrackedCtaLink from '@/components/common/TrackedCtaLink';
-import { sendGTMEvent } from '@next/third-parties/google';
+import { sendGTMEvent } from '@/lib/analytics/google-event';
 import { trackCtaClicked } from '@/lib/analytics/client';
 import { buildCtaProperties } from '@/lib/analytics/cta';
 import HomeCta from './HomeCta';

@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { sendGTMEvent } from '@next/third-parties/google';
+import { sendGTMEvent } from '@/lib/analytics/google-event';
+import { allowsClientAnalytics, buyerMeasurementEnabled } from '@/lib/analytics/buyer-permission';
+import { measurementEnabled } from '@/lib/analytics/measurement';
+import { buyerMarketEnabled } from '@/lib/blog/market-release';
 import { captureAnalyticsEvent } from '@/lib/analytics/client';
 import { calculateMovingBonus } from '@/lib/bonus/calculate';
 import HomeIcon from '@/components/homepage/StephHomepage/HomeIcon';
@@ -16,17 +19,11 @@ const currency = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
 });
 
-const homeValueBucket = (value: number): string => {
-  if (value < 100000) return 'under_100k';
-  if (value < 200000) return '100k_199k';
-  if (value < 300000) return '200k_299k';
-  if (value < 400000) return '300k_399k';
-  if (value < 500000) return '400k_499k';
-  if (value < 650000) return '500k_649k';
-  if (value < 800000) return '650k_799k';
-  if (value < 1000000) return '800k_999k';
-  return '1m_plus';
-};
+function mayMeasure(resource: boolean) {
+  if (!allowsClientAnalytics()) return false;
+  if (!buyerMeasurementEnabled()) return !resource;
+  return (!resource || buyerMarketEnabled('national')) && measurementEnabled();
+}
 
 type Props = {
   surface: 'homepage' | 'how-it-works' | 'resources';
@@ -43,41 +40,37 @@ export default function MovingBonusCalculator({ surface, children }: Props) {
   const onResources = surface === 'resources';
   const onDetails = surface === 'how-it-works';
 
+  const edited = useRef(false);
   useEffect(() => {
-    if (onResources || !homeValue || homeValue === 300000) return;
+    if (!edited.current || !homeValue || !mayMeasure(onResources)) return;
     const timer = setTimeout(() => {
+      if (!mayMeasure(onResources)) return;
       if (onDetails) {
-        sendGTMEvent({
-          event: 'moving_bonus_calculator_interaction',
-          home_value: homeValue,
-          bonus_amount: movingBonus,
-        });
+        try { sendGTMEvent({ event: 'moving_bonus_calculator_interaction' }); }
+        catch { /* Independent of the calculator and PostHog. */ }
       }
       calculation.current?.dispatchEvent(new Event('vpcs:calculated', { bubbles: true }));
       captureAnalyticsEvent('moving_bonus_calculated', {
-        ...(onHome ? { calculator_id: 'homepage_bonus' } : { home_value_bucket: homeValueBucket(homeValue) }),
-        bonus_amount: movingBonus,
-        charity_amount: charityDonation,
+        calculator_id: onHome ? 'homepage_bonus' : 'moving_bonus',
       });
     }, 750);
     return () => clearTimeout(timer);
-  }, [onResources, onHome, onDetails, charityDonation, homeValue, movingBonus]);
+  }, [onResources, onHome, onDetails, homeValue]);
 
   const handleConnectClick = () => {
-    sendGTMEvent({
-      event: 'moving_bonus_calculator_cta_click',
-      home_value: homeValue,
-      bonus_amount: movingBonus,
-    });
+    if (!mayMeasure(onResources)) return;
+    if (onDetails) {
+      try { sendGTMEvent({ event: 'moving_bonus_calculator_cta_click' }); }
+      catch { /* A blocked legacy tag must not prevent navigation. */ }
+    }
     captureAnalyticsEvent('calculator_cta_clicked', {
       calculator_id: 'moving_bonus',
       calculator_name: 'Moving Bonus Calculator',
       cta_id: 'moving_bonus_find_agent',
       cta_intent: 'contact_agent',
       cta_position: 'calculator',
+      partner_type: 'agent',
       destination_path: '/contact-agent',
-      home_value_bucket: homeValueBucket(homeValue),
-      bonus_amount: movingBonus,
     });
   };
 
@@ -128,7 +121,7 @@ export default function MovingBonusCalculator({ surface, children }: Props) {
             max={1000000}
             step={onHome ? 10000 : 1000}
             value={Math.min(1000000, Math.max(50000, homeValue))}
-            onChange={(event) => setPrice(event.target.value)}
+            onChange={(event) => { edited.current = true; setPrice(event.target.value); }}
           />
           <div className={styles.bonusFields}>
             <label>
@@ -141,6 +134,7 @@ export default function MovingBonusCalculator({ surface, children }: Props) {
                 max={10000000}
                 value={price}
                 onChange={(event) => {
+                  edited.current = true;
                   const raw = event.target.value;
                   const value = onResources ? raw.replace(/[^0-9]/g, '') : raw;
                   if (value === '' || (/^[0-9]+$/.test(value) && Number(value) <= 10000000)) setPrice(value);
@@ -160,7 +154,7 @@ export default function MovingBonusCalculator({ surface, children }: Props) {
               <Link
                 className={styles.button}
                 href="/contact-agent"
-                onClick={onDetails ? handleConnectClick : undefined}
+                onClick={handleConnectClick}
               >
                 Find an Agent
               </Link>

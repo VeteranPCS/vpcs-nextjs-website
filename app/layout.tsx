@@ -5,7 +5,7 @@ import "./globals.css";
 import { Suspense } from "react";
 import { RealEstateAgent, WithContext } from "schema-dts";
 import Script from "next/script";
-import { GoogleTagManager } from '@next/third-parties/google'
+import { GoogleLoader } from '@/components/Analytics/GoogleLoader';
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { PageviewTracker } from "@/components/Analytics/Trackers";
 
@@ -160,7 +160,7 @@ export default function RootLayout({
     return (
         <html lang="en" className={`scroll-pt-20 ${inter.variable} ${poppins.variable} ${roboto.variable} ${lora.variable}`}>
             <head>
-                {productionTelemetry && <GoogleTagManager gtmId={GTM_ID} />}
+                {productionTelemetry && <GoogleLoader gtmId={GTM_ID} />}
                 <Script id={`json-ld-real-estate-agent`} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
             </head>
             <body className={inter.className}>

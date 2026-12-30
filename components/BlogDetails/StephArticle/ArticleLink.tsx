@@ -1,5 +1,5 @@
 'use client';
-import { sendGTMEvent } from '@next/third-parties/google';
+import { sendGTMEvent } from '@/lib/analytics/google-event';
 import type { ReactNode } from 'react';
 import TrackedCtaLink from '@/components/common/TrackedCtaLink';
 import type { CtaTrackingInput } from '@/lib/analytics/cta';

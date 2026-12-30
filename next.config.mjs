@@ -42,7 +42,7 @@ const siteCsp = `
   style-src 'self' 'unsafe-inline';
   img-src 'self' data: blob: https://veteranpcs.my.salesforce.com https://lh3.googleusercontent.com https://www.googletagmanager.com https://www.google-analytics.com https://*.clarity.ms https://www.google.com https://*.doubleclick.net https://*.g.doubleclick.net https://pagead2.googlesyndication.com https://www.googleadservices.com;
   font-src 'self' data:;
-  connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com https://us.posthog.com https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com https://vitals.vercel-insights.com https://*.clarity.ms https://analytics.ahrefs.com https://www.google.com https://*.doubleclick.net https://*.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://ade.googlesyndication.com https://cct.google;
+  connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com https://us.posthog.com https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://vitals.vercel-insights.com https://*.clarity.ms https://analytics.ahrefs.com https://www.google.com https://*.doubleclick.net https://*.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://ade.googlesyndication.com https://cct.google;
   frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://www.googletagmanager.com https://*.doubleclick.net https://*.g.doubleclick.net https://www.googleadservices.com https://www.google.com https://recaptcha.google.com/recaptcha/;
   worker-src 'self' blob:;
   upgrade-insecure-requests;
@@ -76,6 +76,11 @@ const nextConfig = {
   },
   env: {
     VPCS_BLOG_HEADSHOT_PATHS: partnerHeadshotPaths,
+    // Only the protected, read-only integration Preview rehearses the entire
+    // market matrix. Production and other branches keep their explicit flags.
+    ...(process.env.VERCEL_ENV === 'preview' && salesforceEnvironment.profile === 'webdev' &&
+      process.env.VERCEL_GIT_COMMIT_REF === 'codex/buyers-20261229-integration'
+      ? { NEXT_PUBLIC_BUYER_MARKETS: 'all' } : {}),
     NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED: productionTelemetry || localAnalyticsCapture ? '1' : '0',
     ...(productionTelemetry ? {} : { NEXT_PUBLIC_CONCIERGE_ENABLED: conciergeFixture ? '1' : '0' }),
   },
@@ -90,6 +95,8 @@ const nextConfig = {
           },
           // Enforced CSP for every route.
           { key: "Content-Security-Policy", value: toCspHeaderValue(productionTelemetry ? siteCsp : nonProductionCsp) },
+          // Same-origin /ingest requests must not forward landing queries in Referer.
+          { key: 'Referrer-Policy', value: 'strict-origin' },
         ],
       },
       {
@@ -136,6 +143,7 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
   async redirects() {
     return [
+      { source: "/find-an-agent", destination: "/agents", permanent: true },
       { source: "/intership", destination: "/internship", permanent: true },
       { source: "/intership/", destination: "/internship", permanent: true },
       {

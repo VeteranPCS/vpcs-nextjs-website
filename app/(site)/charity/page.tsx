@@ -22,13 +22,13 @@ export const metadata: Metadata = {
         default: META_TITLE,
     },
     alternates: {
-        canonical: `${BASE_URL}/impact`,
+        canonical: `${BASE_URL}/charity`,
     },
     description: META_DESCRIPTION,
     openGraph: {
         type: "website",
         locale: "en_US",
-        url: BASE_URL,
+        url: `${BASE_URL}/charity`,
         siteName: "VeteranPCS",
         images: [
             {

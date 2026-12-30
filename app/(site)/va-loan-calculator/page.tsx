@@ -12,6 +12,8 @@ import {
     LineElement,
 } from "chart.js";
 import Link from "next/link";
+import { enabledForBuyer } from '@/lib/analytics/buyer-gtm';
+import { committedView, fields } from '@/lib/analytics/measurement';
 import { captureAnalyticsEvent } from "@/lib/analytics/client";
 
 ChartJS.register(
@@ -99,6 +101,25 @@ export default function VaLoanCalculatorPage() {
         monthlyPI + monthlyTaxes + monthlyInsurance; // the "Principal+Interest + Taxes + Insurance"
 
     // --------------------------
+    // The estimate updates automatically. Measure one user-adjusted result per
+    // activation after editing settles. Do not send any of the inputs or totals.
+    const changed = React.useRef(false);
+    useEffect(() => {
+        if (!changed.current || !enabledForBuyer('/va-loan-calculator', {})) return;
+        const view = committedView();
+        if (!view || view.path !== '/va-loan-calculator' || view.seen.has('va_loan_calculated')) return;
+        if (homeValue <= downPaymentAmount || !Number.isFinite(monthlyPayment) || monthlyPayment <= 0
+            || interestRate < 0 || propertyTaxRate < 0 || insuranceRate < 0) return;
+        const timer = setTimeout(() => {
+            if (committedView() !== view || view.seen.has('va_loan_calculated')
+                || !enabledForBuyer(view.path, {})) return;
+            view.seen.add('va_loan_calculated');
+            captureAnalyticsEvent('va_loan_calculated', fields(view, { resource_type: 'calculator', action: 'calculate' }));
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [homeValue, downPaymentAmount, monthlyPayment, interestRate, propertyTaxRate, insuranceRate,
+        loanTerm, loanType, militaryType, isDisabledVet, usedVALoanBefore]);
+
     // 3) Update down payment when percent changes (but not when user is editing amount)
     // --------------------------
     useEffect(() => {
@@ -265,7 +286,8 @@ export default function VaLoanCalculatorPage() {
             <div className="flex flex-col md:flex-row gap-6 md:gap-8">
 
                 {/* ------------- Calculator Form (Left Side) ------------- */}
-                <div className="flex-1 md:max-w-md lg:max-w-lg border border-gray-200 p-4 sm:p-6 rounded-lg shadow-sm bg-gray-50">
+                <div onChangeCapture={() => { changed.current = true; }}
+                    className="flex-1 md:max-w-md lg:max-w-lg border border-gray-200 p-4 sm:p-6 rounded-lg shadow-sm bg-gray-50">
                     <h2 className="text-lg sm:text-xl font-semibold mb-5 md:mb-6 text-gray-800">Calculate your VA loan payment</h2>
                     <div className="space-y-4">
                         {/* Home Value */}

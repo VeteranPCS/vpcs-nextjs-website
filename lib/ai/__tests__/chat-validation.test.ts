@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { UIMessage } from 'ai';
 import {
   parseChatRequest,
+  sanitizeAnalyticsContext,
   sanitizePageContext,
   stripAssistantMessageParts,
   MAX_MESSAGES,
@@ -9,6 +10,23 @@ import {
 } from '@/lib/ai/chat-validation';
 
 const validMessage = { role: 'user', parts: [{ type: 'text', text: 'hi' }] };
+
+describe('chat analytics', () => {
+  it('keeps trusted campaign context without ad click IDs, raw URL parameters or arbitrary labels', () => {
+    const context = sanitizeAnalyticsContext({
+      source_page_path: '/contact-agent?id=private&fn=private',
+      first_touch_attribution: {
+        utm_source: 'google', utm_campaign: 'pcs-guide', utm_term: 'private-term',
+        gclid: 'private-click', landing_page_path: '/alabama?fn=private',
+      },
+      last_touch_attribution: { utm_source: 'private-source', gbraid: 'private-click' },
+    });
+    expect(context).toEqual({
+      source_page_path: '/contact-agent',
+      first_touch_attribution: { utm_source: 'google', utm_campaign: 'pcs-guide', landing_page_path: '/alabama' },
+    });
+  });
+});
 
 describe('parseChatRequest', () => {
   it('accepts a minimal valid UIMessage-like array', () => {

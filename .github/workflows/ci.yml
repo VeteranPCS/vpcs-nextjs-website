@@ -53,6 +53,29 @@ jobs:
           fi
           echo "OK: CLAUDE.md references $MODEL_ID"
 
+  buyer-journeys:
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'codex/buyers-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      E2E_BASE_URL: 'http://127.0.0.1:3197'
+      E2E_LEAD_DRY_RUN: '1'
+      E2E_POSTHOG_LOCAL_CAPTURE: '1'
+      E2E_BUYER_MARKETS: '1'
+      E2E_ARTIFACT_DIR: '/tmp/vpcs-buyers'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: node_modules/.bin/playwright install --with-deps chromium firefox webkit
+      - name: Verify protected buyer journeys on loopback
+        run: node_modules/.bin/playwright test -c playwright.buyers.config.ts --workers=2
+
   eval:
     # Concierge evals hit the live AI Gateway, so they are manual-only
     # (workflow_dispatch) and never block a PR.

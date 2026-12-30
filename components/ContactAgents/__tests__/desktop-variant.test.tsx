@@ -79,6 +79,7 @@ describe('desktop-contact-agent-v2 on the contact page', () => {
     const event = headerClick();
     expect(event.defaultPrevented).toBe(true);
     const region = document.getElementById('contact-agent-form')!;
+    expect(screen.getByRole('region', { name: /Contact Test/ })).toBe(region);
     // Focus lands on the wrapper around the form, never inside it.
     expect(document.activeElement).toBe(region);
     expect(region.querySelector('form')).not.toBeNull();

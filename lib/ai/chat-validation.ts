@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sanitizeAttributionSnapshot, safePath } from '@/lib/analytics/sanitizer';
 import type { UIMessage } from 'ai';
 import type { PageContext } from '@/lib/ai/system-prompt';
 
@@ -115,31 +116,6 @@ export function sanitizePageContext(pc: unknown): PageContext | undefined {
   return clean.path || clean.state || clean.topic ? clean : undefined;
 }
 
-function sanitizeAttributionSnapshot(value: unknown): Record<string, string> | undefined {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
-  const raw = value as Record<string, unknown>;
-  const clean: Record<string, string> = {};
-  for (const key of [
-    'utm_source',
-    'utm_medium',
-    'utm_campaign',
-    'utm_content',
-    'utm_term',
-    'gclid',
-    'gbraid',
-    'wbraid',
-    'fbclid',
-    'msclkid',
-    'referrer_domain',
-    'landing_page_path',
-    'captured_at',
-  ]) {
-    const safe = sanitizeField(raw[key]);
-    if (safe) clean[key] = safe;
-  }
-  return Object.keys(clean).length > 0 ? clean : undefined;
-}
-
 export function sanitizeAnalyticsContext(value: unknown): Record<string, unknown> | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
   const raw = value as Record<string, unknown>;
@@ -150,7 +126,7 @@ export function sanitizeAnalyticsContext(value: unknown): Record<string, unknown
   const lastTouch = sanitizeAttributionSnapshot(raw.last_touch_attribution);
 
   if (visitorId?.startsWith('vpcs_')) clean.vpcs_visitor_id = visitorId;
-  if (sourcePagePath?.startsWith('/')) clean.source_page_path = sourcePagePath;
+  if (sourcePagePath?.startsWith('/')) clean.source_page_path = safePath(sourcePagePath);
   if (firstTouch) clean.first_touch_attribution = firstTouch;
   if (lastTouch) clean.last_touch_attribution = lastTouch;
 

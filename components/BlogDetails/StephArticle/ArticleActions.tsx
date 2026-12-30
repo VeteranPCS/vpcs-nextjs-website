@@ -1,6 +1,6 @@
 'use client';
 import Image from 'next/image';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import LeadCaptureDialog from '@/components/redesign/LeadCaptureDialog';
 import type { TocHeading } from '@/lib/blog/mdx';
 import styles from './StephArticle.module.css';
@@ -22,4 +22,29 @@ type Quote={name:string; text:string};
 export function ArticleTestimonial({ quotes }: { quotes:Quote[] }) {
   const [index,setIndex]=useState(0);const quote=quotes[index];if(!quote)return null;
   return <section className={styles.testimonial} aria-label="Customer reviews" aria-roledescription="carousel"><button aria-label="Previous customer review" onClick={()=>setIndex((index+quotes.length-1)%quotes.length)}>‹</button><div className={styles.quote} aria-live="polite"><span aria-hidden="true" className={styles.avatar}>{quote.name.charAt(0)}</span><div><blockquote>“{quote.text}”</blockquote><strong>{quote.name}</strong><p>Google review</p></div></div><button aria-label="Next customer review" onClick={()=>setIndex((index+1)%quotes.length)}>›</button></section>;
+}
+
+// The fixed footer would otherwise sit over the last property-state choice
+// or a table value on a short screen. Retain focus during keyboard use.
+export function BuyerActionClearance() {
+  useEffect(() => {
+    const article = document.querySelector('[data-steph-article]');
+    const bar = article?.querySelector<HTMLElement>('[data-buyer-footer]');
+    const controls = article?.querySelectorAll('#buyer-help, #installation-finder, [data-comparison], [data-reader-visual], header > img, [data-article-body] img');
+    if (!bar || !controls?.length || typeof IntersectionObserver === 'undefined') return;
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      bar.toggleAttribute('data-in-action', visible.size > 0);
+    });
+    controls.forEach(section => observer.observe(section));
+    return () => {
+      observer.disconnect();
+      bar.removeAttribute('data-in-action');
+    };
+  }, []);
+  return null;
 }

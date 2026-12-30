@@ -150,10 +150,11 @@ describe('accepted customer lead regression boundaries', () => {
     ['contact_agent', contactAgentClientSchema, contactAgentPostForm],
     ['contact_lender', contactLenderClientSchema, contactLenderPostForm],
   ] as const)('%s', (formId, schema, submit) => {
+    const contactQuery = formId === 'contact_agent' ? queryString : queryString.replace('form=agent', 'form=lender');
     it.each(['email', 'phone', 'both'])('accepts real client-normalized %s-only/both payloads', async (method) => {
       const data = await schema.validate({ ...qaPayload(), state: 'CO', email: method === 'phone' ? '' : 'qa@example.com', phone: method === 'email' ? '' : '(719) 555-0100' });
       if (method === 'email') expect(data.phone).toBeUndefined();
-      const result = await submitCustomerWebsiteLead(formId, data, queryString, submit);
+      const result = await submitCustomerWebsiteLead(formId, data, contactQuery, submit);
       expect(result).toMatchObject({ success: true, outcome: 'accepted', submissionId });
       expect(fetch).toHaveBeenCalledTimes(1);
       expect(sendToSlack).toHaveBeenCalledTimes(1);
@@ -163,8 +164,68 @@ describe('accepted customer lead regression boundaries', () => {
     });
 
     it('rejects invalid website input before every outbound effect', async () => {
-      const result = await submitCustomerWebsiteLead(formId, { ...qaPayload(), firstName: '   ' }, queryString, submit);
+      const result = await submitCustomerWebsiteLead(formId, { ...qaPayload(), firstName: '   ' }, contactQuery, submit);
       expect(result).toMatchObject({ outcome: 'validation_error', fieldErrors: { firstName: 'First name is required' } });
+      for (const effect of [fetch, sendToSlack, captureLeadConversionCreated]) expect(effect).not.toHaveBeenCalled();
+    });
+  });
+
+  describe.each([
+    ['agent', contactAgentPostForm, '00N4x00000Lsn28', '001000000000001'],
+    ['lender', contactLenderPostForm, '00N4x00000QPJUT', '001000000000002AAA'],
+  ] as const)('%s contact selection', (role, submit, field, id) => {
+    it('rebuilds the CRM URL from the selected party, canonical state and verified submission reference', async () => {
+      const query = `?form=${role}&fn=Sample&id=${id}&state=alabama&email=private%40example.test&token=omit&sid=spoof&um=omit&utm_campaign=unreviewed`;
+      const data = { ...qaPayload(), state: 'GA', submission_attempt_id: submissionId };
+      await expect(submit(data, query)).resolves.toEqual(acceptedResult);
+      const params = salesforceBody();
+      const url = new URL(params.get('00N4x00000QQ1LB') ?? '');
+      expect(url.pathname).toBe(`/contact-${role}`);
+      expect([...url.searchParams]).toEqual([['state', 'AL'], ['id', id], ['sid', submissionId]]);
+      expect(url.hash).toBe('');
+      expect(params.get(field)).toBe(id);
+      expect(params.get('00N4x00000LspV2')).toBe('AL');
+      expect(params.get('00NRg00000PjSD3MAN')).toBe('vpcs_test_visitor_1234567890');
+      expect(params.get('00NRg00000PjSEfMAN')).toBe(submissionId);
+      expect(stateService.fetchAgentById).toHaveBeenCalledWith(id, expect.any(AbortSignal), role);
+      expect(captureLeadConversionCreated).toHaveBeenCalledWith(expect.objectContaining({
+        submissionId, partnerType: role, partnerSalesforceId: id, stateSlug: 'alabama', stateCode: 'AL',
+      }));
+    });
+
+    it('keeps a general match and an explicit form state when the URL has only unrelated parameters', async () => {
+      await expect(submit({ ...qaPayload(), state: 'TX' }, '?utm_source=google&sid=forged&token=omit'))
+        .resolves.toEqual(acceptedResult);
+      const params = salesforceBody();
+      expect(params.get(field)).toBe('');
+      expect(new URL(params.get('00N4x00000QQ1LB') ?? '').search).toBe(`?state=TX&sid=${submissionId}`);
+      expect(stateService.fetchAgentById).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      '?state=alabama&state=georgia', '?state=AL&%73tate=GA', '?state=AL&STATE=GA',
+      '?id=001000000000001&id=001000000000002', '?id=001000000000001&%69d=001000000000001',
+      '?id=003000000000001', '?id=001', '?id=', '?id=private%40example.test', '?state=constructor',
+      '?state=AL%26email%3Dprivate', '?form=agent&form=lender',
+    ])('rejects ambiguous or invalid selections before either website or direct service effects (%s)', async query => {
+      const data = { ...qaPayload(), state: 'CO' };
+      const action = vi.fn(submit);
+      await expect(submitCustomerWebsiteLead(role === 'agent' ? 'contact_agent' : 'contact_lender', data, query, action))
+        .resolves.toMatchObject({ outcome: 'validation_error', fieldErrors: { selection: expect.any(String) } });
+      expect(action).not.toHaveBeenCalled();
+      await expect(submit(data, query)).resolves.toMatchObject({ outcome: 'validation_error' });
+      for (const effect of [inspectLeadAttempt, stateService.fetchAgentById, fetch, sendToSlack, captureLeadConversionCreated])
+        expect(effect).not.toHaveBeenCalled();
+    });
+
+    it('rejects a mismatched form and an inactive selected partner without posting', async () => {
+      const data = { ...qaPayload(), state: 'CO' };
+      await expect(submit(data, role === 'agent' ? '?form=lender' : '?form=agent')).resolves.toMatchObject({ outcome: 'validation_error' });
+      expect(inspectLeadAttempt).not.toHaveBeenCalled();
+      vi.mocked(stateService.fetchAgentById).mockResolvedValueOnce(null);
+      await expect(submit(data, `?id=${id}`)).resolves.toMatchObject({ outcome: 'validation_error' });
+      vi.mocked(stateService.fetchAgentById).mockRejectedValueOnce(new Error('Unavailable'));
+      await expect(submit(data, `?id=${id}`)).resolves.toMatchObject({ outcome: 'retry_later' });
       for (const effect of [fetch, sendToSlack, captureLeadConversionCreated]) expect(effect).not.toHaveBeenCalled();
     });
   });
@@ -471,7 +532,7 @@ describe('contactAgentPostForm Salesforce Web-to-Lead behavior', () => {
   it.each(['', '&state=unrecognized'])('rejects missing or malformed effective state (%s) before Salesforce and notifications', async (stateParam) => {
     await expect(
       contactAgentPostForm(qaPayload(), `?form=agent&fn=Jason&id=0014x00000HWTqI${stateParam}`),
-    ).resolves.toMatchObject({ outcome: 'validation_error', fieldErrors: { state: expect.any(String) } });
+    ).resolves.toMatchObject({ outcome: 'validation_error', fieldErrors: { [stateParam ? 'selection' : 'state']: expect.any(String) } });
 
     expect(global.fetch).not.toHaveBeenCalled();
     expect(sendToSlack).not.toHaveBeenCalled();
@@ -484,7 +545,7 @@ describe('contactAgentPostForm Salesforce Web-to-Lead behavior', () => {
 
     const result = await contactLenderPostForm(
       lenderPayload(),
-      '?form=lender&fn=Taylor&id=0014x00000Lender&state=florida',
+      '?form=lender&fn=Taylor&id=0014x00000Lendr&state=florida',
     );
 
     expect(result).toEqual(acceptedResult);
@@ -1338,7 +1399,7 @@ describe('non-production Vercel submission guard', () => {
 
   const submissions = [
     ['contact agent', () => contactAgentPostForm(qaPayload(), queryString)],
-    ['contact lender', () => contactLenderPostForm(lenderPayload(), queryString)],
+    ['contact lender', () => contactLenderPostForm(lenderPayload(), queryString.replace('form=agent', 'form=lender'))],
     ['listed agent', () => GetListedAgentsPostForm({})],
     ['listed lender', () => GetListedLendersPostForm({})],
     ['keep in touch', () => KeepInTouchForm({})],

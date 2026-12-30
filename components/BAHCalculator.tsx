@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { sendGTMEvent } from '@next/third-parties/google';
+import { sendGTMEvent } from '@/lib/analytics/google-event';
 import type { BAHData } from '@/lib/bah-scraper';
 import { BAH_API_YEAR, BAH_YEAR } from '@/lib/bah/year';
 import { calculateMovingBonus } from '@/lib/bonus/calculate';
@@ -95,7 +95,7 @@ export default function BAHCalculator({ fullPage = false }: { fullPage?: boolean
                 return;
             }
             setResult({ data, submitted });
-            sendGTMEvent({ event: 'bah_calculator_use', bah_zip_prefix: zipPrefix(submitted.zipCode), bah_paygrade: ranks[Number(submitted.rank) - 1] });
+            sendGTMEvent({ event: 'bah_calculator_use' });
             captureAnalyticsEvent('bah_calculator_used', {
                 zip_prefix: zipPrefix(submitted.zipCode),
                 paygrade: ranks[Number(submitted.rank) - 1],

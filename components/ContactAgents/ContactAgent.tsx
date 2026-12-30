@@ -152,7 +152,7 @@ const ContactAgentForm = ({ onSubmit, derivedStateCode, urlSearch, experiment }:
 
   return (
     <div className="md:py-12 py-4 md:px-0 px-5">
-      <div id={CONTACT_AGENT_FORM_REGION_ID} aria-labelledby="contact-agent-heading" className={`md:w-[456px] mx-auto my-10 ${v2.region}`}>
+      <div id={CONTACT_AGENT_FORM_REGION_ID} role="region" aria-labelledby="contact-agent-heading" className={`md:w-[456px] mx-auto my-10 ${v2.region}`}>
         <form
           noValidate
           onSubmit={onFormSubmit}

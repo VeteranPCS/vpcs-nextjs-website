@@ -115,7 +115,7 @@ const StatePageCityAgents = ({ city, agent_data, state }: Props) => {
   };
 
   return (
-    <div id={sanitizeCityName(city)}>
+    <div id={sanitizeCityName(city)} className="scroll-mt-[calc(var(--site-header-height,160px)+16px)]">
       <div className="bg-[#F4F4F4]">
         <div className="container mx-auto md:py-12 py-5 md:px-0 px-5">
           <div className="text-center">

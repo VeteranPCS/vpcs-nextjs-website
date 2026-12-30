@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { sendGTMEvent } from '@next/third-parties/google';
+import { sendGTMEvent } from '@/lib/analytics/google-event';
 import { getStateDisplayName } from '@/lib/blog/getStateForBlog';
 import { trackCtaClicked } from '@/lib/analytics/client';
 import { buildCtaProperties } from '@/lib/analytics/cta';

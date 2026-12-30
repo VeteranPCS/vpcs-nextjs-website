@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { sendGTMEvent } from '@next/third-parties/google';
+import { sendGTMEvent } from '@/lib/analytics/google-event';
 import { clickFields } from '@/lib/analytics/measurement';
 import { useId, useRef, useState } from 'react';
 import { US_STATES } from '@/constants/usStates';

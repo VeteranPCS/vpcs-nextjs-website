@@ -41,7 +41,7 @@ export default function SearchBlog({ results, totalResultCount, page, totalPages
 
   if (totalResultCount === 0) {
     return (
-      <div className="container mx-auto my-16 px-5">
+      <div className="container mx-auto mb-16 mt-[calc(var(--legacy-nav-height,80px)+1.5rem)] px-5">
         <BlogSearchTracker query={query} totalResultCount={0} page={page} />
         <div className="mx-auto max-w-2xl text-center">
           <h1 className="text-[#292F6C] text-[30px] font-bold md:text-[42px]">
@@ -90,7 +90,7 @@ export default function SearchBlog({ results, totalResultCount, page, totalPages
   }
 
   return (
-    <div className="container mx-auto md:mt-36 sm:mt-5 mt-5 px-5">
+    <div className="container mx-auto mt-[calc(var(--legacy-nav-height,80px)+1.5rem)] px-5 md:mt-36">
       <BlogSearchTracker query={query} totalResultCount={totalResultCount} page={page} />
       <div className="max-w-3xl">
         <h1 className="text-[#292F6C] text-[30px] font-bold md:text-[42px]">

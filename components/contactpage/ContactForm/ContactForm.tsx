@@ -13,7 +13,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { contactPostForm } from "@/services/salesForcePostFormsService";
 import { navigateCustomerSuccess } from "@/lib/leads/customer-navigation";
-import { sendGTMEvent } from "@next/third-parties/google";
+import { sendGTMEvent } from "@/lib/analytics/google-event";
 import { useConcierge } from "@/components/Concierge";
 import { featureFlags } from "@/lib/feature-flags";
 import { useHoneypot, HoneypotField } from '@/components/common/honeypot';

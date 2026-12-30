@@ -8,6 +8,14 @@ import {
 } from '@/lib/analytics/sanitizer';
 
 describe('analytics sanitizer', () => {
+  it('accepts only reviewed download destinations, never as a page or referrer', () => {
+    const guide = '/downloads/VA-Loan-Guide.pdf';
+    expect(sanitizeAnalyticsProperties({ destination_path: guide, $pathname: guide, $referring_path: guide }))
+      .toEqual({ destination_path: guide });
+    for (const path of [guide + '?token=secret', '/downloads/private.pdf', 'https://other.example' + guide]) {
+      expect(sanitizeAnalyticsProperties({ destination_path: path })).toEqual({});
+    }
+  });
   it.each(['distinct_id', '$device_id', '$anon_distinct_id', '$window_id', 'vpcs_visitor_id'])('preserves generated anonymous %s values with phone-like digit runs', (key) => {
     for (const id of ['vpcs_d8a351ef-9f74-43bc-826a-6111857758b5', '01912345-6789-7123-8123-123456789012', 'vpcs_m1234567-1234567890ab']) {
       expect(sanitizeAnalyticsProperties({ [key]: id })[key]).toBe(id);
@@ -35,7 +43,7 @@ describe('analytics sanitizer', () => {
         utm_source: 'google',
         utm_campaign: 'pcs-guide',
         email: 'alex@example.com',
-        landing_page_path: '/va-loan-guide?email=alex@example.com',
+        landing_page_path: '/va-loan-help?email=alex@example.com',
       },
     });
 
@@ -53,8 +61,25 @@ describe('analytics sanitizer', () => {
     expect(clean.first_touch_attribution).toEqual({
       utm_source: 'google',
       utm_campaign: 'pcs-guide',
-      landing_page_path: '/va-loan-guide',
+      landing_page_path: '/va-loan-help',
     });
+  });
+
+  it('validates campaign fields in untrusted server conversion data before serializing it', () => {
+    const captured_at = '2026-12-22T17:42:00.000Z';
+    const clean = sanitizeAnalyticsProperties({
+      first_touch_attribution: {
+        utm_source: 'newsletter', utm_medium: 'email', utm_campaign: 'private-name',
+        utm_term: 'private-term', gclid: 'private-id', fbclid: 'private-id',
+        landing_page_path: '/alabama?id=private', referrer_domain: 'example.com', captured_at,
+      },
+      last_touch_attribution: ['private-name'], $initial_utm_id: 'private',
+      $session_entry_gclid: 'private', utm_medium: { utm_source: 'google' },
+    });
+    expect(clean).toEqual({ first_touch_attribution: {
+      utm_source: 'newsletter', utm_medium: 'email', landing_page_path: '/alabama',
+      referrer_domain: 'example.com', captured_at,
+    } });
   });
 
   it('turns validation errors into safe field codes including contact field names', () => {
@@ -223,5 +248,17 @@ describe('analytics sanitizer', () => {
         'not an exception object',
       ],
     })).toBeUndefined();
+  });
+});
+
+describe('receipt UUID safety', () => {
+  it('does not exempt malformed identifiers, nested values or arbitrary phone-like strings', () => {
+    for (const value of ['+1 (555) 555-5555', 'bad', '025284ba-b587-4777-b974-12345678901x',
+      1234567890, ['025284ba-b587-4777-b974-123456789012'], { utm_source: 'text' }]) {
+      expect(sanitizeAnalyticsProperties({ event_id: value, submission_id: value })).toEqual({});
+    }
+    const uuid = '025284ba-b587-4777-b974-123456789012';
+    expect(sanitizeAnalyticsProperties({ event_id: uuid, submission_id: uuid, customer_note: uuid, phone: uuid }))
+      .toEqual({ event_id: uuid, submission_id: uuid });
   });
 });

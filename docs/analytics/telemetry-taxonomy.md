@@ -55,6 +55,12 @@ This additive series starts with a verified release. Keep the SDK pageview, hist
 
 **Acceptance and checks.** Classify starts after 24 hours. Keep accepted, known delivery failure, unresolved, unobservable and abandonment distinct. A client response alone cannot prove server acceptance. Preserve delayed receipts and diagnostic gaps. Report completion and abandonment over observable classified mature starts, alongside unknown coverage. No backfill for new units. Verify controlled thresholds, duplicate mounts, tab hiding, navigation, blocked consent, strict UUID validation, retries and server receipts using mocks. Reconcile role and device coverage after rollout before acting on conversion declines. Do not submit live tests or publish identifiers.
 
+**Directory measurement change with PR 278.** From deployment, all states exclude site navigation from directory availability, renders and visibility. Header and footer clicks still count. Named contacts and related guides register a render on first intersection or activation. Keep older render ratios separate. Older PostHog readiness, form and pageview counts following fast directory visits may also be incomplete because of the prior navigation burst. This measurement change applies even when the buyer layout is off.
+
+**Article measurement change with PR 278.** Across all markets, article links to other guides, named contacts and tracked resources register a render on first intersection or activation. Directory and generic contact offers still register at mount. Split render and exposure ratios at deployment. Pre-deployment PostHog counts after rapid guide navigation may be incomplete. The visibility threshold is unchanged. Ordinary table of contents links and section jumps now use resource_action with type toc or anchor. Older article_link_clicked totals can include jumps within the same guide.
+
+**Server receipt timing.** The website waits for the PostHog SDK’s immediate send, with a three-second request timeout and no analytics retries. A provider failure is logged separately and leaves the CRM outcome unchanged. Reconcile missing analytics against existing confirmations. Never resubmit a customer lead to recover an analytics event. An interrupted response can be confirmed later without a fresh form attempt. Keep such receipts separate from directly matched attempts.
+
 ## Optional Customer Session Attribution (version 1; not activated)
 
 `NEXT_PUBLIC_CUSTOMER_JOURNEY_ATTRIBUTION_ENABLED` defaults off. Client and server both check it. Enabling or disabling requires an approved rebuild/deployment; this change does not enable it. Only `contact_agent` and `contact_lender` form payloads receive these optional properties:
@@ -145,7 +151,7 @@ Pageview rules to know before building a funnel:
 
 - **In-site navigations were not recorded before the `history_change` fix.** Until it deployed, `instrumentation-client.ts` set `capture_pageview: true`, which sends a `$pageview` on full page loads only. Any `$pageview` funnel that spans that deploy date undercounts the earlier period.
 - **Query-string-only and hash-only changes do not send a `$pageview`.** The SDK compares `location.pathname`. `/contact-agent` to `/contact-agent?form=agent` is one pageview.
-- **`$current_url` and `$referrer` never reach PostHog.** `sanitizePostHogBeforeSendEvent` replaces them with the path-only `$pathname` and `$referring_path`. `$referring_path` is taken from `document.referrer`, so it stays at the session's original value on in-site navigations. Use `$prev_pageview_pathname` for "which page did they come from".
+- **Page and referral fields.** The outgoing filter converts current and initial URLs on SDK events and person updates to registered public paths only. Internal referring paths use the same registry. External referrals retain a domain without a path. Use `$prev_pageview_pathname` for a previous in-site view when available. Unknown paths receive no homepage or campaign credit. The three reviewed guide PDFs are valid download destinations only. Their filenames are excluded from GA4 link counts.
 - **`$pageleave` is one per tab, not one per page.** On an in-site navigation the SDK attaches the leave data for the previous page to the next `$pageview` as `$prev_pageview_pathname` and `$prev_pageview_duration`. Expect far fewer `$pageleave` than `$pageview` events.
 - **Headless and automated browsers send nothing.** The SDK drops all events when `navigator.webdriver` is true or the user agent is a known bot.
 
@@ -477,23 +483,23 @@ Partner listing, recruiting, and internship flows are outside the Customer close
 
 First-touch and last-touch attribution are stored client-side and snapshotted onto `lead_conversion_created`.
 
-Allowed attribution keys:
+The snapshot accepts these fields only.
 
 - `utm_source`
 - `utm_medium`
 - `utm_campaign`
 - `utm_content`
 - `utm_term`
-- `gclid`
-- `gbraid`
-- `wbraid`
-- `fbclid`
-- `msclkid`
+- `utm_id`
 - `referrer_domain`
 - `landing_page_path`
 - `captured_at`
 
-Do not send raw landing URLs with query strings.
+The [campaign registry](../../lib/analytics/campaign.ts) validates each field separately. It accepts public content slugs and reviewed marketing codes for campaign names and IDs. A keyword must be an approved topic. Never add contact information, a per-person identifier, a search phrase supplied by a visitor, a click ID or an arbitrary tracking token. Repeated keys lose that dimension even when they differ only by case or URL encoding.
+
+First touch is the initial eligible landing. A new external referral or approved campaign can replace last touch on another document. Internal links, untagged direct returns and query edits leave it intact. The server and chat adapter validate the stored snapshots again. This has no effect on lead routing or payment.
+
+PostHog event and `$session_entry_utm_*` fields use the original session acquisition. A second external campaign in that session can change the last touch without changing the session source. A new untagged session clears all six event fields. Keep the SDK's automatic campaign and referrer persistence off. On SDK upgrades, recheck the `$client_session_props` cache, cookies, flag requests, session rotation, grant and withdrawal. Session entry for form joins still uses a registered path. The site sends only the origin in same-origin referrer headers, so full-document internal referrals may lose path detail. Client-side navigation still has an in-memory previous path.
 
 ## Privacy Guardrails
 
