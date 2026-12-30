@@ -3,9 +3,13 @@
 import { useState } from 'react';
 import { AreaAgentChooser } from './AreaIntroduction';
 
+const reviewedPaths = ['/directory/reviewed-portrait.jpg', '/directory/reviewed-portrait.png',
+  '/directory/reviewed-portrait.webp'] as const;
 const websitePhoto = '/directory/approved-portrait.webp';
 
 export type ColoradoReviewProps = Readonly<{
+  /** Only the server's confirmStaged result for this protected build. */
+  reviewedPortrait?: Readonly<{ alias: string; path: typeof reviewedPaths[number]; verified: true }>;
   /** Server approval for this website asset only. No private file binding. */
   temporaryPortrait?: Readonly<{ alias: string; path: typeof websitePhoto; verified: true }>;
   agent: Readonly<{ alias: string; displayName: string }>;
@@ -21,7 +25,7 @@ function validName(text: string) {
 }
 
 /** Display only. The server supplies one verified public profile and its current Colorado service Areas. */
-export function ColoradoReview({ agent, areas, temporaryPortrait }: ColoradoReviewProps) {
+export function ColoradoReview({ agent, areas, temporaryPortrait, reviewedPortrait }: ColoradoReviewProps) {
   const unavailable = <p role="status">Agent selection is unavailable. Submission unavailable.</p>;
   if (typeof agent?.alias !== 'string' || agent.alias.length > 128 ||
       !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(agent.alias) || !validName(agent.displayName) ||
@@ -41,16 +45,23 @@ export function ColoradoReview({ agent, areas, temporaryPortrait }: ColoradoRevi
     choices.push({ key: area.key, name: area.name, state: 'CO' });
   }
 
-  const showPhoto = !!temporaryPortrait && typeof temporaryPortrait === 'object' &&
+  const reviewed = reviewedPortrait && typeof reviewedPortrait === 'object' &&
+    Reflect.ownKeys(reviewedPortrait).length === 3 &&
+    Object.getOwnPropertyDescriptor(reviewedPortrait, 'verified')?.value === true &&
+    Object.getOwnPropertyDescriptor(reviewedPortrait, 'alias')?.value === agent.alias
+    ? reviewedPaths.find(path => path === Object.getOwnPropertyDescriptor(reviewedPortrait, 'path')?.value)
+    : undefined;
+  const showPhoto = !reviewedPortrait && !!temporaryPortrait && typeof temporaryPortrait === 'object' &&
     Reflect.ownKeys(temporaryPortrait).length === 3 &&
     Object.getOwnPropertyDescriptor(temporaryPortrait, 'verified')?.value === true &&
     Object.getOwnPropertyDescriptor(temporaryPortrait, 'alias')?.value === agent.alias &&
     Object.getOwnPropertyDescriptor(temporaryPortrait, 'path')?.value === websitePhoto;
-  return <Review key={JSON.stringify([agent.alias, agent.displayName, choices, showPhoto])}
-    agent={agent} areas={choices} showPhoto={showPhoto} />;
+  const photo = reviewed ?? (showPhoto ? websitePhoto : undefined);
+  return <Review key={JSON.stringify([agent.alias, agent.displayName, choices, photo])}
+    agent={agent} areas={choices} photo={photo} />;
 }
 
-function Review({ agent, areas, showPhoto }: ColoradoReviewProps & { showPhoto: boolean }) {
+function Review({ agent, areas, photo }: ColoradoReviewProps & { photo?: string }) {
   const [selected, select] = useState('');
   const area = areas.find(item => item.key === selected);
   return (
@@ -61,17 +72,18 @@ function Review({ agent, areas, showPhoto }: ColoradoReviewProps & { showPhoto: 
       overflowWrap: 'anywhere', boxShadow: '0 8px 28px rgba(16, 48, 80, 0.07)',
     }}>
       <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1rem', marginBottom: '1.25rem' }}>
-        {showPhoto && (
+        {photo && (
           // Keep the approved local path intact without an image optimization request.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={websitePhoto} alt={agent.displayName} width={96} height={96}
-            style={{ borderRadius: '50%', objectFit: 'cover', maxWidth: '100%' }} />
+          <img src={photo} alt={agent.displayName} width={96} height={96}
+            style={{ borderRadius: photo === websitePhoto ? '50%' : 0, objectFit: photo === websitePhoto ? 'cover' : 'contain', maxWidth: '100%' }} />
         )}
         <div style={{ flex: '1 1 14rem', minWidth: 0 }}>
           <p style={{ ...label, margin: 0 }}>Colorado · Agent review</p>
           <h2 style={{ margin: '0.25rem 0', fontSize: 'clamp(1.4rem, 5vw, 2rem)' }}>{agent.displayName}</h2>
           <p style={{ margin: 0, color: '#75500b' }}>
-            {showPhoto ? 'Website photo · HubSpot verification pending' : 'Photo verification pending'}
+            {photo === websitePhoto ? 'Website photo · HubSpot verification pending'
+              : photo ? 'Reviewed HubSpot photo' : 'Photo verification pending'}
           </p>
         </div>
       </header>
