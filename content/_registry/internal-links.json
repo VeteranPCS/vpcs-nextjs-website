@@ -1,6 +1,6 @@
 {
-  "contentHash": "dafbac40a6a18ad21b84c622aa8da4db147b7fe57bac4ab1880b22f2ce5ae374",
-  "totalPosts": 446,
+  "contentHash": "72383c6b8035677753ea8366855beaab4ebcb9f50aedd95eb945549909511ecc",
+  "totalPosts": 447,
   "byComponent": {
     "Financial Guidance": [
       "2026-bah-rates-what-changed-and-how-to-check-yours",
@@ -211,6 +211,7 @@
     ],
     "Real Estate Insights": [
       "buy-vs-rent-near-camp-lejeune",
+      "buying-a-home-near-coast-guard-mobile-alabama",
       "colorado-springs-housing-market-update-october-2025",
       "how-to-buy-a-home-in-ventura-county-2026",
       "huntsville-housing-market-2026-military-buyer",
@@ -673,6 +674,7 @@
     ],
     "real-estate-insights": [
       "buy-vs-rent-near-camp-lejeune",
+      "buying-a-home-near-coast-guard-mobile-alabama",
       "colorado-springs-housing-market-update-october-2025",
       "how-to-buy-a-home-in-ventura-county-2026",
       "huntsville-housing-market-2026-military-buyer",
@@ -933,6 +935,7 @@
       "army-bases-in-alabama",
       "best-neighborhoods-redstone-arsenal-military",
       "buying-a-home-montgomery-alabama-va-loan",
+      "buying-a-home-near-coast-guard-mobile-alabama",
       "pcs-redstone-arsenal-huntsville-guide",
       "pcs-to-fort-rucker-2026-guide",
       "pcs-to-maxwell-afb-montgomery-2026-guide",
@@ -1318,10 +1321,10 @@
     ]
   },
   "stateCoverage": {
-    "resolved": 290,
+    "resolved": 291,
     "bySource": {
       "author-state-slug": 3,
-      "frontmatter-state-slug": 267,
+      "frontmatter-state-slug": 268,
       "slug-heuristic": 19,
       "state-map-post": 1
     },
@@ -2047,7 +2050,7 @@
       ],
       "description": "A school year and a three-year tour give you different amounts of time to cover the costs of buying and selling.",
       "publishedAt": "2026-12-19T02:00:00-08:00",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-30T06:15:01-08:00",
       "primaryKeyword": "rent or buy near Maxwell AFB",
       "secondaryKeywords": [
         "Air Command and Staff College housing",
@@ -2076,7 +2079,7 @@
       ],
       "description": "Find your duty station, then compare the drive from nearby towns before you tour homes.",
       "publishedAt": "2023-09-19T03:34:43.000Z",
-      "updatedAt": "2026-12-29T10:05:13-08:00",
+      "updatedAt": "2026-12-30T06:15:01-08:00",
       "primaryKeyword": "military bases in alabama",
       "secondaryKeywords": [
         "air force base alabama",
@@ -3244,6 +3247,37 @@
         "Match the offer to your report date",
         "Keep the inspection on the calendar, even from another state",
         "Can you close before you arrive in Alabama?"
+      ]
+    },
+    {
+      "slug": "buying-a-home-near-coast-guard-mobile-alabama",
+      "title": "Buying a Home in Mobile, Alabama for a Coast Guard Move",
+      "url": "/blog/buying-a-home-near-coast-guard-mobile-alabama",
+      "component": "Real Estate Insights",
+      "componentSlug": "real-estate-insights",
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
+      "categories": [
+        "PCS Help",
+        "Real Estate Insights",
+        "U.S. Military Bases"
+      ],
+      "description": "Two homes can work on paper and lead to very different mornings. Check where you report, what the house will cost to insure and when you can get the keys.",
+      "publishedAt": "2026-12-30T06:15:01-08:00",
+      "updatedAt": "2026-12-30T06:15:01-08:00",
+      "primaryKeyword": "buying a home near Coast Guard Mobile Alabama",
+      "secondaryKeywords": [
+        "Coast Guard PCS to Mobile Alabama",
+        "Mobile Alabama flood insurance before closing",
+        "Sector Mobile commute",
+        "where to live near ATC Mobile"
+      ],
+      "h2Outline": [
+        "Which Mobile address belongs on your map?",
+        "Test the trip home, too",
+        "Check the house and the road for flood risk",
+        "Put the two insurance quotes side by side",
+        "Can you get the keys before your move?"
       ]
     },
     {
