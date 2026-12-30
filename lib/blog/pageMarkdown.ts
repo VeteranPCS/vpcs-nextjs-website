@@ -7,9 +7,9 @@ import type { InternalLinkRegistryPost } from '@/lib/blog/registry';
 export function stripMdxForMarkdown(mdx: string): string {
   return mdx
     .replace(/^(import|export)\s.*?$/gm, '')
-    .replace(/<[A-Z][A-Za-z0-9]*\s[^>]*\/>/g, '')
-    .replace(/<[A-Z][A-Za-z0-9]*\s*\/>/g, '')
-    .replace(/<([A-Z][A-Za-z0-9]*)[^>]*>([\s\S]*?)<\/\1>/g, '$2')
+    // Strip each component tag independently. Unwrapping a Callout in a
+    // single pass otherwise leaves nested contact attributes in the export.
+    .replace(/<\/?[A-Z][A-Za-z0-9]*(?:\s(?:[^>"']|"[^"]*"|'[^']*')*)?\/?>/g, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
