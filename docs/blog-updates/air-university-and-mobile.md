@@ -4,4 +4,4 @@ The Air University guide keeps its original author, address and publication date
 
 The new Mobile guide compares two potential purchases. It links to the statewide lookup and gets one link from the Mobile section of that page. [NOAA’s Coast Pilot directory](https://nauticalcharts.noaa.gov/publications/coast-pilot/files/cp5/CPB5_AppendixB_WEB.pdf#page=4) lists Sector Mobile. The [transportation office list](https://download.militaryonesource.mil/12038/MOS/Factsheets/CoastGuard-PPPOContactList.pdf#page=3) lists the Aviation Training Center office. Readers should confirm the actual work location with their unit.
 
-The illustrative photo by [Mikhail Nilov](https://www.pexels.com/photo/couple-looking-at-their-bills-6964105/) is reused from the Loan Estimates guide under the [Pexels license](https://www.pexels.com/license/). No affiliation or endorsement is implied.
+*Photo by Altairisfar, [Mobile skyline from Battleship Parkway, 2008](https://commons.wikimedia.org/wiki/File:Mobile_Skyline_2008_01.jpg), via Wikimedia Commons. Public domain.*
