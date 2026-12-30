@@ -58,6 +58,14 @@ async function openDirectory(page: Page, role: Role, panel: boolean, state = 'al
   await page.locator(host+' a[href="/'+state+'#'+role+'s"]').first().click();
   await expect(page.locator('#'+role+'s')).toBeInViewport();
   await expect(page.locator('[data-directory-journey]')).toHaveCount(enhanced ? 1 : 0);
+  if (enhanced) {
+    const nav = page.locator('[data-journey-id^="directory_jump_"]');
+    expect(await nav.evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual(['#lenders', '#agents']);
+    const headings = page.locator('[data-directory-section]');
+    expect(await headings.evaluateAll(items => items.map(item => item.id))).toEqual(['lenders', 'agents']);
+    expect(await headings.evaluateAll(([first, second]) =>
+      !!first && !!second && first.getBoundingClientRect().bottom <= second.getBoundingClientRect().top)).toBe(true);
+  }
 }
 function contact(page: Page, role: Role, named: boolean, panel: boolean) {
   return page.locator(named ? '[data-journey-id="state_'+role+'_card_contact"][data-journey-position="card_button"]'

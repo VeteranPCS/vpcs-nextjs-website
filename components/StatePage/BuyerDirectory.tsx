@@ -9,7 +9,7 @@ const linkStyle = 'inline-flex min-h-11 items-center py-2 text-[#292F6C] underli
 
 export function DirectoryNav({slug, name}: State) {
   return <nav aria-label={name + ' directory'} className="flex flex-wrap justify-center gap-x-8 px-5 py-2 bg-white border-b">
-    {(['agent','lender'] as const).map(role =>
+    {(['lender','agent'] as const).map(role =>
       <TrackedCtaLink key={role} href={'#' + role + 's'} className={linkStyle} data-destination-role={role}
         cta={{ctaId:'directory_jump_' + role, ctaComponent:'directory_nav', ctaPosition:'below_hero',
           ctaIntent:'contact_' + role, partnerType:role, stateSlug:slug, pageType:'state_page'}}>
