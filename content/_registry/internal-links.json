@@ -1,5 +1,5 @@
 {
-  "contentHash": "0750a0799aa94ddf725c87a950535f49786431d4f5a805bc94abdd132a7b4ee9",
+  "contentHash": "1d4b2a41c61fb600b87f51290c302475b6527725975d4570e18b319e7154845a",
   "totalPosts": 447,
   "byComponent": {
     "Financial Guidance": [
@@ -1027,6 +1027,7 @@
       "pcs-to-naval-station-mayport-nas-jacksonville-2026-guide",
       "pcs-to-patrick-sfb-cocoa-beach-2026-guide",
       "pcs-to-tyndall-afb-panama-city-2026-guide",
+      "pcsing-to-eglin-hurlburt-field-northwest-florida-guide",
       "pcsing-to-florida-military-bases-2026-guide",
       "what-military-bases-are-in-florida",
       "where-to-live-after-military-retirement",
@@ -1323,11 +1324,11 @@
     ]
   },
   "stateCoverage": {
-    "resolved": 293,
+    "resolved": 294,
     "bySource": {
       "author-state-slug": 3,
-      "frontmatter-state-slug": 270,
-      "slug-heuristic": 19,
+      "frontmatter-state-slug": 272,
+      "slug-heuristic": 18,
       "state-map-post": 1
     },
     "unmappedHighIntent": [
@@ -2900,7 +2901,7 @@
     },
     {
       "slug": "best-places-to-live-near-eglin-air-force-base-veteranpcs",
-      "title": "Best Places to Live Near Eglin Air Force Base",
+      "title": "Where to Live Near Eglin AFB and Hurlburt Field",
       "url": "/blog/best-places-to-live-near-eglin-air-force-base-veteranpcs",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -2909,25 +2910,24 @@
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "Looking to Buy or Sell a Home Near Eglin AFB?",
+      "description": "Compare the drive from Niceville, Crestview, Shalimar and the towns along U.S. 98 with a two-stop test.",
       "publishedAt": "2023-10-25T15:31:42.000Z",
-      "updatedAt": "2026-12-13T21:26:04Z",
+      "updatedAt": "2026-12-30T06:19:39-08:00",
       "primaryKeyword": "cities near eglin afb",
       "secondaryKeywords": [
-        "apartments near eglin air force base",
         "best places to live near eglin afb",
+        "buying near eglin air force base",
         "housing near eglin afb",
         "niceville fl military",
         "northwest florida military communities"
       ],
       "h2Outline": [
-        "Looking to Buy or Sell a Home Near Eglin AFB?",
-        "Top Places to Live Near Eglin AFB",
-        "Crestview – A Great Alternative",
-        "Hurlburt Field – A Hidden Gem",
-        "Schools, Commutes, and Cost of Living near Eglin AFB",
-        "Work with a Veteran Real Estate Agent",
-        "Plan Your PCS to Northwest Florida"
+        "Which towns should you visit first?",
+        "Niceville or Crestview?",
+        "Shalimar or Fort Walton Beach?",
+        "Mary Esther or Navarre for Hurlburt Field?",
+        "What about a home near the beach?",
+        "How do you compare two homes at the same price?"
       ]
     },
     {
@@ -10893,69 +10893,65 @@
     },
     {
       "slug": "pcsing-to-eglin-hurlburt-field-northwest-florida-guide",
-      "title": "PCSing to Eglin or Hurlburt Field: The Northwest Florida Military Guide",
+      "title": "PCS to Eglin Air Force Base or Hurlburt Field in Florida",
       "url": "/blog/pcsing-to-eglin-hurlburt-field-northwest-florida-guide",
       "component": "PCS Help",
       "componentSlug": "pcs-help",
-      "stateSlug": null,
-      "stateSource": null,
+      "stateSlug": "florida",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "Your friendly guide to PCSing to Eglin AFB or Hurlburt Field. Real 2026 BAH, neighborhood breakdowns, schools, and what life is like on the Emerald Coast.",
+      "description": "Check where to report, where you’ll work and which home costs to ask about on the Emerald Coast.",
       "publishedAt": "2026-05-25T15:00:00.000Z",
-      "updatedAt": null,
+      "updatedAt": "2026-12-30T06:19:39-08:00",
       "primaryKeyword": "pcs eglin afb",
       "secondaryKeywords": [
         "destin military families",
-        "eglin afb bah 2026",
+        "eglin afb bah",
         "fort walton beach pcs",
         "hurlburt field housing",
         "niceville fl military"
       ],
       "h2Outline": [
-        "The Two Bases at a Glance",
-        "Your 2026 BAH in the Fort Walton Beach MHA",
-        "Where Military Families Live",
-        "Schools: Two Counties, Both Strong",
-        "The VA Loan in a Florida Coastal Market",
-        "Lifestyle on the Emerald Coast",
-        "A Realistic PCS Timeline",
-        "Why VeteranPCS for Eglin or Hurlburt",
-        "The Bottom Line"
+        "Where do I report?",
+        "Which side of the base should you search?",
+        "What should I check before touring a home?",
+        "What will the house cost each month?",
+        "What if I only have one trip before I report?"
       ]
     },
     {
       "slug": "pcsing-to-florida-military-bases-2026-guide",
-      "title": "PCSing to Florida in 2026: The Military Family Decision Guide",
+      "title": "Buying a Home During a PCS to Florida",
       "url": "/blog/pcsing-to-florida-military-bases-2026-guide",
       "component": "PCS Help",
       "componentSlug": "pcs-help",
       "stateSlug": "florida",
-      "stateSource": "slug-heuristic",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "How to choose the right Florida military installation for your family in 2026 — region, BAH, schools, hurricane prep, and homestead tax benefits.",
+      "description": "Build a purchase calendar that leaves room for an insurance quote, a second look at the roof and a change in orders.",
       "publishedAt": "2026-05-25T15:00:00.000Z",
-      "updatedAt": null,
+      "updatedAt": "2026-12-30T06:19:39-08:00",
       "primaryKeyword": "pcs to florida military",
       "secondaryKeywords": [
+        "buying a home during a pcs to florida",
         "eglin afb pcs",
-        "florida bah 2026",
-        "florida military bases 2026",
+        "Florida home insurance for military buyers",
         "florida pcs guide",
         "macdill afb pcs"
       ],
       "h2Outline": [
-        "First, Pick a Region — Not a Base",
-        "What Makes Florida Different — and Why It Matters for Your Wallet",
-        "2026 BAH at a Glance: Major Florida Installations",
-        "Should You Rent or Buy in Florida?",
-        "Your First 60 Days: A Florida-Specific PCS Plan",
-        "The Bottom Line"
+        "Before you fly to Florida",
+        "On the first tour, collect the details an insurer may ask for",
+        "Check flood coverage separately",
+        "Before the offer, compare the same costs for each home",
+        "What if a storm or a delayed repair changes closing?",
+        "When can the truck arrive?"
       ]
     },
     {
@@ -14283,7 +14279,7 @@
     },
     {
       "slug": "what-military-bases-are-in-florida",
-      "title": "What Military Bases are in Florida?",
+      "title": "Military Bases in Florida by City and Branch",
       "url": "/blog/what-military-bases-are-in-florida",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -14292,9 +14288,9 @@
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "Florida has a long history of military involvement, from the American Revolution to modern defense operations. The state is home to more than twenty active military installations, supporting the Army, Navy, Air Force, Marine Corps, Space...",
+      "description": "Check your orders against the city, service and daily entrance before you decide which Florida towns to tour.",
       "publishedAt": "2024-06-25T13:58:25.000Z",
-      "updatedAt": "2026-10-25T00:00:00.000Z",
+      "updatedAt": "2026-12-30T06:19:39-08:00",
       "primaryKeyword": "military bases in florida",
       "secondaryKeywords": [
         "air force bases in florida",
@@ -14303,13 +14299,10 @@
         "military base in florida"
       ],
       "h2Outline": [
-        "Overview of Military Installations in Florida",
-        "Air Force and Space Force Bases in Florida",
-        "Navy and Marine Corps Bases in Florida",
-        "Coast Guard Installations in Florida",
-        "Moving to Florida? Let Us Help You Find a Home",
-        "Plan Your PCS to Florida",
-        "Frequently Asked Questions (FAQ)"
+        "Which military bases are in Florida?",
+        "How do you choose a starting point for a home search?",
+        "Where can I find Army and Air Force locations?",
+        "Before you make a Florida offer"
       ]
     },
     {
