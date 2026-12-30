@@ -29,9 +29,8 @@ const StatePageCTA = ({ cityName, stateSlug }: { cityName: string; stateSlug: st
           <div className="text-left">
             <div className="md:block hidden">
               <Image
-                width={100}
-                height={100}
-                className="w-auto h-auto"
+                width={71}
+                height={56}
                 src="/icon/userplus.svg"
                 alt=""
               />

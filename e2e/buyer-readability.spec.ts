@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { assertNoOverflow, interceptTelemetry } from './helpers';
 
 test.skip(process.env.E2E_BUYER_MARKETS !== '1', 'Requires isolated geographic rollout fixture');
@@ -116,26 +116,92 @@ test('the contact footer never conceals a focused share control on a short scree
   }
 });
 
-test('the launcher clears the Georgia map and returns when the map scrolls away', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/georgia');
-  const launcher = page.locator('button[aria-label="Open chat with VeteranPCS concierge"]');
-  const map = page.locator('[data-directory-journey] [data-directory-map]');
-  await expect(map).toBeVisible();
+const launcherSelector = 'button[aria-label="Open chat with VeteranPCS concierge"]';
+
+async function expectImageLoaded(image: Locator) {
+  await expect.poll(() => image.evaluate(img =>
+    img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)).toBe(true);
+}
+
+async function checkImageClearance(page: Page, image: Locator) {
+  const launcher = page.locator(launcherSelector);
+  await expect(image).toBeVisible();
   await expect(launcher).toBeAttached();
-  await map.evaluate(img => img.scrollIntoView({ block: 'end', behavior: 'instant' }));
+  await expectImageLoaded(image);
+  await page.evaluate(() => document.fonts.ready);
+  // Prove the image actually intersects the launcher's footprint. A hidden
+  // button elsewhere (or an absent button) is not evidence of clearance.
+  await expect.poll(() => image.evaluate((img, selector) => {
+    const photo = img.getBoundingClientRect();
+    const box = document.querySelector(selector)!.getBoundingClientRect();
+    return box.left < photo.right && box.right > photo.left && box.top < photo.bottom && box.bottom > photo.top;
+  }, launcherSelector)).toBe(true);
   await expect(launcher).toBeHidden();
-  const menu = page.locator('[data-buyer-guides]').locator('..');
-  await menu.evaluate(el => {
-    const y = el.getBoundingClientRect().bottom;
-    window.scrollBy({ top: y - innerHeight + 40, behavior: 'instant' });
-  });
+  await expect(launcher).toHaveAttribute('data-clear-buyer-controls', '');
+  return launcher;
+}
+
+async function checkDirectory(page: Page, state: string, width: number) {
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto('/' + state);
+  // The map already intersects the launcher on entry. An extra scrollIntoView
+  // here can restore that offset in Firefox after the menu has been positioned.
+  const map = page.locator(`[data-directory-journey="${state}"] [data-directory-map]`);
+  const launcher = await checkImageClearance(page, map);
   const guides = page.locator('[data-buyer-guides]');
+  await expect(guides).toHaveAccessibleName('PCS guides');
+  await guides.locator('..').evaluate(el => {
+    const bottom = window.scrollY + el.getBoundingClientRect().bottom;
+    window.scrollTo({ top: bottom - innerHeight + 40, behavior: 'instant' });
+  });
   await expect(guides).toBeInViewport();
+  if (width === 430) await expect(launcher).toBeHidden();
   await expect.poll(() => guides.evaluate(el => {
     const rect = el.getBoundingClientRect();
     return el.contains(document.elementFromPoint(rect.right - 4, rect.top + rect.height / 2));
   })).toBe(true);
+  // Click the exact point without letting Playwright reposition the link.
+  const point = await guides.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return { x: rect.right - 4, y: rect.top + rect.height / 2 };
+  });
+  await page.mouse.click(point.x, point.y);
+  await expect(page).toHaveURL(new RegExp('/' + state + '#pcs-guides$'));
+  if (width >= 768) {
+    // The lazy CTA icon precedes the target. Loading it must not move the heading away.
+    await expectImageLoaded(page.locator('[data-directory-journey] img[src*="userplus.svg"]'));
+  }
+  const heading = page.locator('#pcs-guides');
+  await expect(heading).toBeInViewport();
+  await expect.poll(() => heading.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+  })).toBe(true);
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await expect(launcher).toBeVisible();
+  await assertNoOverflow(page);
+}
+
+// Wrapped link, single-row link under the launcher, and tablet layout.
+for (const [state, width] of [['georgia', 390], ['alabama', 430], ['florida', 768]] as const) {
+  test(`the launcher clears the ${state} map and its PCS guides link works at ${width}px`, async ({ page, browserName }) => {
+    // On Linux the old Firefox sequence snapped back on 7 of 30 visits.
+    // All ten fresh visits per Firefox project must pass. No failure is retried.
+    const visits = browserName === 'firefox' && state === 'georgia' ? 10 : 1;
+    for (let i = 0; i < visits; i++) {
+      if (i) await page.goto('about:blank');
+      await test.step(`Visit ${i + 1}`, () => checkDirectory(page, state, width));
+    }
+  });
+}
+
+test('an ordinary article clears the launcher over its photo without directory controls', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/blog/compare-va-loan-estimates');
+  await expect(page.locator('[data-directory-journey], [data-directory-map], [data-buyer-guides]')).toHaveCount(0);
+  const photo = page.locator('[data-steph-article] header > img');
+  await photo.evaluate(img => img.scrollIntoView({ block: 'end', behavior: 'instant' }));
+  const launcher = await checkImageClearance(page, photo);
   await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
   await expect(launcher).toBeVisible();
   await assertNoOverflow(page);
@@ -149,57 +215,4 @@ test('short viewports keep the contact action in the page flow', async ({ page }
   await assertNoOverflow(page);
   await page.setViewportSize({width: 1280, height: 400});
   await expect(action).toBeHidden();
-});
-
-test('trace Firefox scroll and geometry on the actual state layouts', async ({page,browserName},info) => {
-  test.skip(browserName !== 'firefox', 'Investigating the Firefox hit target on Linux');
-  test.setTimeout(120000);
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const state of ['georgia','georgia','alabama','florida','georgia','georgia','georgia','georgia','georgia','georgia','georgia','georgia']) {
-    await page.goto('/' + state);
-    const launcher = page.locator('button[aria-label="Open chat with VeteranPCS concierge"]');
-    const map = page.locator('[data-directory-journey] [data-directory-map]');
-    await expect(map).toBeVisible();
-    await expect(launcher).toBeAttached();
-    await map.evaluate(img => {
-      const button = document.querySelector('button[aria-label="Open chat with VeteranPCS concierge"]')!;
-      const guides = document.querySelector('[data-buyer-guides]')!;
-      const logs: string[] = [];
-      const start = performance.now();
-      let last = '';
-      const sample = (what: string) => {
-        const m = img.getBoundingClientRect(), g = guides.getBoundingClientRect();
-        const x = g.right - 4, y = g.top + g.height/2;
-        const hit = document.elementFromPoint(x,y);
-        const b = button.getBoundingClientRect();
-        const payload = [innerWidth,innerHeight,scrollY,document.body.scrollHeight,Math.round(m.bottom), Math.round(m.height),
-          Math.round(guides.parentElement!.getBoundingClientRect().bottom), Math.round(x),Math.round(y),
-          guides.contains(hit)?'guide':hit?.tagName || 'outside',getComputedStyle(button).visibility,
-          Math.round(b.x),Math.round(b.y), document.fonts.status, (img as HTMLImageElement).naturalWidth].join(',');
-        if (what || payload!==last) logs.push([Math.round(performance.now()-start),what,payload].join(':'));
-        last = payload;
-      };
-      const tick = () => {sample(''); if(performance.now()-start<1200) requestAnimationFrame(tick)};
-      Object.assign(window,{measurement:{logs,sample}});
-      sample('before');
-      img.scrollIntoView({ block: 'end', behavior: 'instant' });
-      sample('map');
-      requestAnimationFrame(tick);
-    });
-    await expect(launcher).toBeHidden();
-    await page.locator('[data-buyer-guides]').locator('..').evaluate(el => {
-      const {sample} = (window as unknown as {measurement:{sample:(stage:string)=>void}}).measurement;
-      sample('hidden');
-      const y = el.getBoundingClientRect().bottom;
-      window.scrollBy({ top: y - innerHeight + 40, behavior: 'instant' });
-      sample('menu');
-    });
-    await page.waitForTimeout(850);
-    const logs = await page.evaluate(() => {
-      const {sample,logs} = (window as unknown as {measurement:{sample:(stage:string)=>void,logs:string[]}}).measurement;
-      sample('end');
-      return logs;
-    });
-    console.log('FIREFOX-PROBE',info.project.name,state,JSON.stringify(logs));
-  }
 });
