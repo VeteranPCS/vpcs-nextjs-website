@@ -150,3 +150,56 @@ test('short viewports keep the contact action in the page flow', async ({ page }
   await page.setViewportSize({width: 1280, height: 400});
   await expect(action).toBeHidden();
 });
+
+test('trace Firefox scroll and geometry on the actual state layouts', async ({page,browserName},info) => {
+  test.skip(browserName !== 'firefox', 'Investigating the Firefox hit target on Linux');
+  test.setTimeout(120000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const state of ['georgia','georgia','alabama','florida','georgia','georgia','georgia','georgia','georgia','georgia','georgia','georgia']) {
+    await page.goto('/' + state);
+    const launcher = page.locator('button[aria-label="Open chat with VeteranPCS concierge"]');
+    const map = page.locator('[data-directory-journey] [data-directory-map]');
+    await expect(map).toBeVisible();
+    await expect(launcher).toBeAttached();
+    await map.evaluate(img => {
+      const button = document.querySelector('button[aria-label="Open chat with VeteranPCS concierge"]')!;
+      const guides = document.querySelector('[data-buyer-guides]')!;
+      const logs: string[] = [];
+      const start = performance.now();
+      let last = '';
+      const sample = (what: string) => {
+        const m = img.getBoundingClientRect(), g = guides.getBoundingClientRect();
+        const x = g.right - 4, y = g.top + g.height/2;
+        const hit = document.elementFromPoint(x,y);
+        const b = button.getBoundingClientRect();
+        const payload = [innerWidth,innerHeight,scrollY,document.body.scrollHeight,Math.round(m.bottom), Math.round(m.height),
+          Math.round(guides.parentElement!.getBoundingClientRect().bottom), Math.round(x),Math.round(y),
+          guides.contains(hit)?'guide':hit?.tagName || 'outside',getComputedStyle(button).visibility,
+          Math.round(b.x),Math.round(b.y), document.fonts.status, (img as HTMLImageElement).naturalWidth].join(',');
+        if (what || payload!==last) logs.push([Math.round(performance.now()-start),what,payload].join(':'));
+        last = payload;
+      };
+      const tick = () => {sample(''); if(performance.now()-start<1200) requestAnimationFrame(tick)};
+      Object.assign(window,{measurement:{logs,sample}});
+      sample('before');
+      img.scrollIntoView({ block: 'end', behavior: 'instant' });
+      sample('map');
+      requestAnimationFrame(tick);
+    });
+    await expect(launcher).toBeHidden();
+    await page.locator('[data-buyer-guides]').locator('..').evaluate(el => {
+      const {sample} = (window as unknown as {measurement:{sample:(stage:string)=>void}}).measurement;
+      sample('hidden');
+      const y = el.getBoundingClientRect().bottom;
+      window.scrollBy({ top: y - innerHeight + 40, behavior: 'instant' });
+      sample('menu');
+    });
+    await page.waitForTimeout(850);
+    const logs = await page.evaluate(() => {
+      const {sample,logs} = (window as unknown as {measurement:{sample:(stage:string)=>void,logs:string[]}}).measurement;
+      sample('end');
+      return logs;
+    });
+    console.log('FIREFOX-PROBE',info.project.name,state,JSON.stringify(logs));
+  }
+});
