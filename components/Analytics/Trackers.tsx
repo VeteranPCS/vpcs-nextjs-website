@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect } from 'react';
 import { bindGoogleNavigation } from '@/lib/analytics/google-navigation';
+import { bindMaxwellRoute } from '@/lib/analytics/maxwell-gtm';
 import { bindGoogleLinks } from '@/lib/analytics/google-interactions';
 import { bindView, committedView } from '@/lib/analytics/measurement';
 import { observeJourney } from '@/lib/analytics/observe-journey';
@@ -17,6 +18,14 @@ import {
   resultBucket,
 } from '@/lib/analytics/sanitizer';
 import { captureAttributionFromLocation } from '@/lib/analytics/visitor';
+
+// Track route boundaries in both production and the isolated analytics fixture.
+// This component never loads a vendor script or generates a page view.
+export function MaxwellRouteTracker() {
+  const pathname = usePathname();
+  useLayoutEffect(() => bindMaxwellRoute(pathname), [pathname]);
+  return null;
+}
 
 export function PageviewTracker() {
   const pathname = usePathname();

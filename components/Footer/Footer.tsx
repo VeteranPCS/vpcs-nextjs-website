@@ -168,6 +168,13 @@ const Locations = () => {
                 </TrackedCtaLink>
               </div>
             </div>
+            <p className="mt-4 text-center text-base text-white">
+              We use Google Analytics to understand how visitors use this site.{" "}
+              <a href="https://policies.google.com/technologies/partner-sites"
+                 className="inline-block py-2 underline underline-offset-4" rel="noreferrer">
+                How Google collects and uses data
+              </a>
+            </p>
           </div>
         </div>
       </div>

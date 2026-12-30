@@ -4,6 +4,7 @@ import posthog from 'posthog-js';
 import { allowsClientAnalytics, buyerMeasurementEnabled } from './buyer-permission';
 import { enabledForBuyer, grantedForBuyers, sendBuyerEvent } from './buyer-gtm';
 import { measurementEnabled, postHogPermission } from './measurement';
+import { sendMaxwellEvent } from './maxwell-gtm';
 import { customerJourney } from './journey-client';
 import {
   ANALYTICS_SCHEMA_VERSION,
@@ -125,6 +126,7 @@ export function captureAnalyticsEvent(
         const path = typeof properties.source_page_path === 'string' ? properties.source_page_path : location.pathname;
         eligible = enabledForBuyer(path, properties);
         if (eligible) sendBuyerEvent(event, properties);
+        else if (v2 && !buyerMeasurementEnabled()) sendMaxwellEvent(event, properties);
       } catch { /* A blocked secondary provider cannot stop primary delivery. */ }
     }
     if (v2 && postHogPermission() !== 'allowed') return;
