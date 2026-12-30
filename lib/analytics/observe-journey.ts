@@ -1,5 +1,4 @@
 import { enabledForBuyer } from './buyer-gtm';
-import { buyerMarketEnabled } from '@/lib/blog/market-release';
 import { normalizeStateSlug } from '@/lib/states';
 import { captureAnalyticsEvent, type AnalyticsEventName } from './client';
 import { exposureTracker } from './exposure';
@@ -8,6 +7,7 @@ import { fields, instance, canMeasureView, observedControls, type View } from '.
 import type { AnalyticsProperties } from './sanitizer';
 
 type Properties = AnalyticsProperties;
+const isNavigation = (cta: Properties) => /^(header_|footer_)/.test(String(cta.cta_id));
 const token = (s?: string) => s && /^[a-z0-9_:-][a-z0-9_.:-]{0,149}$/i.test(s) ? s : undefined;
 function destination(link: HTMLAnchorElement) {
   try {
@@ -137,7 +137,6 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
   const buyerEnabled = () => enabledForBuyer(view.path, view.context);
   const controls = new Map<Element, Properties>();
   const resources = new Map<Element, Properties>();
-  const directory = state && buyerMarketEnabled(state);
   const pending = new Set<Element>();
   function rendered(el: Element) {
     if (!pending.delete(el)) return;
@@ -158,7 +157,7 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
       const ctx = mapContext(el);
       if (ctx) emit('map_visible', ctx, 'map:' + ctx.map_id + ':' + ctx.surface);
     }
-  }, directory ? rendered : undefined);
+  }, state ? rendered : undefined);
   const seen = new Set<HTMLElement>();
   let ordinal = 0;
   function scan() {
@@ -209,9 +208,13 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
         if (props) {
           controls.set(el, props);
           observedControls.set(el, { view, props });
+          // The legacy directory watches the document, including both copies
+          // of the state menu. Preserve click fields and middle clicks, but
+          // never charge these menus to the directory's exposure counts.
+          if (state && isNavigation(props)) continue;
           // A long roster has three links per person. First intersection
           // or activation counts as a render for those and collapsed guides.
-          if (directory && (props.target_type === 'named_contact' || props.cta_id === 'state_related_guide')) {
+          if (state && (props.target_type === 'named_contact' || props.cta_id === 'state_related_guide')) {
             pending.add(el);
           } else emit('cta_rendered', props, 'render:' + props.cta_instance_id);
           exposed.observe(el);
@@ -291,7 +294,7 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
   const watch = new MutationObserver(changes => {
     // A retained legacy directory observes the whole document. On a client
     // transition React may insert the next route before detaching this view.
-    if (state && process.env.NEXT_PUBLIC_BUYER_MARKETS && location.pathname !== view.path) return;
+    if (state && location.pathname !== view.path) return;
     for (const change of changes) {
       if (change.type !== 'attributes' || !(change.target instanceof HTMLElement)) continue;
       seen.delete(change.target);
@@ -312,7 +315,8 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
   let stopReading: (() => void) | undefined;
   if (state) {
     for (const role of ['agent','lender']) {
-      const offered = Array.from(controls.values()).some(c => c.partner_type === role && c.target_type === 'named_contact');
+      const offered = Array.from(controls.values()).some(c =>
+        !isNavigation(c) && c.partner_type === role && c.target_type === 'named_contact');
       emit('directory_ready', { directory_id: state, state_slug: state, partner_type: role, results_available: offered }, 'ready:' + role);
     }
   } else {

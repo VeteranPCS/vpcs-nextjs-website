@@ -143,8 +143,46 @@ describe('reader measurement v2', () => {
     expect(events('directory_ready')).toMatchObject([
       { partner_type: 'agent', results_available: true }, { partner_type: 'lender', results_available: false },
     ]);
-    expect(events('cta_rendered')[0]).toMatchObject({ target_type: 'named_contact', professional_key: expect.any(String) });
+    expect(events('cta_rendered')).toMatchObject([{ target_type: 'contact' }]);
+    threshold(document.querySelector('a')!, .5);
+    expect(events('cta_rendered')[1]).toMatchObject({ target_type: 'named_contact', professional_key: expect.any(String) });
     expect(JSON.stringify(sdk.capture.mock.calls)).not.toMatch(/hidden|private/);
+  });
+
+  it('keeps navigation and long rosters out of the initial legacy directory burst without losing clicks', async () => {
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', '');
+    history.replaceState(null, '', '/colorado');
+    document.body.innerHTML =
+      '<a data-journey-id="header_desktop_find_agent" href="/contact-agent?id=selection">Agent</a>' +
+      ['mobile', 'desktop'].map(position => ['alabama', 'georgia', 'colorado'].map(state =>
+        '<a data-journey-id="footer_location_state" data-journey-position="footer_locations_' + position +
+        '" href="/' + state + '">State</a>').join('')).join('') +
+      Array.from({ length: 150 }, (_, i) =>
+        '<a data-journey-id="state_lender_card_contact" href="/contact-lender?id=sample' + i + '">Contact</a>').join('') +
+      '<a data-journey-id="state_related_guide" href="/blog/alabama-military-bases">Guide</a>';
+    cleanup = observeJourney(document, committedView()!, 'colorado');
+    expect(events('directory_ready')).toMatchObject([
+      { partner_type: 'agent', results_available: false }, { partner_type: 'lender', results_available: true },
+    ]);
+    expect(events('cta_rendered')).toHaveLength(0);
+    const menu = document.querySelector<HTMLAnchorElement>('[data-journey-id="footer_location_state"]')!;
+    expect(clickFields({ currentTarget: menu, metaKey: false, ctrlKey: false, shiftKey: false, button: 0 }))
+      .toMatchObject({ cta_id: 'footer_location_state', destination_path: '/alabama' });
+    const middle = new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true });
+    middle.preventDefault();
+    menu.dispatchEvent(middle);
+    expect(events('cta_clicked')).toMatchObject([{ cta_id: 'footer_location_state', new_tab: true }]);
+    const card = document.querySelector('[data-journey-id="state_lender_card_contact"]')!;
+    click(card);
+    threshold(card, 1);
+    vi.advanceTimersByTime(1000);
+    expect(events('cta_rendered')).toMatchObject([{ cta_id: 'state_lender_card_contact' }]);
+    expect(events('cta_visible')).toHaveLength(1);
+    expect(JSON.stringify(sdk.capture.mock.calls)).not.toMatch(/selection|sample/);
+    history.pushState(null, '', '/contact-lender');
+    document.body.innerHTML = '<a data-journey-id="next_route" href="/alabama">Next</a>';
+    await Promise.resolve();
+    expect(events('cta_rendered')).toHaveLength(1);
   });
 
   it('pauses active seconds after idle or tab hide', () => {

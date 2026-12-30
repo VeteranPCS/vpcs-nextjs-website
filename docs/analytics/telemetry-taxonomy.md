@@ -55,6 +55,10 @@ This additive series starts with a verified release. Keep the SDK pageview, hist
 
 **Acceptance and checks.** Classify starts after 24 hours. Keep accepted, known delivery failure, unresolved, unobservable and abandonment distinct. A client response alone cannot prove server acceptance. Preserve delayed receipts and diagnostic gaps. Report completion and abandonment over observable classified mature starts, alongside unknown coverage. No backfill for new units. Verify controlled thresholds, duplicate mounts, tab hiding, navigation, blocked consent, strict UUID validation, retries and server receipts using mocks. Reconcile role and device coverage after rollout before acting on conversion declines. Do not submit live tests or publish identifiers.
 
+**Directory measurement change with PR 278.** From deployment, all states exclude site navigation from directory availability, renders and visibility. Header and footer clicks still count. Named contacts and related guides register a render on first intersection or activation. Keep older render ratios separate. Older PostHog readiness, form and pageview counts following fast directory visits may also be incomplete because of the prior navigation burst. This measurement change applies even when the buyer layout is off.
+
+**Server receipt timing.** The website waits for the PostHog SDK’s immediate send, with a three-second request timeout and no analytics retries. A provider failure is logged separately and leaves the CRM outcome unchanged. Reconcile missing analytics against existing confirmations. Never resubmit a customer lead to recover an analytics event. An interrupted response can be confirmed later without a fresh form attempt. Keep such receipts separate from directly matched attempts.
+
 ## Optional Customer Session Attribution (version 1; not activated)
 
 `NEXT_PUBLIC_CUSTOMER_JOURNEY_ATTRIBUTION_ENABLED` defaults off. Client and server both check it. Enabling or disabling requires an approved rebuild/deployment; this change does not enable it. Only `contact_agent` and `contact_lender` form payloads receive these optional properties:
