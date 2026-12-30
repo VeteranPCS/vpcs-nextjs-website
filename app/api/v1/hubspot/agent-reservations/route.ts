@@ -1,4 +1,4 @@
-import { createAgentReservationPost } from '@/lib/hubspot/agentReservationEndpoint';
+import { createDevTestReferralRoutes } from '@/lib/hubspot/devTestReferralRoutes';
 
-// No hosted gate or verified reservation dependencies are installed.
-export const POST = createAgentReservationPost();
+// Closed until the protected server composition is independently bound.
+export const POST = createDevTestReferralRoutes().reserve;
