@@ -1,0 +1,96 @@
+'use client';
+
+import { useState } from 'react';
+import { AreaAgentChooser } from './AreaIntroduction';
+
+export type ColoradoReviewProps = Readonly<{
+  agent: Readonly<{ alias: string; displayName: string }>;
+  areas: readonly Readonly<{ key: string; name: string; state: string }>[];
+}>;
+
+const label = { color: '#43576b', fontSize: '0.875rem', fontWeight: 600 };
+const value = { margin: '0.25rem 0 0', fontSize: '1.125rem', fontWeight: 700 };
+
+function validName(text: string) {
+  return typeof text === 'string' && text === text.trim() && /[\p{L}\p{N}]/u.test(text) &&
+    !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u.test(text);
+}
+
+/** Display only. The server supplies one verified public profile and its current Colorado service Areas. */
+export function ColoradoReview({ agent, areas }: ColoradoReviewProps) {
+  const unavailable = <p role="status">Agent selection is unavailable. Submission unavailable.</p>;
+  if (typeof agent?.alias !== 'string' || agent.alias.length > 128 ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(agent.alias) || !validName(agent.displayName) ||
+      !Array.isArray(areas) || !areas.length) return unavailable;
+
+  const choices = [];
+  const keys = new Set<string>();
+  const names = new Set<string>();
+  for (const area of areas) {
+    if (area?.state !== 'CO' || !validName(area.name) || typeof area.key !== 'string' ||
+        !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(area.key)) return unavailable;
+    const name = area.name.normalize('NFKC').replace(/\s+/g, ' ').toLowerCase();
+    const key = area.key.toLowerCase();
+    if (keys.has(key) || names.has(name)) return unavailable;
+    keys.add(key);
+    names.add(name);
+    choices.push({ key: area.key, name: area.name, state: 'CO' });
+  }
+
+  return <Review key={JSON.stringify([agent.alias, agent.displayName, choices])}
+    agent={agent} areas={choices} />;
+}
+
+function Review({ agent, areas }: ColoradoReviewProps) {
+  const [selected, select] = useState('');
+  const area = areas.find(item => item.key === selected);
+  return (
+    <section aria-label="Colorado agent review" style={{
+      boxSizing: 'border-box', width: '100%', maxWidth: '42rem', margin: '1.5rem auto',
+      padding: 'clamp(1rem, 4vw, 2rem)', border: '1px solid #ccd8e3', borderRadius: 18,
+      background: '#fff', color: '#132f49', fontFamily: 'system-ui, sans-serif', lineHeight: 1.5,
+      overflowWrap: 'anywhere', boxShadow: '0 8px 28px rgba(16, 48, 80, 0.07)',
+    }}>
+      <header style={{ marginBottom: '1.25rem' }}>
+        <p style={{ ...label, margin: 0 }}>Colorado · Agent review</p>
+        <h2 style={{ margin: '0.25rem 0', fontSize: 'clamp(1.4rem, 5vw, 2rem)' }}>{agent.displayName}</h2>
+        <p style={{ margin: 0, color: '#75500b' }}>Photo verification pending</p>
+      </header>
+      <div data-colorado-review="">
+        <style>{`
+          [data-colorado-review] fieldset { min-width:0; border:0; padding:0; margin:0 }
+          [data-colorado-review] legend { padding:0; font-weight:700; margin-bottom:.6rem }
+          [data-colorado-review] button { box-sizing:border-box; max-width:100%; min-height:44px;
+            font:inherit; border:1px solid #42627e; border-radius:9px; background:white; color:#163652;
+            padding:.6rem .85rem; margin:.25rem .4rem .25rem 0; cursor:pointer; overflow-wrap:anywhere }
+          [data-colorado-review] button[aria-pressed=true] { background:#163652; color:white }
+          [data-colorado-review] :focus-visible { outline:3px solid #2472b0; outline-offset:3px }
+        `}</style>
+        <fieldset>
+          <legend>Choose a service area</legend>
+          {areas.map(item => (
+            <button key={item.key} type="button" aria-pressed={selected === item.key}
+              onClick={() => select(item.key)}>{item.name}, {item.state}</button>
+          ))}
+        </fieldset>
+        {area && <div style={{ marginTop: '1rem' }}>
+          <AreaAgentChooser key={area.key} area={area} contextKey={area.key}
+            choices={[{ alias: agent.alias, displayName: agent.displayName, area }]}
+            renderIntake={() => (
+            <dl aria-label="Your selection" aria-live="polite" style={{
+              display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 13rem), 1fr))',
+              gap: '1rem', background: '#eef5fa', padding: '1rem', borderRadius: 12,
+            }}>
+              <div><dt style={label}>Selected agent</dt><dd style={value}>{agent.displayName}</dd></div>
+              <div><dt style={label}>Service area</dt><dd style={value}>{area.name}, {area.state}</dd></div>
+            </dl>
+            )} />
+        </div>}
+      </div>
+      <footer style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid #dce5ed' }}>
+        <strong>Submission unavailable</strong>
+        <p style={{ margin: '0.25rem 0 0', color: '#43576b' }}>You can review your selection here. Nothing will be sent.</p>
+      </footer>
+    </section>
+  );
+}

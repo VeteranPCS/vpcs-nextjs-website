@@ -2,21 +2,21 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, hubspot/development]
   push:
-    branches: [main]
+    branches: [main, hubspot/development]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   ci:
-    # Per-PR + push-to-main gate. Skipped on manual (eval-only) runs.
+    # Run checks on PRs and pushes to main and the integration branch.
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
@@ -56,7 +56,10 @@ jobs:
   eval:
     # Concierge evals hit the live AI Gateway, so they are manual-only
     # (workflow_dispatch) and never block a PR.
-    if: github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      !startsWith(github.ref, 'refs/heads/hubspot/') &&
+      !startsWith(github.ref, 'refs/heads/codex/hubspot-')
     runs-on: ubuntu-latest
     env:
       VPCS_EVAL_AI_GATEWAY_API_KEY: ${{ secrets.VPCS_EVAL_AI_GATEWAY_API_KEY }}
