@@ -31,7 +31,7 @@ describe('visitor analytics context', () => {
       location: {
         protocol: 'https:',
         search: '?utm_source=google&utm_campaign=pcs-guide&email=alex@example.com',
-        pathname: '/va-loan-guide',
+        pathname: '/va-loan-help',
         hostname: 'www.veteranpcs.com',
       },
     });
@@ -39,6 +39,19 @@ describe('visitor analytics context', () => {
       cookie: '',
       referrer: 'https://www.google.com/search?q=pcs',
     });
+  });
+
+  it('does not credit an unknown landing to the homepage or acquire its campaign', () => {
+    window.location.pathname = '/private/unregistered';
+    captureAttributionFromLocation();
+    const unknown = getClientAnalyticsContext();
+    expect(unknown).not.toHaveProperty('source_page_path');
+    expect(unknown).not.toHaveProperty('first_touch_attribution');
+    window.location.pathname = '/alabama';
+    captureAttributionFromLocation();
+    const next = getClientAnalyticsContext();
+    expect(next.source_page_path).toBe('/alabama');
+    expect(next.first_touch_attribution).not.toHaveProperty('utm_source');
   });
 
   it('persists a first-party visitor id in storage and cookie', () => {
@@ -155,18 +168,18 @@ describe('visitor analytics context', () => {
     captureAttributionFromLocation();
 
     expect(getClientAnalyticsContext()).toMatchObject({
-      source_page_path: '/va-loan-guide',
+      source_page_path: '/va-loan-help',
       first_touch_attribution: {
         utm_source: 'google',
         utm_campaign: 'pcs-guide',
         referrer_domain: 'google.com',
-        landing_page_path: '/va-loan-guide',
+        landing_page_path: '/va-loan-help',
       },
       last_touch_attribution: {
         utm_source: 'google',
         utm_campaign: 'pcs-guide',
         referrer_domain: 'google.com',
-        landing_page_path: '/va-loan-guide',
+        landing_page_path: '/va-loan-help',
       },
     });
   });

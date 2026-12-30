@@ -10,6 +10,8 @@ import stateService from '@/services/stateService';
 import { logDebug, logError, logInfo } from './loggingService';
 import { FormSubmissionStatus, updateSubmissionStatus } from './formTrackingService';
 import { appendLeadSubmissionMarker } from '@/lib/leads/submission-marker';
+import { invalidContactLink, parseContactSelection } from '@/lib/leads/contact-selection';
+import { SITE_URL } from '@/lib/siteUrl';
 import { evaluateLeadSpam, evaluateLeadRateLimit } from '@/lib/spam-protection';
 import { isLeadDryRun } from '@/lib/lead-dry-run';
 import { HP_FIELD, TS_FIELD } from '@/lib/validation/spam-fields';
@@ -499,12 +501,18 @@ async function submitWebToLead<TResult extends object>(
         const paramsObj: Record<string, string> = {};
         let effectiveState: EffectiveLeadState | null = null;
         if (config.location) {
-            new URLSearchParams(queryString).forEach((value, key) => { paramsObj[key] = value; });
+            const selection = parseContactSelection(queryString, config.location.partner);
+            if (!selection) {
+                if (sandbox && !dryRun) return { outcome: 'not_sent', success: false, submissionId };
+                return { outcome: 'validation_error', success: false, submissionId,
+                    fieldErrors: { selection: invalidContactLink } };
+            }
+            if (selection.id) paramsObj.id = selection.id;
             if (sandbox && !dryRun && paramsObj.id &&
                 !isWebdevPartnerFixture(salesforce, config.location.partner === 'agent' ? 'agents' : 'lenders', paramsObj.id)) {
                 return { outcome: 'not_sent', success: false, submissionId };
             }
-            effectiveState = getEffectiveLeadState(formData.state, paramsObj.state);
+            effectiveState = getEffectiveLeadState(formData.state, selection.state ?? undefined);
             if (!effectiveState) return { outcome: 'validation_error', success: false, submissionId,
                 fieldErrors: { state: 'Choose a destination state.' } };
             formData.state = effectiveState.code;
@@ -514,7 +522,7 @@ async function submitWebToLead<TResult extends object>(
         const selector = new URLSearchParams({ state: formData.state ?? '' });
         if (paramsObj.id) selector.set('id', paramsObj.id);
         const webFormUrl = config.location ? appendLeadSubmissionMarker(
-            `${siteOrigin}/${config.location.path}${sandbox ? `?${selector}` : queryString}`, submissionId) : '';
+            `${new URL(`/${config.location.path}`, siteOrigin ?? SITE_URL)}?${selector}`, submissionId) : '';
         const ctx: WebToLeadContext = { formData, spam: { decision: 'allow', quarantine: false, reasons: [] },
             submissionId, paramsObj, webFormUrl, siteOrigin, sandboxSiteOrigin, effectiveState, agentInfo: null };
         const legacyParams = appendSalesforceAttributionParams(config.buildParams(ctx), formData, submissionId);
@@ -577,20 +585,20 @@ async function submitWebToLead<TResult extends object>(
                 if (!confirmed) return { outcome: 'unconfirmed', success: false, submissionId };
             }
         }
-        // Validate a new agent assignment after admission; an already confirmed POST must stay accepted.
+        // Validate new partner assignments after admission; an already confirmed POST must stay accepted.
         if (paramsObj.id && !dryRun) {
             try { ctx.agentInfo = await stateService.fetchAgentById(paramsObj.id, AbortSignal.timeout(5_000), config.location?.partner); }
             catch {
-                if (!confirmed && (sandbox || config.location?.partner === 'agent')) {
+                if (!confirmed) {
                     return { outcome: 'retry_later', success: false, submissionId };
                 }
             }
             if (!confirmed && !ctx.agentInfo) {
                 if (sandbox) throw new Error('Sandbox partner could not be verified');
-                if (config.location?.partner === 'agent') {
-                    return { outcome: 'validation_error', success: false, submissionId,
-                        fieldErrors: { agent: 'This agent is no longer available. Choose an active agent in the directory.' } };
-                }
+                return { outcome: 'validation_error', success: false, submissionId,
+                    fieldErrors: config.location?.partner === 'agent'
+                        ? { agent: 'This agent is no longer available. Choose an active agent in the directory.' }
+                        : { selection: 'This lender is no longer available. Choose an active lender in the directory.' } };
             }
         }
         let response: Response | undefined;

@@ -14,7 +14,8 @@ import * as yup from 'yup';
 import { KeepInTouchForm } from "@/services/salesForcePostFormsService";
 import { usePathname } from 'next/navigation'
 import { navigateCustomerSuccess } from '@/lib/leads/customer-navigation';
-import { sendGTMEvent } from "@next/third-parties/google";
+import { safeSessionEntryPath } from '@/lib/analytics/journey-attribution';
+import { sendGTMEvent } from "@/lib/analytics/google-event";
 import { useHoneypot, HoneypotField } from '@/components/common/honeypot';
 import {
   formTrackingPayload,
@@ -69,7 +70,7 @@ const KeepInTouch = () => {
       return KeepInTouchForm({ ...payload, ...tracking });
     }, data);
     if (result?.outcome === 'accepted') {
-      bestEffort(() => sendGTMEvent({ event: 'keep_in_touch_form_submission', page: pathname }));
+      bestEffort(() => sendGTMEvent({ event: 'keep_in_touch_form_submission', page: safeSessionEntryPath(pathname) }));
       reset();
       navigateCustomerSuccess('/thank-you');
     } else if (result) {

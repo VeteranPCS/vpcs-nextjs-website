@@ -1,13 +1,15 @@
 import type { PostHog } from 'posthog-js';
 import { campaignKeys, safeCampaignValue, type Campaign } from './campaign';
 import { safeSessionEntryPath } from './journey-attribution';
-import { PRIVATE_ACQUISITION_FIELDS } from './sanitizer';
+import { PRIVATE_ACQUISITION_FIELDS, safeDomain } from './sanitizer';
 
 function referrerOrigin(value: unknown) {
   if (typeof value === 'string') {
     try {
       const url = new URL(value);
-      if (/^https?:$/.test(url.protocol) && !url.username && !url.password) return url.origin + '/';
+      if (/^https?:$/.test(url.protocol) && !url.username && !url.password && safeDomain(url.hostname)) {
+        return url.protocol + '//' + url.hostname + '/';
+      }
     } catch { /* Direct or malformed referrer. */ }
   }
   return '$direct';

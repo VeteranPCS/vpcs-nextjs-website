@@ -30,7 +30,7 @@ export interface AnalyticsCounters {
 
 export interface ClientAnalyticsContext extends AnalyticsCounters {
   vpcs_visitor_id: string;
-  source_page_path: string;
+  source_page_path?: string;
   first_touch_attribution?: AttributionSnapshot;
   last_touch_attribution?: AttributionSnapshot;
 }
@@ -182,12 +182,14 @@ export function captureAttributionFromLocation(): void {
   const first = storedTouch(FIRST_TOUCH_KEY);
   const last = storedTouch(LAST_TOUCH_KEY);
   if (!landing && first && last) return;
+  const path = safePath(window.location.pathname);
+  if (!path) return;
   const acquisition = landing && !isInternalReferrer(document.referrer);
   const campaign = acquisition ? readCampaign(window.location.search) : {};
   const snapshot = sanitizeAttributionSnapshot({
     ...campaign,
     referrer_domain: acquisition ? safeReferrerDomain(document.referrer) : undefined,
-    landing_page_path: window.location.pathname,
+    landing_page_path: path,
     captured_at: new Date().toISOString(),
   });
   if (!snapshot) return;
@@ -234,9 +236,10 @@ export function getClientAnalyticsContext(): ClientAnalyticsContext {
   const visitorId = buyerMeasurementEnabled() ? currentBuyerVisitor() : getOrCreateVisitorId();
   if (!visitorId) throw new Error('No current analytics visit');
   const { first_touch_attribution, last_touch_attribution } = getAttributionSnapshots();
+  const path = typeof window !== 'undefined' ? safePath(window.location.pathname) : undefined;
   return {
     vpcs_visitor_id: visitorId,
-    source_page_path: safePath(typeof window !== 'undefined' ? window.location.pathname : '/') ?? '/',
+    ...(path ? { source_page_path: path } : {}),
     ...getCounters(),
     ...(first_touch_attribution ? { first_touch_attribution } : {}),
     ...(last_touch_attribution ? { last_touch_attribution } : {}),

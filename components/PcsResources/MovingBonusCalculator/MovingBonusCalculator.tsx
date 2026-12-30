@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { sendGTMEvent } from '@next/third-parties/google';
+import { sendGTMEvent } from '@/lib/analytics/google-event';
 import { allowsClientAnalytics, buyerMeasurementEnabled } from '@/lib/analytics/buyer-permission';
 import { measurementEnabled } from '@/lib/analytics/measurement';
 import { buyerMarketEnabled } from '@/lib/blog/market-release';

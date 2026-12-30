@@ -57,6 +57,10 @@ export default function StephArticle({ blog, resolvedAuthor, stateSlug, hubState
   // Apply shared reading changes only in the selected market. National and
   // unassigned articles join in the explicit all-market rehearsal.
   const readerLayout = local || buyerMarketEnabled('all');
+  // These comparisons ship with the article copy even before the Alabama
+  // directory rolls out. Reuse the narrow-screen labels and keyboard frame
+  // without enabling the buyer layout, events or links on any other guide.
+  const accessibleTables = readerLayout || blog.slug === 'alabama-military-bases' || blog.slug === 'army-bases-in-alabama';
   const firstSplit = splitMdxAtMidpoint(blog.content, readerLayout);
   const secondSplit = splitMdxAtMidpoint(firstSplit.second, readerLayout);
   // The state hub block sits after the intro and first section, inside the lead
@@ -65,7 +69,7 @@ export default function StephArticle({ blog, resolvedAuthor, stateSlug, hubState
   const parts=[leadSplit.first,leadSplit.second,secondSplit.first,secondSplit.second];
   const hub={stateSlug:hubStateSlug,stateName:hubStateSlug?getStateDisplayName(hubStateSlug):null,contentSlug:blog.slug,partnerType:intent,audience:stateHubCtaAudience(category?.slug)};
   const headings=extractTocHeadings(blog.content);let headingOffset=0;
-  const bodies=parts.map((part,index)=>{const count=extractTocHeadings(part).length;const ids=headings.slice(headingOffset,headingOffset+count);headingOffset+=count;return part?<div key={index} data-article-body={index}><MDXRemote source={part} components={createBlogMdxComponents({resolvedAuthor,headingIds:ids,contentSlug:blog.slug})} options={readerLayout ? readerMdxOptions : mdxOptions}/></div>:null;});
+  const bodies=parts.map((part,index)=>{const count=extractTocHeadings(part).length;const ids=headings.slice(headingOffset,headingOffset+count);headingOffset+=count;return part?<div key={index} data-article-body={index}><MDXRemote source={part} components={createBlogMdxComponents({resolvedAuthor,headingIds:ids,contentSlug:blog.slug})} options={accessibleTables ? readerMdxOptions : mdxOptions}/></div>:null;});
   const quotes=reviews.reviews.filter(review=>['Breanna Walker','Hailey Jensen'].includes(review.reviewer.displayName)&&review.comment).map(review=>({name:review.reviewer.displayName,text:review.comment??''}));
   return <main className={styles.page} data-steph-article data-reader-layout={readerLayout ? '' : undefined}>
     <div className={styles.grid}><div className={styles.mainColumn}>

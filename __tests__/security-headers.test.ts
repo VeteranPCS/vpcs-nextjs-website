@@ -99,6 +99,15 @@ describe('Content-Security-Policy (enforced)', () => {
     expect(value(site, 'Content-Security-Policy-Report-Only')).toBeUndefined();
   });
 
+  it('allows the Google Analytics diagnostic host for connections only', () => {
+    const directives = value(siteRule(), 'Content-Security-Policy')!.split(';').map(line => line.trim().split(/\s+/));
+    expect(directives.filter(parts => parts.includes('https://analytics.google.com')).map(parts => parts[0]))
+      .toEqual(['connect-src']);
+    expect(directives.find(parts => parts[0] === 'img-src')).toContain('https://www.google.com');
+    expect(directives.flat()).not.toContain('https://*.google.com');
+    expect(directives.flat()).not.toContain('https://www.google.*');
+  });
+
   it('site CSP allows every source the site actually uses', () => {
     const csp = value(siteRule(), 'Content-Security-Policy')!;
     // baseline hardening

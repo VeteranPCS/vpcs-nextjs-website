@@ -1,7 +1,9 @@
 import { buyerMarketEnabled, buyerStates } from '@/lib/blog/market-release';
 import { normalizeStateSlug } from '@/lib/states';
+import { parseContactSelection } from '@/lib/leads/contact-selection';
 import { safeSessionEntryPath } from './journey-attribution';
 import { grantedForBuyers } from './buyer-permission';
+import { allowsGoogleMeasurement } from './measurement';
 import type { AnalyticsProperties } from './sanitizer';
 
 export { grantedForBuyers };
@@ -14,7 +16,8 @@ function market(path: string, p: AnalyticsProperties) {
   if (path === '/contact-agent' || path === '/contact-lender') {
     // Match getEffectiveLeadState on the server. A valid URL determines the
     // destination. Direct visits use the state selected on the current attempt.
-    return state(new URLSearchParams(location.search).get('state')) ?? state(p.state_code);
+    const selection = parseContactSelection(location.search, path === '/contact-agent' ? 'agent' : 'lender');
+    return selection ? state(selection.state) ?? state(p.state_code) : false;
   }
   return state(path.slice(1)) || state(p.state_slug);
 }
@@ -22,6 +25,7 @@ function market(path: string, p: AnalyticsProperties) {
 export function enabledForBuyer(path: string, p: AnalyticsProperties) {
   if (!grantedForBuyers()) return false;
   const scope = market(path, p) ?? 'national';
+  if (scope === false) return false;
   return path.startsWith('/blog/') ? buyerStates(path.slice(6), scope).length > 0 : buyerMarketEnabled(scope);
 }
 
@@ -87,7 +91,7 @@ function parameters(path: string, p: AnalyticsProperties): Payload {
 // handle React remounts. Never deduplicate genuine subsequent clicks.
 const delivered = new Set<string>();
 export function sendBuyerEvent(event: string, p: AnalyticsProperties) {
-  if (!events.has(event) || p.recovery === true || !grantedForBuyers()) return;
+  if (!events.has(event) || p.recovery === true || !grantedForBuyers() || !allowsGoogleMeasurement()) return;
   const calculator = event === 'bah_calculator_used' || event === 'moving_bonus_calculated' || event === 'calculator_cta_clicked';
   if (!calculator && p.measurement_version !== 2) return;
   const path = safeSessionEntryPath(p.source_page_path ?? location.pathname);

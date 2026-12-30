@@ -1,4 +1,5 @@
 import { safeSessionEntryPath, validSessionId } from './journey-attribution';
+import { COLORADO_RELOCATION_GUIDE } from '@/lib/guides/colorado-relocation';
 import { campaignKeys, safeCampaignValue, type CampaignKey } from './campaign';
 
 export const ANALYTICS_SCHEMA_VERSION = 1;
@@ -77,26 +78,39 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+// Keep the same literal route allowlist for SDK, CRM attribution and event fields.
+// A local test origin may stand in for the site, never for an external referrer.
 export function safePath(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
-  if (!value.trim()) return undefined;
-
-  try {
-    const url = value.startsWith('http')
-      ? new URL(value)
-      : new URL(value, 'https://www.veteranpcs.com');
-    return url.pathname || '/';
-  } catch {
-    const [path = ''] = value.split(/[?#]/);
-    if (!path.startsWith('/')) return undefined;
-    return path || '/';
+  if (/^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\//.test(value)) {
+    try { return safeSessionEntryPath(new URL(value).pathname); } catch { return undefined; }
   }
+  return safeSessionEntryPath(value);
+}
+
+// These are public download controls, never page views or campaign landings.
+const guidePaths = new Set([
+  '/downloads/VA-Loan-Guide.pdf',
+  '/downloads/first-time-home-buyer-guide.pdf',
+  COLORADO_RELOCATION_GUIDE.path,
+]);
+
+export function safeDestination(value: unknown): string | undefined {
+  return typeof value === 'string' && guidePaths.has(value) ? value : safePath(value);
+}
+
+export function safeDomain(value: unknown): string | undefined {
+  if (typeof value !== 'string' || value.length > 253 || hasPii(value)) return undefined;
+  return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(value)
+    ? value.toLowerCase() : undefined;
 }
 
 export function safeReferrerDomain(value: unknown): string | undefined {
-  if (typeof value !== 'string' || !value.trim()) return undefined;
+  if (typeof value !== 'string') return undefined;
   try {
-    return new URL(value).hostname.replace(/^www\./, '').toLowerCase();
+    const url = new URL(value);
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password) return undefined;
+    return safeDomain(url.hostname.replace(/^www\./, ''));
   } catch {
     return undefined;
   }
@@ -110,11 +124,8 @@ export function sanitizeAttributionSnapshot(value: unknown): AttributionSnapshot
     const field = safeCampaignValue(key, value[key]);
     if (field) clean[key] = field;
   }
-  const domain = value.referrer_domain;
-  if (typeof domain === 'string' && domain.length <= 253 && !hasPii(domain)
-    && /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(domain)) {
-    clean.referrer_domain = domain.toLowerCase();
-  }
+  const domain = safeDomain(value.referrer_domain);
+  if (domain) clean.referrer_domain = domain;
   const path = value.landing_page_path;
   if (typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')) {
     const landing = safePath(path);
@@ -164,7 +175,9 @@ function urlToSafePath(value: string): string {
 
   try {
     const url = new URL(rawUrl);
-    return `${url.pathname || '/'}${trailing}`;
+    const asset = url.origin === 'https://www.veteranpcs.com' && !url.username && !url.password
+      && /^\/_next\/static\/chunks\/[a-z0-9./_-]+\.js$/i.test(url.pathname);
+    return (asset ? url.pathname : safePath(rawUrl) ?? '[redacted_url]') + trailing;
   } catch {
     return `[redacted_url]${trailing}`;
   }
@@ -191,17 +204,12 @@ function cleanScalar(key: string, value: unknown): AnalyticsValue {
     'view_id', 'professional_key', 'resource_instance_id'].includes(key)) return validSessionId(value);
   if ((key === 'content_revision' || key === 'release_id') && typeof value === 'string'
     && /^[a-f0-9]{40}$/.test(value)) return value;
-  if (key === 'session_entry_path') return safeSessionEntryPath(value);
   if (value === undefined) return undefined;
   if (value === null || typeof value === 'number' || typeof value === 'boolean') return value;
   if (typeof value !== 'string') return undefined;
 
   const trimmed = value.trim();
   if (!trimmed) return undefined;
-
-  if (key.endsWith('_path') || key === 'destination_path' || key === 'source_page_path') {
-    return safePath(trimmed);
-  }
 
   if (key === 'zip_prefix') {
     return /^\d{3}$/.test(trimmed) ? trimmed : undefined;
@@ -229,12 +237,16 @@ export function sanitizeAnalyticsProperties(
     const field = key.toLowerCase().replace(/^(?:\$?(?:initial|session_entry|entry)_)*\$?/, '');
     if (PRIVATE_ACQUISITION_FIELDS.has(field)) continue;
     if (field === 'url' || field === 'current_url' || field === 'referrer') continue;
-    if (field === 'pathname') {
-      const path = safePath(value);
+    if (field === 'pathname' || field.endsWith('_pathname') || field === 'path' || field.endsWith('_path')) {
+      const path = field === 'destination_path' ? safeDestination(value) : safePath(value);
       if (path) clean[key] = path;
       continue;
     }
-    if (field === 'referring_domain' && (typeof value !== 'string' || /[/?#@\\]/.test(value))) continue;
+    if (field === 'referring_domain' || field === 'referrer_domain') {
+      const domain = value === '$direct' ? value : safeDomain(value);
+      if (domain) clean[key] = domain;
+      continue;
+    }
     if (field.startsWith('utm_')) {
       const valid = safeCampaignValue(field, value);
       if (valid) clean[key] = valid;

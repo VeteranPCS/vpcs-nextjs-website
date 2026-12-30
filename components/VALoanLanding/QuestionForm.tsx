@@ -8,7 +8,7 @@ import { bestEffort, useLeadSubmission } from '@/components/common/useLeadSubmis
 import CustomerSubmissionFeedback from '@/components/common/CustomerSubmissionFeedback';
 import { HoneypotField, useHoneypot } from '@/components/common/honeypot';
 import { formTrackingPayload, trackFormStarted, trackFormSubmitAttempted, trackFormValidationFailed, trackFormSubmissionFailed } from '@/lib/analytics/client';
-import { sendGTMEvent } from '@next/third-parties/google';
+import { sendGTMEvent } from '@/lib/analytics/google-event';
 import styles from './VALoanLanding.module.css';
 const schema = z.object({
   firstName:z.string().trim().min(1,'Enter your first name.').max(120,'Use 120 characters or fewer.'),

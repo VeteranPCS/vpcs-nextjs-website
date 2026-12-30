@@ -6,6 +6,7 @@ import { trackFormSubmitAttempted, trackFormSubmissionFailed, trackFormValidatio
 import { bindView } from '@/lib/analytics/measurement';
 import { measureForm } from '@/lib/analytics/form-measurement';
 import { CUSTOMER_FIELDS } from '@/lib/validation/contactForms';
+import { invalidContactLink, parseContactSelection } from '@/lib/leads/contact-selection';
 import { navigateCustomerSuccess } from '@/lib/leads/customer-navigation';
 import type { LeadSubmissionFields } from '@/lib/leads/captcha-types';
 import type { CustomerSubmitResponse } from '@/lib/leads/submission-outcome';
@@ -27,9 +28,18 @@ export function useCustomerSubmission<T extends FieldValues>({ formId, form, onS
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
   const [resolverFailed, setResolverFailed] = useState(false);
+  const [selectionFailed, setSelectionFailed] = useState(false);
 
   async function attempt(recoveryReference?: string) {
     if (busy.current || (submission.blocked && !recoveryReference)) return;
+    // A malformed link never reaches the CAPTCHA, attempt bridge or dispatched event.
+    const role = formId === 'contact_agent' ? 'agent' : 'lender';
+    const selection = parseContactSelection(window.location.search, role);
+    setSelectionFailed(!selection);
+    if (!selection) {
+      bestEffort(() => trackFormValidationFailed(formId, { selection: { type: 'invalid' } }));
+      return;
+    }
     busy.current = true;
     setIsSubmitting(true);
     submission.clearFailure();
@@ -44,6 +54,12 @@ export function useCustomerSubmission<T extends FieldValues>({ formId, form, onS
     }));
     try {
       await form.handleSubmit(async (data) => {
+        // Do not silently switch partner if navigation raced asynchronous validation.
+        if (parseContactSelection(window.location.search, role)?.query !== selection.query) {
+          setSelectionFailed(true);
+          bestEffort(() => trackFormValidationFailed(formId, { selection: { type: 'changed' } }, observed?.properties()));
+          return;
+        }
         const response = await submission.submit(
           { ...data, ...getSpamFields() },
           async payload => {
@@ -54,7 +70,7 @@ export function useCustomerSubmission<T extends FieldValues>({ formId, form, onS
             });
             return onSubmit({ ...payload, ...bridge });
           },
-          { ...data, query: window.location.search },
+          { ...data, query: selection.query },
           recoveryReference,
         );
         if (!response) {
@@ -98,7 +114,9 @@ export function useCustomerSubmission<T extends FieldValues>({ formId, form, onS
     }
   }
 
-  const failure = submission.failure ?? (resolverFailed ? { outcome: 'not_sent', success: false } as const : undefined);
+  const failure = selectionFailed && !submission.unknownReference
+    ? { outcome: 'validation_error', success: false, fieldErrors: { selection: invalidContactLink } } as const
+    : submission.failure ?? (resolverFailed ? { outcome: 'not_sent', success: false } as const : undefined);
   const showValidationFeedback = failure?.outcome === 'validation_error'
     && !Object.keys(failure.fieldErrors).some(field => CUSTOMER_FIELDS.includes(field));
   return {

@@ -19,8 +19,38 @@ export function postHogPermission(): 'allowed' | 'denied' | 'unavailable' {
 // The existing Google stream keeps its site policy. Once the buyer rollout
 // is active, a stored SDK veto takes precedence over a site grant. The backup
 // still works with a current grant when the primary SDK is unreachable.
-export function allowsGoogleMeasurement() {
+function googlePermission() {
   return allowsClientAnalytics() && (!buyerMeasurementEnabled() || postHogPermission() !== 'denied');
+}
+
+// This is the production GA4 stream, not the container ID. The opt-out
+// affects the already loaded GA4 runtime. Other vendors have independent
+// controls. Never remove an opt-out set by another owner.
+// https://developers.google.com/tag-platform/security/guides/privacy
+const disableGA = 'ga-disable-G-G98TNDRRM0';
+type GoogleWindow = Window & { [disableGA]?: boolean };
+let disabledBySite = false;
+
+export function syncGoogleOptOut() {
+  try {
+    const target: GoogleWindow = window;
+    if (!googlePermission()) {
+      if (target[disableGA] !== true) {
+        target[disableGA] = true;
+        disabledBySite = true;
+      }
+    } else if (disabledBySite) {
+      delete target[disableGA];
+      disabledBySite = false;
+    }
+  } catch { /* A locked browser setting must not interrupt navigation. */ }
+}
+
+export function allowsGoogleMeasurement() {
+  try {
+    return typeof window !== 'undefined' && googlePermission()
+      && (window as GoogleWindow)[disableGA] !== true;
+  } catch { return false; }
 }
 
 export function measurementEnabled(): boolean {

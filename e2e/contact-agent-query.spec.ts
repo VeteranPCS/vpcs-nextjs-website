@@ -4,7 +4,7 @@ import { fixtureImpact, leadTimingReady } from './helpers';
 // A visitor who picks an agent on a state page lands here with that agent in the query string.
 // Every "Find an Agent" link on this page points back at the page itself; none of them may
 // drop the selection, because the lead is submitted with whatever the address bar holds.
-const AGENT_ID = 'E2EAGENT0000001';
+const AGENT_ID = '001E2EAGENT0001';
 const cardUrl = `/contact-agent?form=agent&fn=Test&id=${AGENT_ID}&state=texas`;
 const desktopHeader = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1280;
 
@@ -90,7 +90,7 @@ test('the selected agent reaches the lead submission after a header click', asyn
 // deliberate new choice. The page must follow it, and the lead must go to the new agent.
 test('choosing agent B while agent A is selected submits the lead to agent B', async ({ page }) => {
   test.skip(process.env.E2E_LEAD_DRY_RUN !== '1', 'Requires an explicitly provisioned dry-run development server');
-  const AGENT_B = 'E2EAGENT0000002';
+  const AGENT_B = '001E2EAGENT0002';
   const agentBUrl = `/contact-agent?form=agent&fn=Bravo&id=${AGENT_B}&state=florida`;
   const submissions: string[] = [];
   page.on('request', request => { if (request.method() === 'POST' && request.headers()['next-action']) submissions.push(request.postData() ?? ''); });

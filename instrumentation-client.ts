@@ -2,11 +2,12 @@ import posthog from 'posthog-js';
 import { primeGoogleNavigation } from '@/lib/analytics/google-navigation';
 import { isInternalReferrer, maskedQueryKeys, readCampaign } from '@/lib/analytics/campaign';
 import { bindPostHogAttribution } from '@/lib/analytics/posthog-attribution';
+import { safeSessionEntryPath } from '@/lib/analytics/journey-attribution';
 import { allowsClientAnalytics, buyerMeasurementEnabled, setBuyerVeto } from '@/lib/analytics/buyer-permission';
 import {
   beginBuyerVisit, captureAttributionFromLocation, clearBuyerVisit, currentBuyerVisitor, RETURN_DAYS, VISIT_KEY,
 } from '@/lib/analytics/visitor';
-import { committedView, postHogPermission } from '@/lib/analytics/measurement';
+import { committedView, postHogPermission, syncGoogleOptOut } from '@/lib/analytics/measurement';
 import { customerJourney } from '@/lib/analytics/journey-client';
 import { initializeClientAnalytics } from '@/lib/analytics/client';
 import { createReplayPilot, replayPrivacy } from '@/lib/analytics/replay-pilot';
@@ -23,6 +24,7 @@ const hostname = typeof window !== 'undefined' ? window.location.hostname : unde
 const rolling = buyerMeasurementEnabled();
 const landingCampaign = process.env.NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED === '1' && shouldInitializePostHog(hostname)
   && typeof document !== 'undefined' && allowsClientAnalytics() && !isInternalReferrer(document.referrer)
+  && safeSessionEntryPath(window.location.pathname)
   && (!rolling || postHogPermission() !== 'denied') ? readCampaign(window.location.search) : {};
 const REVOKED_KEY = 'vpcs_buyer_withdrawn';
 let initialized = false;
@@ -66,6 +68,7 @@ function interaction() {
 
 function withdraw() {
   setBuyerVeto(true);
+  syncGoogleOptOut();
   rotate();
   clearBuyerVisit();
   // A transient change propagates the veto without persisting a new ID.
@@ -146,6 +149,8 @@ function initializeIfAllowed() {
         // received the project token. Never overwrite that opt-out.
         if (rolling && client.has_opted_out_capturing()) {
           activeId = undefined;
+          syncGoogleOptOut();
+          window.dispatchEvent(new Event('vpcs:visitor-reset'));
           clearBuyerVisit();
           client.set_config({ disable_persistence: true, advanced_disable_flags: true });
           return;
@@ -170,13 +175,17 @@ if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_VPCS_ANALYTICS_ENAB
     && shouldInitializePostHog(hostname)) {
   if (rolling && window.vpcsAnalyticsConsent === 'denied') withdraw();
   else initializeIfAllowed();
+  syncGoogleOptOut();
   window.addEventListener?.('vpcs:analytics-consent', () => {
     if (rolling) {
       if (window.vpcsAnalyticsConsent !== 'granted') return withdraw();
       setBuyerVeto(false);
     }
     initializeIfAllowed();
-  });
+    // The SDK and cross-tab veto may have changed during this grant.
+    // Update GA before the current view's consent listener runs.
+    syncGoogleOptOut();
+  }, true);
   if (rolling) {
     // Timer flushes, retries and other SDK traffic never extend a visit.
     document.addEventListener('visibilitychange', () => {
@@ -186,8 +195,10 @@ if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_VPCS_ANALYTICS_ENAB
     window.addEventListener('pointerdown', interaction, { passive: true, capture: true });
     window.addEventListener('keydown', interaction, true);
     window.addEventListener('storage', e => {
-      if (e.key === REVOKED_KEY && e.newValue) setBuyerVeto(true);
-      else if (e.key !== VISIT_KEY && e.key !== null) return;
+      if (e.key === REVOKED_KEY && e.newValue) {
+        setBuyerVeto(true);
+        syncGoogleOptOut();
+      } else if (e.key !== VISIT_KEY && e.key !== null) return;
       const id = currentBuyerVisitor();
       if (id === activeId) return;
       rotate(id);

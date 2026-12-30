@@ -7,7 +7,7 @@ import { useForm, SubmitHandler } from 'react-hook-form';
 import * as Yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { vaLoanGuideForm } from "@/services/salesForcePostFormsService";
-import { sendGTMEvent } from "@next/third-parties/google";
+import { sendGTMEvent } from "@/lib/analytics/google-event";
 import Image from "next/image";
 import TrackedCtaLink from "@/components/common/TrackedCtaLink";
 import { useConcierge } from "@/components/Concierge";

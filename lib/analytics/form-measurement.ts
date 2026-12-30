@@ -1,4 +1,5 @@
 import { normalizeStateCode } from '@/lib/states';
+import { parseContactSelection } from '@/lib/leads/contact-selection';
 import { captureAnalyticsEvent } from './client';
 import { fields, instance, canMeasureView, postHogPermission, type View } from './measurement';
 
@@ -10,22 +11,24 @@ export function measureForm(view: View, formId: CustomerForm) {
   const key = instance(view, 'form:' + formId);
   const base = { form_id: formId, partner_type: role, form_instance_id: key, placement: 'contact_page' };
   const once = (name: 'form_ready' | 'form_input_started') => {
-    if (!canMeasureView(view) || view.seen.has(name)) return;
+    if (!canMeasureView(view) || view.seen.has(name) || !parseContactSelection(location.search, role)) return;
     view.seen.add(name);
     captureAnalyticsEvent(name, fields(view, base));
   };
   once('form_ready');
 
   return {
-    start() { once('form_input_started'); },
+    start() { once('form_ready'); once('form_input_started'); },
     attempt(recovery: boolean, selectedState?: string) {
       if (!canMeasureView(view)) return;
+      const selection = parseContactSelection(location.search, role);
+      if (!selection) return;
+      once('form_ready');
       // A recovery request after a lost response is a readback, not fresh intent.
       if (!recovery) once('form_input_started');
       const attempt_id = crypto.randomUUID();
       // Match CRM dispatch and the backup when the picker differs from a valid URL.
-      const state_code = normalizeStateCode(new URLSearchParams(location.search).get('state'))
-        ?? normalizeStateCode(selectedState) ?? undefined;
+      const state_code = selection.state ?? normalizeStateCode(selectedState) ?? undefined;
       return {
         properties() {
           return canMeasureView(view) ? fields(view, { ...base, state_code, attempt_id, recovery }) : {};

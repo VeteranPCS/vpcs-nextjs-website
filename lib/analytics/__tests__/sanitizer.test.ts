@@ -8,6 +8,14 @@ import {
 } from '@/lib/analytics/sanitizer';
 
 describe('analytics sanitizer', () => {
+  it('accepts only reviewed download destinations, never as a page or referrer', () => {
+    const guide = '/downloads/VA-Loan-Guide.pdf';
+    expect(sanitizeAnalyticsProperties({ destination_path: guide, $pathname: guide, $referring_path: guide }))
+      .toEqual({ destination_path: guide });
+    for (const path of [guide + '?token=secret', '/downloads/private.pdf', 'https://other.example' + guide]) {
+      expect(sanitizeAnalyticsProperties({ destination_path: path })).toEqual({});
+    }
+  });
   it.each(['distinct_id', '$device_id', '$anon_distinct_id', '$window_id', 'vpcs_visitor_id'])('preserves generated anonymous %s values with phone-like digit runs', (key) => {
     for (const id of ['vpcs_d8a351ef-9f74-43bc-826a-6111857758b5', '01912345-6789-7123-8123-123456789012', 'vpcs_m1234567-1234567890ab']) {
       expect(sanitizeAnalyticsProperties({ [key]: id })[key]).toBe(id);
@@ -35,7 +43,7 @@ describe('analytics sanitizer', () => {
         utm_source: 'google',
         utm_campaign: 'pcs-guide',
         email: 'alex@example.com',
-        landing_page_path: '/va-loan-guide?email=alex@example.com',
+        landing_page_path: '/va-loan-help?email=alex@example.com',
       },
     });
 
@@ -53,7 +61,7 @@ describe('analytics sanitizer', () => {
     expect(clean.first_touch_attribution).toEqual({
       utm_source: 'google',
       utm_campaign: 'pcs-guide',
-      landing_page_path: '/va-loan-guide',
+      landing_page_path: '/va-loan-help',
     });
   });
 

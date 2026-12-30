@@ -8,10 +8,11 @@ import MovingBonus from '@/components/PcsResources/MovingBonusCalculator/MovingB
 import BAHCalculator from '@/components/BAHCalculator';
 import { committedView } from '../measurement';
 
-const sdk = vi.hoisted(() => ({ capture: vi.fn(), has_opted_out_capturing: () => false }));
+const sdk = vi.hoisted(() => ({ capture: vi.fn(), has_opted_out_capturing: vi.fn(() => false) }));
 vi.mock('posthog-js', () => ({ default: sdk }));
 vi.mock('react-chartjs-2', () => ({ Line: () => null, Doughnut: () => null }));
-vi.mock('@next/third-parties/google', () => ({ sendGTMEvent() { throw Error('blocked legacy tag'); } }));
+const legacy = vi.hoisted(() => vi.fn(() => { throw Error('blocked legacy tag'); }));
+vi.mock('@next/third-parties/google', () => ({ sendGTMEvent: legacy }));
 const layer: { event: string }[] = [];
 beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED', '1');
@@ -24,6 +25,8 @@ beforeEach(() => {
   beginBuyerVisit();
   layer.length = 0;
   sdk.capture.mockReset();
+  sdk.has_opted_out_capturing.mockReturnValue(false);
+  legacy.mockClear();
 });
 afterEach(() => {
   cleanup();
@@ -73,7 +76,9 @@ describe('buyer calculators', () => {
     expect(layer).toHaveLength(2);
     expect(sdk.capture).toHaveBeenCalledTimes(2);
   });
-  it('keeps a valid BAH estimate when a legacy tag fails, with no calculator inputs in GA4', async () => {
+  it.each(['allowed', 'denied', 'unavailable', 'withdrawn'])('keeps a valid BAH estimate with permission %s and a blocked tag', async status => {
+    if (status === 'denied') sdk.has_opted_out_capturing.mockReturnValue(true);
+    if (status === 'unavailable') sdk.has_opted_out_capturing.mockImplementation(() => { throw Error('SDK blocked'); });
     history.replaceState(null, '', '/bah-calculator');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true,
       data: { year: '2026', zipCode: '12345', rank: 'E05', mha: 'EXAMPLE', withDependents: 2901,
@@ -82,8 +87,11 @@ describe('buyer calculators', () => {
     fireEvent.change(screen.getByLabelText('Pay Grade'), { target: { value: '5' } });
     fireEvent.change(screen.getByLabelText('Duty Station ZIP Code'), { target: { value: '12345' } });
     fireEvent.click(screen.getByRole('button', { name: 'Calculate My BAH' }));
+    if (status === 'withdrawn') window.vpcsAnalyticsConsent = 'denied';
     expect((await screen.findByTestId('bah-monthly')).textContent).toBe('$2,618');
-    expect(layer.map(e => e.event)).toEqual(['vpcs_bah_calculator_used']);
+    const allowed = status === 'allowed' || status === 'unavailable';
+    expect(legacy.mock.calls).toEqual(allowed ? [[{ event: 'bah_calculator_use' }]] : []);
+    expect(layer.map(e => e.event)).toEqual(allowed ? ['vpcs_bah_calculator_used'] : []);
     expect(JSON.stringify(layer)).not.toMatch(/EXAMPLE|123|zip|E-5|2618/);
   });
 });

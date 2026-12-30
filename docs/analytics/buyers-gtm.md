@@ -61,13 +61,19 @@ In activated states only, the directory observer covers the directory itself. It
 
 ## Release checks from the integrated review
 
-- Check the legacy bonus calculator tags against the container before activation. The names stay stable. They omit the purchase amount, estimated bonus and charity amounts. The resources page now reports the same buyer calculator completion and agent link on the national rollout. Use one conversion owner per action.
+- The review draft removes the monetary fields on bonus tags 59 and 61. Check both with stale home and bonus amounts in the data layer before activation. The names stay stable. They omit the purchase amount, estimated bonus and charity amounts. The resources page now reports the same buyer calculator completion and agent link on the national rollout. Use one conversion owner per action.
 - The state hero area dropdown records a selection under resource_action, placement state_hero. No area text is sent. The public installation ID muscatatuck and the failure stage server_submission must survive the parameter filter.
 - Test a missing grant, an explicit denial, a grant after denial and a revocation. Custom buyer controls require a current grant. The existing SDK may still collect historical traffic under the previous rules when the site has no consent integration. The application does not substitute for consent management, stop all third-party tags, or revoke an SDK's stored consent. Verify these with the consent owner before any live activation.
 
 ## Google measurement changes reviewed December 29, 2026
 
 **Account changes already active.** The GA4 web stream now redacts email and 30 named query parameters. Automatic site search, outbound link and file tracking are off. The previous GA4 rule generated `bah_calculator_use` from ordinary page views. It now requires the unused `vpcs_retired_bah_source` event. Never emit that name. The calculator's own success event is still the source of the count. Treat earlier BAH totals as unreliable. No historical data was rewritten.
+
+**Tracking boundaries.** The browser loads GTM only on the two production origins when current policy permits it. The site retains legacy behavior when no signal is available and the new identity is off. Expanded measurement requires a current grant. An explicit SDK veto during rollout blocks Google events including BAH. Withdrawal suppresses new app events and sets the GA4 opt-out flag. Check automatic events already in the vendor queue and any separate advertising or other tags independently. Avoid interpreting withdrawal as a guarantee that previously queued requests were cancelled.
+
+**Contact attribution.** Use `conversion_contact_agent` and `conversion_contact_lender` for accepted browser responses. Do not add older `submit_agent_contact_form`, `submit_lender_contact_form`, generic contact events or server receipts to these totals. Reject ambiguous routing parameters before generating a buyer attempt. The CRM form URL carries the normalized state, optional verified partner ID and server submission marker. Reviewed campaign labels travel separately.
+
+**Market rehearsal.** Run the isolated fixture with `E2E_BUYER_MARKETS=0` and again with `E2E_BUYER_MARKETS=alabama` for `e2e/buyer-release.spec.ts`. The nine revised guides and the temporary housing link change on website deployment. The two narrow-screen table fixes work with the default reader. Activating Alabama changes 14 article readers and one directory. Keep paired-state guides, national controls and identity on their separate gates. Record actual exposure timestamps for each scope.
 
 **Release order matters.** The existing Google container remains on version 17. Workspace 19 is a review draft. Keep the new buyer identity and measurement flags off. These website changes affect the existing Google stream independently of those flags.
 

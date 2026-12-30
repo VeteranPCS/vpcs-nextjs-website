@@ -18,8 +18,9 @@ export default function CustomerSubmissionFeedback({ failure, className = 'text-
   const needsHelp = ['rejected', 'review_required', 'unconfirmed'].includes(failure.outcome);
 
   return <div role="alert" className={className}>
-    {(failure.outcome !== 'validation_error' || showValidation) && <p>{failure.outcome === 'validation_error' && failure.fieldErrors.agent
-      ? failure.fieldErrors.agent : messages[failure.outcome]}</p>}
+    {(failure.outcome !== 'validation_error' || showValidation) && <p>{failure.outcome === 'validation_error'
+      ? failure.fieldErrors.selection ?? failure.fieldErrors.agent ?? messages.validation_error
+      : messages[failure.outcome]}</p>}
     {failure.outcome === 'retry_later' && failure.retryAt && Number.isFinite(failure.retryAt) && <p>Try again after {new Date(failure.retryAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p>}
     {recoverRequest && <>
       <p>Enter the same referral details. We’ll check the original reference before submitting.</p>

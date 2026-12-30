@@ -35,13 +35,13 @@ describe('submitContactAgentLead', () => {
       submissionId: 'submission-test-id',
     });
 
-    await expect(submitContactAgentLead(payload, '?id=001&state=colorado')).resolves.toEqual({
+    await expect(submitContactAgentLead(payload, '?id=001000000000001&state=colorado')).resolves.toEqual({
       success: true,
       outcome: 'accepted',
       submissionId: 'submission-test-id',
       redirectUrl: 'https://www.veteranpcs.com/thank-you',
     });
-    expect(contactAgentPostForm).toHaveBeenCalledWith(expect.objectContaining({ ...payload, state: 'CO' }), '?id=001&state=colorado');
+    expect(contactAgentPostForm).toHaveBeenCalledWith(expect.objectContaining({ ...payload, state: 'CO' }), '?id=001000000000001&state=colorado');
   });
 
   it('normalizes accepted results without a redirect to the thank-you route', async () => {
@@ -51,7 +51,7 @@ describe('submitContactAgentLead', () => {
         submissionId: 'submission-test-id',
     });
 
-    await expect(submitContactAgentLead(payload, '?id=001&state=colorado')).resolves.toEqual({
+    await expect(submitContactAgentLead(payload, '?id=001000000000001&state=colorado')).resolves.toEqual({
       success: true,
       outcome: 'accepted',
       submissionId: 'submission-test-id',
@@ -67,7 +67,7 @@ describe('submitContactAgentLead', () => {
       submissionId: 'submission-test-id',
     });
 
-    await submitContactAgentLead(payload, '?id=001&state=colorado');
+    await submitContactAgentLead(payload, '?id=001000000000001&state=colorado');
 
     expect(contactAgentPostForm).toHaveBeenCalledTimes(1);
   });
@@ -75,7 +75,7 @@ describe('submitContactAgentLead', () => {
   it('returns failure when the service throws', async () => {
     vi.mocked(contactAgentPostForm).mockRejectedValueOnce(new Error('Salesforce failed'));
 
-    await expect(submitContactAgentLead(payload, '?id=001&state=colorado')).resolves.toEqual({
+    await expect(submitContactAgentLead(payload, '?id=001000000000001&state=colorado')).resolves.toEqual({
       success: false,
       outcome: 'unconfirmed',
     });

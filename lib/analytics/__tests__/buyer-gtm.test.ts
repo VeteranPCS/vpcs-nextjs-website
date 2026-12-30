@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { captureAnalyticsEvent } from '../client';
 import { trackContactResponse } from '../contact-success';
 import { measureForm } from '../form-measurement';
+import { enabledForBuyer } from '../buyer-gtm';
 import { bindView, committedView, fields } from '../measurement';
 import { observeJourney } from '../observe-journey';
 
@@ -59,6 +60,21 @@ afterEach(() => {
 });
 
 describe('backup buyer events', () => {
+  it.each(['all', 'alabama', 'national'])('rejects ambiguous form attribution even in %s', markets => {
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', markets);
+    for (const role of ['agent', 'lender'] as const) {
+      const path = '/contact-' + role;
+      for (const query of ['state=alabama&state=georgia', 'id=invalid', 'form=wrong']) {
+        history.replaceState(null, '', path + '?' + query);
+        expect(enabledForBuyer(path, { state_code: 'AL' })).toBe(false);
+        const form = measureForm(committedView()!, role === 'agent' ? 'contact_agent' : 'contact_lender')!;
+        form.start();
+        expect(form.attempt(false, 'AL')).toBeUndefined();
+      }
+    }
+    expect(sdk.capture).not.toHaveBeenCalled();
+    expect(layer).toEqual([]);
+  });
   it('keeps the outgoing legacy observer off a newly activated directory', async () => {
     history.replaceState(null, '', '/georgia');
     document.body.innerHTML = Array.from({length:105}, (_,i) =>
@@ -210,7 +226,7 @@ describe('backup buyer events', () => {
   });
 
   it.each(['agent', 'lender'] as const)('keeps %s starts and acceptances unique and drops recovery attempts', role => {
-    history.replaceState(null, '', '/contact-' + role + '?state=AL&id=secret');
+    history.replaceState(null, '', '/contact-' + role + '?state=AL&id=001000000000001&fn=secret');
     const meter = measureForm(committedView()!, role === 'agent' ? 'contact_agent' : 'contact_lender')!;
     meter.start();
     meter.start();
@@ -279,6 +295,8 @@ describe('backup buyer events', () => {
     expect(sdk.capture.mock.calls.at(-1)?.[1]).toMatchObject({ state_code: 'AL' });
     expect(sent('form_attempt_status')[0]?.buyer).toMatchObject({ state_slug: 'alabama' });
     history.replaceState(null, '', '/contact-' + role + '?state=invalid');
+    expect(form.attempt(false, 'GA')).toBeUndefined();
+    history.replaceState(null, '', '/contact-' + role);
     expect(form.attempt(false, 'GA')!.properties()).toMatchObject({ state_code: 'GA' });
   });
 

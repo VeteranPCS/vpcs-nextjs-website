@@ -1,4 +1,4 @@
-import { safePath, type AnalyticsProperties } from '@/lib/analytics/sanitizer';
+import { safeDestination, type AnalyticsProperties } from '@/lib/analytics/sanitizer';
 
 export type CtaTrackingInput = {
   ctaId: string;
@@ -29,7 +29,7 @@ export function buildCtaProperties(input: CtaTrackingInput): AnalyticsProperties
     cta_location: input.ctaLocation ?? input.ctaComponent,
     cta_label: input.ctaLabel,
     page_type: input.pageType,
-    destination_path: safePath(input.destination),
+    destination_path: safeDestination(input.destination),
     state_code: input.stateCode ?? undefined,
     state_slug: input.stateSlug ?? undefined,
     content_slug: input.contentSlug ?? undefined,

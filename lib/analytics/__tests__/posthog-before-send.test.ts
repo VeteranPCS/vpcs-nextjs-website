@@ -78,8 +78,42 @@ describe('PostHog before_send handling', () => {
       source_page_path: '/contact-agent',
       safe_flag: true,
       $pathname: '/contact-agent',
-      $referring_path: '/search',
+      $referring_domain: 'google.com',
+      $initial_pathname: '/contact-agent',
+      $initial_referring_domain: 'google.com',
       vpcs_visitor_id: 'vpcs_test_visitor',
+    });
+  });
+
+  it.each(['/unknown/fixture%40example.org', '/private-label', '//external.test/blog', '/bad%252Fpath'])(
+    'drops unregistered paths from events, aliases, exceptions and both kinds of person update (%s)', path => {
+      const fields = {
+        $current_url: path, $pathname: '/blog', $initial_current_url: path, $initial_pathname: path,
+        $referrer: path, $initial_referrer: path, $entry_pathname: path, $session_entry_pathname: path, $prev_pageview_pathname: path,
+        $referring_path: path, source_page_path: path, destination_path: path,
+        first_touch_attribution: { landing_page_path: path, utm_source: 'google' },
+      };
+      const result = sanitizePostHogBeforeSendEvent({
+        ...captureResult('$pageview', fields), $set: fields, $set_once: fields,
+      }, 'vpcs_test_visitor');
+      const clean = { first_touch_attribution: { utm_source: 'google' } };
+      expect(result?.properties).toEqual({ ...clean, vpcs_visitor_id: 'vpcs_test_visitor' });
+      expect(result?.$set).toEqual(clean);
+      expect(result?.$set_once).toEqual(clean);
+    },
+  );
+
+  it('keeps only a domain for external referrals, even on matching public paths', () => {
+    const fields = {
+      $referrer: 'https://example.org/contact-agent?fn=private',
+      $initial_referrer: 'https://user:secret@example.com/blog',
+      $current_url: 'https://www.veteranpcs.com/blog/page/2?fn=private',
+      $referring_path: '/alabama',
+      $initial_referring_domain: 'fixture%40example.org',
+    };
+    const result = sanitizePostHogBeforeSendEvent(captureResult('$pageview', fields), 'vpcs_test_visitor');
+    expect(result?.properties).toEqual({
+      $pathname: '/blog/page/2', $referring_domain: 'example.org', vpcs_visitor_id: 'vpcs_test_visitor',
     });
   });
 
@@ -103,7 +137,7 @@ describe('PostHog before_send handling', () => {
       },
     };
     const result = sanitizePostHogBeforeSendEvent(original, 'vpcs_test_visitor');
-    expect(result?.$set_once).toEqual({ $initial_pathname: '/pcs-resources', $pathname: '/pcs-resources', $initial_referring_path: '/search', safe_flag: true });
+    expect(result?.$set_once).toEqual({ $initial_pathname: '/pcs-resources', $pathname: '/pcs-resources', $initial_referring_domain: 'google.com', safe_flag: true });
     expect(result?.$set).toEqual({ $referring_path: '/blog', $pathname: '/pcs-resources', lead_source: 'VA Loan Guide' });
     expect(result?.properties.guide_id).toBe('va_loan_guide');
     expect(original.$set_once.$initial_current_url).toContain('do-not-record-this');
@@ -153,7 +187,7 @@ describe('PostHog before_send handling', () => {
     expect(result?.properties.$referring_path).toBe('/');
     expect(result?.properties.vpcs_visitor_id).toBe('vpcs_test_visitor');
     expect(result?.properties.$exception_values).toEqual([
-      'Bad email [redacted_email] at /foo',
+      'Bad email [redacted_email] at [redacted_url]',
     ]);
 
     const exceptionList = result?.properties.$exception_list as Array<Record<string, unknown>> | undefined;
@@ -161,7 +195,7 @@ describe('PostHog before_send handling', () => {
     const exception = exceptionList?.[0];
     if (!exception) throw new Error('Expected sanitized exception');
 
-    expect(exception.value).toBe('Bad email [redacted_email] at /foo');
+    expect(exception.value).toBe('Bad email [redacted_email] at [redacted_url]');
   });
 
   it('drops exception events without a valid exception list', () => {
