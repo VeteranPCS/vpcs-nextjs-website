@@ -121,9 +121,11 @@ function fixture() {
         customerBinding: pin.customerBinding, retained: JSON.stringify(plan) };
     const marker = JSON.stringify({ index, native: pin, claim: winner });
     const custody = { coverage: 'complete' as const, records: [marker] };
-    const body = { id: '501', archived: false, properties: { sample_request: requestId, sample_original: marker } };
+    const body = { id: '501', archived: false, properties: {
+        sample_request: requestId, sample_original: marker, intake_row_key: 'c-' + requestId,
+    } };
     const responseClaim = { status: 200, redirected: false, headers: new Headers({ 'content-type': 'application/json' }),
-        url: 'https://api.hubapi.com/crm/v3/objects/2-999/request-one?idProperty=sample_request&properties=sample_request%2Csample_original',
+        url: 'https://api.hubapi.com/crm/v3/objects/2-999/request-one?idProperty=sample_request&properties=sample_request%2Csample_original%2Cintake_row_key',
         json: async () => body };
     const receipt = { index, requestId, coverage: 'complete', consistency: 'strong' } as const;
     const claimGet = vi.fn<ClaimLookupGet['get']>(async () => ({ receipt, response: responseClaim }));

@@ -53,7 +53,7 @@ function setup() {
     const config = { ...bound, attemptProperty: 'sample_attempt', ownerProperty: 'sample_owner' };
     const record = JSON.stringify({ requestId, attempt, reviewed, retainedBinding });
     const properties = { sample_request: requestId, sample_attempt: attempt, sample_status: 'pending',
-        sample_owner: '42001', sample_time: '1100', sample_record: record };
+        sample_owner: '42001', sample_time: '1100', sample_record: record, intake_row_key: 'r-' + requestId };
     const row = { id: '900000000000000002', archived: false, createdAt: '2025-01-01T00:00:00Z',
         updatedAt: '2025-01-01T00:00:00Z', properties };
     const reply = (url: string, status: number, body: unknown) => ({
@@ -73,7 +73,7 @@ function setup() {
     return { reserve, build, store, config, port, pin, properties, record, row, observed, post, get, reply, callback };
 }
 
-it('reserves once and reads all six properties directly, with a scanner-compatible projection', async () => {
+it('reserves once and reads all seven properties directly, with a scanner-compatible projection', async () => {
     const f = setup();
     expect(await Promise.all([f.reserve(), f.reserve()])).toEqual(['reserved', 'hold']);
     const url = 'https://api.hubapi.com/crm/v3/objects/' + f.config.objectType;
@@ -82,7 +82,7 @@ it('reserves once and reads all six properties directly, with a scanner-compatib
         body: JSON.stringify({ properties: f.properties }),
     });
     expect(f.get).toHaveBeenCalledExactlyOnceWith(url + '/' + f.pin.requestId +
-        '?idProperty=sample_request&properties=sample_request%2Csample_attempt%2Csample_status%2Csample_owner%2Csample_time%2Csample_record',
+        '?idProperty=sample_request&properties=sample_request%2Csample_attempt%2Csample_status%2Csample_owner%2Csample_time%2Csample_record%2Cintake_row_key',
     { method: 'GET', redirect: 'error', cache: 'no-store' });
     const { requestId, attempt, ownerId, reservedAtMs, version } = f.pin;
     const reader = createHubSpotReservationProvider(f.port.bound, {
@@ -98,12 +98,14 @@ it('reserves once and reads all six properties directly, with a scanner-compatib
         requestId)).toMatchObject({ records: [f.record], status: 'pending' });
 });
 
-it.each(['conflict', 'lost', 'wrong ack', 'missing', 'stale', 'owner', 'attempt', 'record', 'object'])(
+it.each(['conflict', 'lost', 'wrong ack', 'primary ack', 'primary read', 'missing', 'stale', 'owner', 'attempt', 'record', 'object'])(
     'holds %s without retry or exposing answers', async fault => {
         const f = setup();
         if (fault === 'conflict') f.post.mockImplementationOnce(async url => f.reply(url, 409, f.row));
         if (fault === 'lost') f.post.mockRejectedValueOnce(new Error(f.record));
         if (fault === 'wrong ack') f.row.properties.sample_request = f.pin.attempt;
+        if (fault === 'primary ack') f.row.properties.intake_row_key = 'm-' + f.pin.requestId;
+        if (fault === 'primary read') f.observed.properties.intake_row_key = 'r-' + f.pin.attempt;
         if (fault === 'missing') f.get.mockRejectedValue(new Error(f.record));
         if (fault === 'stale') f.observed.updatedAt = '2025-01-01T00:01:00Z';
         if (fault === 'owner') f.observed.properties.sample_owner = '999';

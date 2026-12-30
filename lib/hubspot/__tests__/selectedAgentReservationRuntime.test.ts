@@ -53,7 +53,7 @@ function setup() {
     const config = { ...bound, attemptProperty: 'sample_attempt', ownerProperty: 'sample_owner' };
     const record = JSON.stringify({ requestId, attempt, reviewed, retainedBinding });
     const properties = { sample_request: requestId, sample_attempt: attempt, sample_status: 'pending',
-        sample_owner: '42001', sample_time: '1100', sample_record: record };
+        sample_owner: '42001', sample_time: '1100', sample_record: record, intake_row_key: 'r-' + requestId };
     const row = { id: '900000000000000002', archived: false, createdAt: '2025-01-01T00:00:00Z',
         updatedAt: '2025-01-01T00:00:00Z', properties };
     const reply = (url: string, status: number, body: unknown) => ({
@@ -91,7 +91,8 @@ it('leaves the route disabled and admits one Colorado reservation only after ind
     expect(f.get).toHaveBeenCalledTimes(1);
     expect(f.post).toHaveBeenCalledBefore(f.get);
     expect(JSON.parse(f.post.mock.calls[0]![1].body)).toEqual({ properties: f.properties });
-    expect(f.get.mock.calls[0]![0]).toContain('/' + f.pin.requestId + '?idProperty=sample_request&');
+    expect(f.get.mock.calls[0]![0]).toContain('/' + f.pin.requestId + '?idProperty=sample_request&' +
+        'properties=sample_request%2Csample_attempt%2Csample_status%2Csample_owner%2Csample_time%2Csample_record%2Cintake_row_key');
 });
 
 it.each(['approval', 'schema', 'attempt', 'review', 'agent', 'area', 'owner', 'business', 'admission'])(

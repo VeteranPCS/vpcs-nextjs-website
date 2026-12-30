@@ -17,7 +17,7 @@ const binding = z.strictObject({
     uiDomain: z.enum(['app.hubspot.com', 'app-na2.hubspot.com']).optional(),
     objectType: z.string().regex(/^2-[1-9][0-9]{0,18}$/), schemaRevision: id,
     properties: z.strictObject({ request: property, status: property, reservedAt: property, record: property }),
-}).refine(({ properties }) => new Set(Object.values(properties)).size === 4);
+}).refine(({ properties }) => new Set([...Object.values(properties), 'intake_row_key']).size === 5);
 const owner = z.strictObject({
     requestId: opaque, objectId: decimal, ownerId: decimal, attempt: opaque, reservedAtMs: instant, version: id,
 }).refine(value => value.requestId !== value.attempt);
@@ -89,7 +89,7 @@ export function createHubSpotReservationProvider(
     const names = schema.properties;
     const url = new URL('https://api.hubapi.com/crm/v3/objects/' + schema.objectType + '/' + pin.requestId);
     url.searchParams.set('idProperty', names.request);
-    url.searchParams.set('properties', [names.request, names.status, names.reservedAt, names.record].join(','));
+    url.searchParams.set('properties', [names.request, names.status, names.reservedAt, names.record, 'intake_row_key'].join(','));
     const href = url.href;
     // Optional display metadata only. Compare literally, without resolving or following it.
     const uiDomain = schema.uiDomain ?? 'app.hubspot.com';
@@ -124,6 +124,7 @@ export function createHubSpotReservationProvider(
                     !exactObservation(row.properties, {
                         [names.request]: requestId, [names.status]: 'pending',
                         [names.reservedAt]: String(pin.reservedAtMs), [names.record]: record,
+                        intake_row_key: 'r-' + requestId,
                         ...(Object.hasOwn(row.properties, 'hs_object_id') && { hs_object_id: pin.objectId }),
                         ...(Object.hasOwn(row.properties, 'hs_createdate') && { hs_createdate: row.createdAt }),
                         ...(Object.hasOwn(row.properties, 'hs_lastmodifieddate') && { hs_lastmodifieddate: row.updatedAt }),

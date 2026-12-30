@@ -75,7 +75,7 @@ function fixture() {
         reply(url, 201, JSON.parse(init.body).properties));
     const get = vi.fn(async (_key: unknown, url: string) => ({
         receipt: { ...lookup, coverage: 'complete' as const, consistency: 'strong' as const },
-        response: reply(url, 200, { sample_request: requestId, sample_original: records[0]! }),
+        response: reply(url, 200, { sample_request: requestId, sample_original: records[0]!, intake_row_key: 'c-' + requestId }),
     }));
     const port = { authenticated: true, isolated: true, boundIndex: { ...index }, inspect: async () => metadata,
         get, post, createOnce, readMarker } as const;
@@ -91,29 +91,32 @@ it('emits one claim-only POST for the actual winner and verifies it by direct un
     expect(await f.run()).toMatchObject({ kind: 'propose-first-write' });
     expect(f.post).toHaveBeenCalledExactlyOnceWith('https://api.hubapi.com/crm/v3/objects/2-999', {
         method: 'POST', cache: 'no-store', redirect: 'error', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ properties: { sample_request: f.lookup.requestId, sample_original: f.records[0] } }),
+        body: JSON.stringify({ properties: { sample_request: f.lookup.requestId, sample_original: f.records[0], intake_row_key: 'c-' + f.lookup.requestId } }),
     });
     expect(f.get.mock.calls[0]![1]).toBe('https://api.hubapi.com/crm/v3/objects/2-999/sample-request' +
-        '?idProperty=sample_request&properties=sample_request%2Csample_original');
+        '?idProperty=sample_request&properties=sample_request%2Csample_original%2Cintake_row_key');
     expect(await f.transport.create(f.lookup, f.records[0]!)).toBeNull();
     expect(await f.run(f.build())).toBe('hold');
     expect(f.post).toHaveBeenCalledTimes(1);
     expect(f.createOnce).toHaveBeenCalledTimes(1);
 });
 
-it.each(['conflict', 'lost', 'wrong ack', 'partial', 'different row', 'wrong read', 'redirect', 'stale'])(
+it.each(['conflict', 'lost', 'wrong ack', 'primary ack', 'partial', 'different row', 'wrong read', 'redirect', 'stale'])(
     'keeps custody and never reissues after %s', async fault => {
         const f = fixture();
         if (fault === 'lost') f.post.mockRejectedValueOnce(new Error('unknown'));
         if (fault === 'conflict') f.post.mockImplementationOnce(async url => f.reply(url, 409, {}));
+        if (fault === 'primary ack') f.post.mockImplementationOnce(async (url, init) => f.reply(url, 201, {
+            ...JSON.parse(init.body).properties, intake_row_key: 'r-' + f.lookup.requestId,
+        }));
         if (fault === 'wrong ack') f.post.mockImplementationOnce(async url => f.reply(url, 201, {
-            sample_request: 'other', sample_original: f.records[0]!,
+            sample_request: 'other', sample_original: f.records[0]!, intake_row_key: 'c-' + f.lookup.requestId,
         }));
         if (fault === 'redirect') f.post.mockImplementationOnce(async (url, init) =>
             ({ ...f.reply(url, 201, JSON.parse(init.body).properties), redirected: true }));
         if (fault === 'partial') f.post.mockImplementationOnce(async url => f.reply(url, 202, {}));
         if (fault === 'different row') f.get.mockImplementationOnce(async (_key, url) => {
-            const response = f.reply(url, 200, { sample_request: f.lookup.requestId, sample_original: f.records[0]! });
+            const response = f.reply(url, 200, { sample_request: f.lookup.requestId, sample_original: f.records[0]!, intake_row_key: 'c-' + f.lookup.requestId });
             const body = await response.json();
             return { receipt: { ...f.lookup, coverage: 'complete', consistency: 'strong' },
                 response: { ...response, json: async () => ({ ...body, id: '456' }) } };

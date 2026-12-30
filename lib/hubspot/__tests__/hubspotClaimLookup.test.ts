@@ -61,9 +61,9 @@ function fixture() {
     const evidence = JSON.stringify({ index, native: pin, claim: winner });
     const occupied = { coverage: 'complete', records: [evidence] } as const;
     const metadata = { ...index, purpose: 'dedicated-request-claims', unique: true, writable: true, immutable: true } as const;
-    const url = 'https://api.hubapi.com/crm/v3/objects/2-999/sample-request?idProperty=sample_request&properties=sample_request%2Csample_original';
+    const url = 'https://api.hubapi.com/crm/v3/objects/2-999/sample-request?idProperty=sample_request&properties=sample_request%2Csample_original%2Cintake_row_key';
     const body = { id: '123', archived: false, properties: {
-        sample_request: requestId, sample_original: evidence, hs_object_id: '123',
+        sample_request: requestId, sample_original: evidence, intake_row_key: 'c-' + requestId, hs_object_id: '123',
     } };
     const response = { status: 200, redirected: false, url, headers: new Headers({'content-type': 'application/json'}),
         json: async () => body };
@@ -127,7 +127,7 @@ it('reconciles the committed interruption twice with no grant', async () => {
 
 it('rejects invalid server pins and drift before any GET', async () => {
     const f = fixture();
-    for (const change of [{ environment: 'prod' }, { objectType: 'deals' }, { requestProperty: 'sample_original' }]) {
+    for (const change of [{ environment: 'prod' }, { objectType: 'deals' }, { requestProperty: 'sample_original' }, { evidenceProperty: 'intake_row_key' }]) {
         expect(() => createHubSpotClaimLookup({ ...f.lookup, index: { ...f.lookup.index, ...change } }, f.reader)).toThrow();
     }
     await expect(f.read({ ...f.lookup, requestId: 'other' })).rejects.toThrow();
@@ -153,6 +153,7 @@ it('never converts ambiguous reads into absence or retries', async () => {
         ['receipt', { coverage: 'partial' }], ['receipt', { consistency: 'eventual' }],
         ['receipt', { requestId: 'other' }], ['receipt', { index: { account: 'other' } }],
         ['body', { archived: true }], ['body', { id: '456' }], ['body', { errors: [] }],
+        ['properties', { intake_row_key: 'm-sample-request' }], ['properties', { intake_row_key: 'c-other' }],
         ['properties', { sample_request: 'other' }], ['properties', { sample_original: 'changed' }],
     ] as const) {
         const x = fixture();

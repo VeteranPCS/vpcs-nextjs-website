@@ -56,9 +56,9 @@ async function setup() {
     const owner = { requestId, attempt, version: window.version, ownerId: '42001', objectId: '900000000000000002', reservedAtMs: 1100 };
     const body = { id: owner.objectId, archived: false, createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z',
         properties: { sample_request: requestId, sample_status: 'pending', sample_time: '1100', sample_record: record,
-            hs_object_id: owner.objectId } };
+            intake_row_key: 'r-' + requestId, hs_object_id: owner.objectId } };
     const url = 'https://api.hubapi.com/crm/v3/objects/' + config.objectType + '/' + requestId +
-        '?idProperty=sample_request&properties=sample_request%2Csample_status%2Csample_time%2Csample_record';
+        '?idProperty=sample_request&properties=sample_request%2Csample_status%2Csample_time%2Csample_record%2Cintake_row_key';
     const response = { url, status: 200, redirected: false, headers: new Headers({ 'content-type': 'application/json' }),
         json: vi.fn(async () => body) };
     const result = { response, binding: structuredClone(config), consistency: 'strong' as const, version: window.version };
@@ -142,12 +142,14 @@ it.each(['404', 'conflict', 'partial', 'unavailable', 'redirect', 'url', 'mime',
         expect(f.get).toHaveBeenCalledOnce();
     });
 
-it.each(['id', 'archive', 'request', 'status', 'time', 'missing', 'extra', 'attempt', 'nested', 'owner', 'body-drift'])(
+it.each(['id', 'archive', 'primary', 'missing primary', 'request', 'status', 'time', 'missing', 'extra', 'attempt', 'nested', 'owner', 'body-drift'])(
     'holds wrong %s evidence', async fault => {
         const f = await setup();
         const p = f.body.properties;
         if (fault === 'id') f.body.id = '2';
         if (fault === 'archive') f.body.archived = true;
+        if (fault === 'primary') p.intake_row_key = 'c-' + f.requestId;
+        if (fault === 'missing primary') Reflect.deleteProperty(p, 'intake_row_key');
         if (fault === 'request') p.sample_request = 'other';
         if (fault === 'status') p.sample_status = 'complete';
         if (fault === 'time') p.sample_time = '1101';

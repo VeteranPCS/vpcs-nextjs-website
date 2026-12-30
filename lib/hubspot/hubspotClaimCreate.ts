@@ -63,7 +63,7 @@ export function createHubSpotClaimTransport(
         target.form && target.revision && exactObservation(native.target, target) && native.requestId === requestId &&
         reservation.objectType === objectType && reservation.schemaRevision === index.revision &&
         reserved.every(name => typeof name === 'string' && /^[a-z][a-z0-9_]{0,99}$/.test(name)) &&
-        new Set([...reserved, requestProperty, evidenceProperty]).size === 8 &&
+        new Set([...reserved, requestProperty, evidenceProperty, 'intake_row_key']).size === 9 &&
         (!Object.hasOwn(reservation, 'uiDomain') || uiDomain === 'app.hubspot.com' || uiDomain === 'app-na2.hubspot.com'));
     const url = 'https://api.hubapi.com/crm/v3/objects/' + objectType;
     const attestation = { ...index, purpose: 'dedicated-request-claims', unique: true, writable: true, immutable: true };
@@ -124,7 +124,9 @@ export function createHubSpotClaimTransport(
                 const valid = () => ready() && exactObservation(key, snapshot.lookup) && !!winner &&
                     evidence === winner && exactObservation(marker, { coverage: 'complete', records: [evidence] });
                 requireMatch(valid());
-                const fields = { [requestProperty]: requestId, [evidenceProperty]: evidence };
+                const fields = {
+                    [requestProperty]: requestId, [evidenceProperty]: evidence, intake_row_key: 'c-' + requestId,
+                };
                 const response = await post.call(port, url, Object.freeze({
                     method: 'POST', redirect: 'error', cache: 'no-store',
                     headers: Object.freeze({ 'Content-Type': 'application/json' }), body: JSON.stringify({ properties: fields }),

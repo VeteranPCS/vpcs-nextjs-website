@@ -7,7 +7,7 @@ type Read = DurableClaimTransport['read'];
 type Lookup = Parameters<Read>[0];
 const key = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/);
 const property = z.string().regex(/^[a-z][a-z0-9_]{0,127}$/)
-    .refine(name => !/^(hs_|hubspot_|createdate$|lastmodifieddate$|constructor$)/.test(name));
+    .refine(name => !/^(hs_|hubspot_|createdate$|lastmodifieddate$|constructor$|intake_row_key$)/.test(name));
 const scope = z.strictObject({
     requestId: key,
     index: z.strictObject({
@@ -57,7 +57,7 @@ export function createHubSpotClaimLookup(config: Lookup, reader: ClaimLookupGet)
     const { inspect, readMarker, get } = reader;
     const url = new URL('https://api.hubapi.com/crm/v3/objects/' + index.objectType + '/' + requestId);
     url.searchParams.set('idProperty', index.requestProperty);
-    url.searchParams.set('properties', [index.requestProperty, index.evidenceProperty].join(','));
+    url.searchParams.set('properties', [index.requestProperty, index.evidenceProperty, 'intake_row_key'].join(','));
 
     return async lookup => {
         try {
@@ -97,7 +97,7 @@ export function createHubSpotClaimLookup(config: Lookup, reader: ClaimLookupGet)
                 typeof body.id === 'string' && /^[1-9][0-9]*$/.test(body.id) &&
                 Object.keys(body).every(k => ['archived', 'id', 'properties', 'createdAt', 'updatedAt', 'url'].includes(k)) &&
                 exactObservation(body.properties, {
-                    [index.requestProperty]: requestId, [index.evidenceProperty]: evidence,
+                    [index.requestProperty]: requestId, [index.evidenceProperty]: evidence, intake_row_key: 'c-' + requestId,
                     ...('hs_object_id' in body.properties && { hs_object_id: body.id }),
                     ...Object.fromEntries(['hs_createdate', 'hs_lastmodifieddate']
                         .filter(k => typeof body.properties[k] === 'string').map(k => [k, body.properties[k]])),

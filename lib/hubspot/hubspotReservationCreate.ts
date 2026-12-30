@@ -66,7 +66,7 @@ export function createHubSpotReservationStore(
             exactObservation(port.approved, schema) && exactObservation(port.bound, binding) &&
             port.post === post && port.get === get;
         requireProof(valid() && requestId !== attempt && (!Object.hasOwn(binding, 'uiDomain') || binding.uiDomain) &&
-            new Set([...Object.values(names), attemptProperty, ownerProperty]).size === 6);
+            new Set([...Object.values(names), attemptProperty, ownerProperty, 'intake_row_key']).size === 7);
         const { choice, originalSelection } = JSON.parse(reviewed);
         const selection = JSON.parse(originalSelection);
         const saved = JSON.parse(retainedBinding);
@@ -83,6 +83,7 @@ export function createHubSpotReservationStore(
         const properties = {
             [names.request]: requestId, [attemptProperty]: attempt, [names.status]: 'pending',
             [ownerProperty]: ownerId, [names.reservedAt]: String(reservedAtMs), [names.record]: record,
+            intake_row_key: 'r-' + requestId,
         };
         const url = 'https://api.hubapi.com/crm/v3/objects/' + binding.objectType;
         const lookup = new URL(url + '/' + requestId);
