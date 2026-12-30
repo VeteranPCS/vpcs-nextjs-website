@@ -16,7 +16,7 @@ export default function Layout({ children }: Readonly<{ children: ReactNode }>) 
             <span style={{ color: '#e0ecf5', fontSize: '0.85rem' }}>Dev Test · Review only</span>
           </div>
         </header>
-        <main style={{ margin: 'auto', padding: 'clamp(1rem, 5vw, 3rem) 5vw', maxWidth: '42rem' }}>
+        <main style={{ margin: 'auto', padding: 'clamp(1rem, 5vw, 3rem) 5vw', maxWidth: process.env.VPCS_DEV_TEST_INTAKE === 'synthetic' ? '68rem' : '42rem' }}>
           {children}
         </main>
       </body>

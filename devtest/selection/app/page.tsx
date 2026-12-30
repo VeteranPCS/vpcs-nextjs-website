@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { ColoradoReview } from '@/components/ContactAgents/ColoradoReview';
 
@@ -19,10 +21,28 @@ export default function Page() {
   }
   // The protected export builder checks the approved repository bytes and
   // agent crosswalk before supplying this optional, single-use display alias.
+  const protectedBuild = process.env.VPCS_PROTECTED_EXPORT === 'hubspot-dev-test';
+  const preview = process.env.VPCS_DEV_TEST_INTAKE === 'synthetic';
+  if (preview && !protectedBuild) throw new Error('Protected export required');
   const temporaryAlias = process.env.VPCS_PROTECTED_PORTRAIT_ALIAS;
   const temporaryPortrait = temporaryAlias && temporaryAlias === parsed.data.agent.alias
     && process.env.VPCS_PROTECTED_EXPORT === 'hubspot-dev-test'
     ? { alias: temporaryAlias, path: '/directory/approved-portrait.webp', verified: true } as const
+    : undefined;
+  // Only the isolated assembler receives the independently verified Contact
+  // binding. Check the actual staged bytes here and expose display props only.
+  const reviewedAlias = process.env.VPCS_REVIEWED_PORTRAIT_ALIAS;
+  const digest = process.env.VPCS_REVIEWED_PORTRAIT_SHA256;
+  const reviewedPath = '/directory/reviewed-portrait.webp' as const;
+  if (reviewedAlias !== undefined || digest !== undefined) {
+    if (!protectedBuild || temporaryAlias !== undefined || !reviewedAlias ||
+        reviewedAlias !== parsed.data.agent.alias || !digest || !/^[a-f0-9]{64}$/.test(digest) ||
+        createHash('sha256').update(readFileSync('public' + reviewedPath)).digest('hex') !== digest) {
+      throw new Error('Reviewed portrait mismatch');
+    }
+  }
+  const reviewedPortrait = reviewedAlias
+    ? { alias: reviewedAlias, path: reviewedPath, verified: true } as const
     : undefined;
   return (
     <>
@@ -30,9 +50,11 @@ export default function Page() {
         Find an agent in Colorado
       </h1>
       <p style={{ color: '#455d71', marginTop: 0, lineHeight: 1.55 }}>
-        Choose the area where you need help, then select an agent to review your choice.
+        Choose a service area, then select an agent to review your choice.
+        {preview && ' Use fictional details only. This preview cannot submit a referral.'}
       </p>
-      <ColoradoReview {...parsed.data} temporaryPortrait={temporaryPortrait} />
+      <ColoradoReview {...parsed.data} temporaryPortrait={temporaryPortrait} reviewedPortrait={reviewedPortrait}
+        intakeMode={preview ? 'synthetic' : undefined} />
     </>
   );
 }

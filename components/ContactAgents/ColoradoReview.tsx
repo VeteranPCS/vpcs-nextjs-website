@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ColoradoIntakePreview } from './ColoradoIntakePreview';
 import { AreaAgentChooser } from './AreaIntroduction';
 
 const reviewedPaths = ['/directory/reviewed-portrait.jpg', '/directory/reviewed-portrait.png',
@@ -8,6 +9,7 @@ const reviewedPaths = ['/directory/reviewed-portrait.jpg', '/directory/reviewed-
 const websitePhoto = '/directory/approved-portrait.webp';
 
 export type ColoradoReviewProps = Readonly<{
+  intakeMode?: 'synthetic';
   /** Only the server's confirmStaged result for this protected build. */
   reviewedPortrait?: Readonly<{ alias: string; path: typeof reviewedPaths[number]; verified: true }>;
   /** Server approval for this website asset only. No private file binding. */
@@ -25,7 +27,7 @@ function validName(text: string) {
 }
 
 /** Display only. The server supplies one verified public profile and its current Colorado service Areas. */
-export function ColoradoReview({ agent, areas, temporaryPortrait, reviewedPortrait }: ColoradoReviewProps) {
+export function ColoradoReview({ agent, areas, temporaryPortrait, reviewedPortrait, intakeMode }: ColoradoReviewProps) {
   const unavailable = <p role="status">Agent selection is unavailable. Submission unavailable.</p>;
   if (typeof agent?.alias !== 'string' || agent.alias.length > 128 ||
       !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(agent.alias) || !validName(agent.displayName) ||
@@ -57,16 +59,16 @@ export function ColoradoReview({ agent, areas, temporaryPortrait, reviewedPortra
     Object.getOwnPropertyDescriptor(temporaryPortrait, 'alias')?.value === agent.alias &&
     Object.getOwnPropertyDescriptor(temporaryPortrait, 'path')?.value === websitePhoto;
   const photo = reviewed ?? (showPhoto ? websitePhoto : undefined);
-  return <Review key={JSON.stringify([agent.alias, agent.displayName, choices, photo])}
-    agent={agent} areas={choices} photo={photo} />;
+  return <Review key={JSON.stringify([agent.alias, agent.displayName, choices, photo, intakeMode])}
+    agent={agent} areas={choices} photo={photo} intakeMode={intakeMode} />;
 }
 
-function Review({ agent, areas, photo }: ColoradoReviewProps & { photo?: string }) {
+function Review({ agent, areas, photo, intakeMode }: ColoradoReviewProps & { photo?: string }) {
   const [selected, select] = useState('');
   const area = areas.find(item => item.key === selected);
   return (
     <section aria-label="Colorado agent review" style={{
-      boxSizing: 'border-box', width: '100%', maxWidth: '42rem', margin: '1.5rem auto',
+      boxSizing: 'border-box', width: '100%', maxWidth: intakeMode === 'synthetic' ? '68rem' : '42rem', margin: '1.5rem auto',
       padding: 'clamp(1rem, 4vw, 2rem)', border: '1px solid #ccd8e3', borderRadius: 18,
       background: '#fff', color: '#132f49', fontFamily: 'system-ui, sans-serif', lineHeight: 1.5,
       overflowWrap: 'anywhere', boxShadow: '0 8px 28px rgba(16, 48, 80, 0.07)',
@@ -89,6 +91,11 @@ function Review({ agent, areas, photo }: ColoradoReviewProps & { photo?: string 
       </header>
       <div data-colorado-review="">
         <style>{`
+          [data-colorado-review] { container-type:inline-size }
+          [data-colorado-review] [data-review-grid] { display:grid; align-items:start; gap:1rem; margin-top:1rem }
+          @container (min-width: 35rem) {
+            [data-colorado-review] [data-review-grid=synthetic] { grid-template-columns:minmax(11rem, .85fr) minmax(0, 2fr) }
+          }
           [data-colorado-review] fieldset { min-width:0; border:0; padding:0; margin:0 }
           [data-colorado-review] legend { padding:0; font-weight:700; margin-bottom:.6rem }
           [data-colorado-review] button { box-sizing:border-box; max-width:100%; min-height:44px;
@@ -108,13 +115,16 @@ function Review({ agent, areas, photo }: ColoradoReviewProps & { photo?: string 
           <AreaAgentChooser key={area.key} area={area} contextKey={area.key}
             choices={[{ alias: agent.alias, displayName: agent.displayName, area }]}
             renderIntake={() => (
-            <dl aria-label="Your selection" aria-live="polite" style={{
-              display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 13rem), 1fr))',
-              gap: '1rem', background: '#eef5fa', padding: '1rem', borderRadius: 12,
-            }}>
-              <div><dt style={label}>Selected agent</dt><dd style={value}>{agent.displayName}</dd></div>
-              <div><dt style={label}>Service area</dt><dd style={value}>{area.name}, {area.state}</dd></div>
-            </dl>
+              <div data-review-grid={intakeMode ?? 'summary'}>
+                <dl aria-label="Your selection" aria-live="polite" style={{
+                  display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 13rem), 1fr))',
+                  gap: '1rem', background: '#eef5fa', padding: '1rem', borderRadius: 12, margin: 0,
+                }}>
+                  <div><dt style={label}>Selected agent</dt><dd style={value}>{agent.displayName}</dd></div>
+                  <div><dt style={label}>Service area</dt><dd style={value}>{area.name}, {area.state}</dd></div>
+                </dl>
+                {intakeMode === 'synthetic' && <ColoradoIntakePreview />}
+              </div>
             )} />
         </div>}
       </div>
