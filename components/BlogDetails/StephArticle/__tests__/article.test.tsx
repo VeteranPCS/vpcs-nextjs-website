@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { BlogPost, ResolvedAuthor } from '@/lib/blog/types';
+import { mdxOptions, readerMdxOptions } from '@/lib/blog/mdx-options';
 vi.mock('server-only',()=>({}));
 // The image mock forwards alt while removing Next's non-DOM priority prop.
 // eslint-disable-next-line @next/next/no-img-element
@@ -9,7 +10,7 @@ vi.mock('next/image',()=>({default:({priority:_priority,...props}:Record<string,
 vi.mock('next/link',()=>({default:({children,...props}:React.AnchorHTMLAttributes<HTMLAnchorElement>)=><a {...props}>{children}</a>}));
 const factory=vi.hoisted(()=>vi.fn());
 vi.mock('@/mdx-components',()=>({createBlogMdxComponents:(args:unknown)=>{factory(args);return args;}}));
-vi.mock('next-mdx-remote/rsc',()=>({MDXRemote:({source,components}:{source:string;components:{headingIds:{id:string;text:string}[]}})=><><div data-testid="source-fragment">{source}</div>{components.headingIds.map(heading=><h2 key={heading.id} id={heading.id}>{heading.text}</h2>)}</>}));
+vi.mock('next-mdx-remote/rsc',()=>({MDXRemote:({source,components,options}:{source:string;components:{headingIds:{id:string;text:string}[]};options:typeof mdxOptions})=><><div data-testid="source-fragment" data-table-options={options===readerMdxOptions?'responsive':options===mdxOptions?'default':'unknown'}>{source}</div>{components.headingIds.map(heading=><h2 key={heading.id} id={heading.id}>{heading.text}</h2>)}</>}));
 vi.mock('@/services/salesForcePostFormsService',()=>({KeepInTouchForm:vi.fn(),homebuyerGuideForm:vi.fn(),vaLoanGuideForm:vi.fn(),coloradoRelocationGuideForm:vi.fn()}));
 const track=vi.hoisted(()=>vi.fn());
 vi.mock('@/lib/analytics/client',()=>({trackCtaClicked:track,trackFormStarted:vi.fn(),captureAnalyticsEvent:vi.fn(),trackFormSubmitAttempted:vi.fn(),trackFormSubmissionFailed:vi.fn(),formTrackingPayload:()=>({})}));
@@ -18,8 +19,41 @@ const blog:BlogPost={title:'An intentionally long PCS article title that retains
 const fallback:ResolvedAuthor={kind:'fallback',salesforceId:null,sourceSalesforceId:null,role:'organization',active:false,matchKind:'fallback',firstName:'',lastName:'',fullName:'VeteranPCS',name:'VeteranPCS',city:null,state:null,stateSlug:null,militaryStatus:null,brokerage:null,headshotPath:null,contactHref:'/contact-agent',isAgent:false,isLender:false};
 function article(author=fallback,intent:'agent'|'lender'='agent',stateSlug:string|null='texas') {return <StephArticle blog={blog} resolvedAuthor={author} stateSlug={stateSlug} intent={intent} category={{label:'PCS Help',slug:'pcs-help'}} related={[]}/>;}
 beforeEach(()=>{factory.mockClear();track.mockClear();HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new Event('close'));};});
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 describe('Steph article',()=>{
+  it.each([
+    ['', 'alabama', 'alabama-military-bases', 'responsive', false],
+    ['', 'alabama', 'army-bases-in-alabama', 'responsive', false],
+    ['', 'alabama', 'pcs-to-fort-rucker-2026-guide', 'default', false],
+    ['alabama', 'alabama', 'pcs-to-fort-rucker-2026-guide', 'responsive', true],
+    ['alabama', 'georgia', 'army-bases-in-georgia', 'default', false],
+    ['alabama', 'alabama', 'best-places-to-live-near-fort-benning', 'default', false],
+  ] as const)('selects table formatting independently of buyer activation (%s %s %s)', (market, state, slug, mode, enabled) => {
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', market);
+    const content = '## Installations\n\n| Post | Area |\n| --- | --- |\n| Redstone | Huntsville |\n\n' + blog.content;
+    const { container } = render(<StephArticle blog={{...blog, slug, content}} resolvedAuthor={fallback}
+      stateSlug={state} hubStateSlug={state} intent="agent" category={null} related={[]} />);
+    const parts = screen.getAllByTestId('source-fragment');
+    expect(parts.some(part => part.textContent?.includes('Redstone'))).toBe(true);
+    for (const part of parts) expect(part.getAttribute('data-table-options')).toBe(mode);
+    expect(screen.getByRole('main').hasAttribute('data-reader-layout')).toBe(enabled);
+    expect(Boolean(container.querySelector('#buyer-help'))).toBe(enabled);
+  });
+
+  it.each([
+    ['', 'alabama', 'alabama-military-bases', false],
+    ['alabama', 'alabama', 'alabama-military-bases', true],
+    ['alabama', 'georgia', 'army-bases-in-georgia', false],
+    ['alabama', 'alabama', 'living-near-fort-benning-local-guide', false],
+    ['alabama,georgia', 'alabama', 'living-near-fort-benning-local-guide', true],
+    ['all', null, 'national-article', true],
+  ] as const)('limits the reading layout to enabled markets (%s %s %s)', (market, state, slug, enabled) => {
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', market);
+    render(<StephArticle blog={{...blog, slug}} resolvedAuthor={fallback} stateSlug={state}
+      hubStateSlug={state} intent="agent" category={null} related={[]} />);
+    expect(screen.getByRole('main').hasAttribute('data-reader-layout')).toBe(enabled);
+  });
+
   it('keeps body completeness, duplicate heading IDs, full title and default VeteranPCS byline',()=>{
     render(article());
     expect(screen.getByRole('heading',{level:1}).textContent).toBe(blog.title);

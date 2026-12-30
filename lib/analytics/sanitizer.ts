@@ -1,4 +1,6 @@
 import { safeSessionEntryPath, validSessionId } from './journey-attribution';
+import { COLORADO_RELOCATION_GUIDE } from '@/lib/guides/colorado-relocation';
+import { campaignKeys, safeCampaignValue, type CampaignKey } from './campaign';
 
 export const ANALYTICS_SCHEMA_VERSION = 1;
 
@@ -42,21 +44,20 @@ const FULL_ZIP_GLOBAL_RE = /\b\d{5}(?:-\d{4})?\b/g;
 const UNSAFE_URL_RE = /^https?:\/\/.+[?&][^#]+/i;
 const URL_GLOBAL_RE = /https?:\/\/[^\s"'<>]+/gi;
 
-const ALLOWED_ATTRIBUTION_KEYS = new Set([
-  'utm_source',
-  'utm_medium',
-  'utm_campaign',
-  'utm_content',
-  'utm_term',
-  'gclid',
-  'gbraid',
-  'wbraid',
-  'fbclid',
-  'msclkid',
-  'referrer_domain',
-  'landing_page_path',
-  'captured_at',
+// PostHog adds campaign properties to event, session and person updates
+// independently of the site's attribution snapshots.
+export const PRIVATE_ACQUISITION_FIELDS: ReadonlySet<string> = new Set([
+  'gclid', 'gclsrc', 'gclaw', 'dclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid',
+  'twclid', 'li_fat_id', 'igshid', 'ttclid', 'rdt_cid', 'epik', 'qclid', 'sccid',
+  'irclid', '_kx', 'gad_source', 'gad_campaignid', 'mc_cid', 'mc_eid', 'ph_keyword',
+  'search_engine_keyword', 'search_term',
 ]);
+
+export type AttributionSnapshot = Partial<Record<CampaignKey, string>> & {
+  referrer_domain?: string;
+  landing_page_path?: string;
+  captured_at?: string;
+};
 
 const SAFE_ERROR_CODE_FIELDS = new Set([
   'email',
@@ -77,29 +78,63 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+// Keep the same literal route allowlist for SDK, CRM attribution and event fields.
+// A local test origin may stand in for the site, never for an external referrer.
 export function safePath(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
-  if (!value.trim()) return undefined;
-
-  try {
-    const url = value.startsWith('http')
-      ? new URL(value)
-      : new URL(value, 'https://www.veteranpcs.com');
-    return url.pathname || '/';
-  } catch {
-    const [path = ''] = value.split(/[?#]/);
-    if (!path.startsWith('/')) return undefined;
-    return path || '/';
+  if (/^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\//.test(value)) {
+    try { return safeSessionEntryPath(new URL(value).pathname); } catch { return undefined; }
   }
+  return safeSessionEntryPath(value);
+}
+
+// These are public download controls, never page views or campaign landings.
+const guidePaths = new Set([
+  '/downloads/VA-Loan-Guide.pdf',
+  '/downloads/first-time-home-buyer-guide.pdf',
+  COLORADO_RELOCATION_GUIDE.path,
+]);
+
+export function safeDestination(value: unknown): string | undefined {
+  return typeof value === 'string' && guidePaths.has(value) ? value : safePath(value);
+}
+
+export function safeDomain(value: unknown): string | undefined {
+  if (typeof value !== 'string' || value.length > 253 || hasPii(value)) return undefined;
+  return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(value)
+    ? value.toLowerCase() : undefined;
 }
 
 export function safeReferrerDomain(value: unknown): string | undefined {
-  if (typeof value !== 'string' || !value.trim()) return undefined;
+  if (typeof value !== 'string') return undefined;
   try {
-    return new URL(value).hostname.replace(/^www\./, '').toLowerCase();
+    const url = new URL(value);
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password) return undefined;
+    return safeDomain(url.hostname.replace(/^www\./, ''));
   } catch {
     return undefined;
   }
+}
+
+/** Validate stored, browser-supplied and server-side snapshots identically. */
+export function sanitizeAttributionSnapshot(value: unknown): AttributionSnapshot | undefined {
+  if (!isRecord(value)) return;
+  const clean: AttributionSnapshot = {};
+  for (const key of campaignKeys) {
+    const field = safeCampaignValue(key, value[key]);
+    if (field) clean[key] = field;
+  }
+  const domain = safeDomain(value.referrer_domain);
+  if (domain) clean.referrer_domain = domain;
+  const path = value.landing_page_path;
+  if (typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')) {
+    const landing = safePath(path);
+    if (landing && !landing.includes('%') && !hasPii(landing)) clean.landing_page_path = landing;
+  }
+  const timestamp = value.captured_at;
+  if (typeof timestamp === 'string' && timestamp.length === 24 && Number.isFinite(Date.parse(timestamp))
+    && new Date(timestamp).toISOString() === timestamp) clean.captured_at = timestamp;
+  return Object.keys(clean).length ? clean : undefined;
 }
 
 export function bucketCount(value: number): string {
@@ -140,7 +175,9 @@ function urlToSafePath(value: string): string {
 
   try {
     const url = new URL(rawUrl);
-    return `${url.pathname || '/'}${trailing}`;
+    const asset = url.origin === 'https://www.veteranpcs.com' && !url.username && !url.password
+      && /^\/_next\/static\/chunks\/[a-z0-9./_-]+\.js$/i.test(url.pathname);
+    return (asset ? url.pathname : safePath(rawUrl) ?? '[redacted_url]') + trailing;
   } catch {
     return `[redacted_url]${trailing}`;
   }
@@ -164,20 +201,15 @@ export function redactAnalyticsText(value: string, maxLength = 512): string | un
 function cleanScalar(key: string, value: unknown): AnalyticsValue {
   if (key === 'posthog_session_id' || key === '$session_id') return validSessionId(value);
   if (['contact_agent_experiment_view_id', 'form_instance_id', 'attempt_id', 'cta_instance_id',
-    'view_id', 'event_id', 'professional_key', 'resource_instance_id'].includes(key)) return validSessionId(value);
+    'view_id', 'professional_key', 'resource_instance_id'].includes(key)) return validSessionId(value);
   if ((key === 'content_revision' || key === 'release_id') && typeof value === 'string'
     && /^[a-f0-9]{40}$/.test(value)) return value;
-  if (key === 'session_entry_path') return safeSessionEntryPath(value);
   if (value === undefined) return undefined;
   if (value === null || typeof value === 'number' || typeof value === 'boolean') return value;
   if (typeof value !== 'string') return undefined;
 
   const trimmed = value.trim();
   if (!trimmed) return undefined;
-
-  if (key.endsWith('_path') || key === 'destination_path' || key === 'source_page_path') {
-    return safePath(trimmed);
-  }
 
   if (key === 'zip_prefix') {
     return /^\d{3}$/.test(trimmed) ? trimmed : undefined;
@@ -202,6 +234,36 @@ export function sanitizeAnalyticsProperties(
   for (const [key, value] of Object.entries(properties)) {
     if (/session_entry.*(?:url|referrer|pathname)/i.test(key)) continue;
     if (isBlockedKey(key)) continue;
+    const field = key.toLowerCase().replace(/^(?:\$?(?:initial|session_entry|entry)_)*\$?/, '');
+    if (PRIVATE_ACQUISITION_FIELDS.has(field)) continue;
+    if (field === 'url' || field === 'current_url' || field === 'referrer') continue;
+    if (field === 'pathname' || field.endsWith('_pathname') || field === 'path' || field.endsWith('_path')) {
+      const path = field === 'destination_path' ? safeDestination(value) : safePath(value);
+      if (path) clean[key] = path;
+      continue;
+    }
+    if (field === 'referring_domain' || field === 'referrer_domain') {
+      const domain = value === '$direct' ? value : safeDomain(value);
+      if (domain) clean[key] = domain;
+      continue;
+    }
+    if (field.startsWith('utm_')) {
+      const valid = safeCampaignValue(field, value);
+      if (valid) clean[key] = valid;
+      continue;
+    }
+    if (key === 'first_touch_attribution' || key === 'last_touch_attribution') {
+      const snapshot = sanitizeAttributionSnapshot(value);
+      if (snapshot) clean[key] = snapshot;
+      continue;
+    }
+    // Receipt joins require one UUID on each side. Reject structured data
+    // and malformed identifiers before the generic phone-number heuristic.
+    if (key === 'submission_id' || key === 'event_id') {
+      const id = validSessionId(value);
+      if (id) clean[key] = id;
+      continue;
+    }
 
     if (Array.isArray(value)) {
       const values = value
@@ -212,15 +274,8 @@ export function sanitizeAnalyticsProperties(
     }
 
     if (typeof value === 'object' && value !== null) {
-      const nested: Record<string, AnalyticsValue> = {};
-      for (const [nestedKey, nestedValue] of Object.entries(value)) {
-        if (!ALLOWED_ATTRIBUTION_KEYS.has(nestedKey)) continue;
-        const safeValue = nestedKey === 'landing_page_path'
-          ? safePath(nestedValue)
-          : cleanScalar(nestedKey, nestedValue);
-        if (safeValue !== undefined) nested[nestedKey] = safeValue;
-      }
-      if (Object.keys(nested).length > 0) clean[key] = nested;
+      const snapshot = sanitizeAttributionSnapshot(value);
+      if (snapshot) clean[key] = snapshot;
       continue;
     }
 

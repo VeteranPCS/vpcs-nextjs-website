@@ -1,4 +1,7 @@
 import { BLOG_COMPONENTS } from "@/lib/blog/components";
+import { BUYER_FINDER_SLUG } from "@/lib/blog/buyer-finder-path";
+import { buyerMarketEnabled } from "@/lib/blog/market-release";
+import { publicationDates } from "@/lib/blog/publication";
 import {
     BLOG_CATEGORY_PAGE_SIZE,
     getAllBlogs,
@@ -18,11 +21,9 @@ const HOW_IT_WORKS_LAST_MODIFIED = latestDate(
         .map((updatedAt) => new Date(updatedAt)),
 );
 
-function dateFromBlog(post: { updatedAt?: string; publishedAt?: string }): Date {
-    // The weekday publication checker compares lastmod to the exact MDX revision timestamp.
-    const candidate = post.updatedAt ?? post.publishedAt;
-    const date = candidate ? new Date(candidate) : STATIC_LAST_MODIFIED;
-    return Number.isNaN(date.getTime()) ? STATIC_LAST_MODIFIED : date;
+function dateFromBlog(post: { updatedAt?: string; publishedAt: string }): Date {
+    // A draft edit before publication must not predate the public article.
+    return new Date(publicationDates(post).updatedAt);
 }
 
 function latestDate(dates: Date[]): Date {
@@ -31,6 +32,33 @@ function latestDate(dates: Date[]): Date {
         .filter((time) => !Number.isNaN(time))
         .sort((a, b) => b - a)[0];
     return latest ? new Date(latest) : STATIC_LAST_MODIFIED;
+}
+
+// Significant changes to the directory and installation finder are HTML-only.
+// Use a verified per-path UTC activation, never build time or a planned date.
+// Without that evidence omit lastmod for the active HTML route. The plain text
+// and Markdown versions still derive their timestamps from the source files.
+function publicHtmlDates() {
+    const raw = process.env.VPCS_BUYER_ACTIVATIONS;
+    const releases = new Map<string, Date>();
+    if (raw) {
+        const values: unknown = JSON.parse(raw);
+        if (!values || typeof values !== "object" || Array.isArray(values)) {
+            throw new Error("VPCS_BUYER_ACTIVATIONS must map public paths to ISO UTC timestamps");
+        }
+        for (const [path, value] of Object.entries(values)) {
+            const date = new Date(typeof value === "string" ? value : NaN);
+            if (!Number.isFinite(date.getTime()) || date.toISOString() !== value || date.getTime() > Date.now()) {
+                throw new Error("Invalid or future buyer activation. Use a verified UTC instant with milliseconds.");
+            }
+            releases.set(path, date);
+        }
+    }
+    return (path: string, market: string, source: Date) => {
+        if (!buyerMarketEnabled(market)) return source;
+        const activation = releases.get(path);
+        return activation ? latestDate([source, activation]) : undefined;
+    };
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -66,6 +94,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const stateRoutes = await stateService.fetchStateList();
     const blogs = await getAllBlogs();
+    const htmlDate = publicHtmlDates();
 
     const staticRoutes = routes.map((route) => {
         let lastModified = STATIC_LAST_MODIFIED;
@@ -79,7 +108,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         const updated = route._updatedAt ? new Date(route._updatedAt) : STATIC_LAST_MODIFIED;
         const lastModified = Number.isNaN(updated.getTime()) ? STATIC_LAST_MODIFIED : updated;
         return [
-            { url: `${SITE_URL}/${path}`, lastModified },
+            { url: `${SITE_URL}/${path}`, lastModified: htmlDate(`/${path}`, path, lastModified) },
             { url: `${SITE_URL}/${path}/llms.txt`, lastModified },
         ];
     });
@@ -87,7 +116,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const mappedBlogRoutes = blogs.flatMap((post) => {
         const lastModified = dateFromBlog(post);
         return [
-            { url: `${SITE_URL}/blog/${post.slug}`, lastModified },
+            { url: `${SITE_URL}/blog/${post.slug}`, lastModified: post.slug === BUYER_FINDER_SLUG
+                ? htmlDate(`/blog/${post.slug}`, "national", lastModified) : lastModified },
             { url: `${SITE_URL}/blog/${post.slug}/page.md`, lastModified },
         ];
     });

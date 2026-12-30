@@ -4,7 +4,7 @@ import { LeadCaptcha } from '@/components/common/LeadCaptcha';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { sendGTMEvent } from '@next/third-parties/google';
+import { sendGTMEvent } from '@/lib/analytics/google-event';
 import { KeepInTouchForm, vaLoanGuideForm, homebuyerGuideForm, coloradoRelocationGuideForm } from '@/services/salesForcePostFormsService';
 import { useLeadSubmission } from '@/components/common/useLeadSubmission';
 import CustomerSubmissionFeedback from '@/components/common/CustomerSubmissionFeedback';

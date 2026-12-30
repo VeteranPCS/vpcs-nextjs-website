@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
+import { bindGoogleNavigation } from '@/lib/analytics/google-navigation';
+import { bindGoogleLinks } from '@/lib/analytics/google-interactions';
 import { bindView, committedView } from '@/lib/analytics/measurement';
 import { observeJourney } from '@/lib/analytics/observe-journey';
+import { buyerMarketEnabled } from '@/lib/blog/market-release';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
   captureAnalyticsEvent,
@@ -18,6 +21,11 @@ import { captureAttributionFromLocation } from '@/lib/analytics/visitor';
 export function PageviewTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+
+  // Update Google defaults before route components' passive effects can emit
+  // events. Search parameters still belong to the existing attribution logic.
+  useLayoutEffect(() => bindGoogleNavigation(pathname), [pathname]);
+  useEffect(() => bindGoogleLinks(), []);
 
   useEffect(() => {
     committedView();
@@ -46,7 +54,12 @@ export function StatePageViewedTracker({
   useEffect(() => bindView(view => {
     if (view.path !== '/' + stateSlug) return;
     view.context = { state_slug: stateSlug, state_code: stateCode };
-    return observeJourney(document, view, stateSlug);
+    // The header, both copies of site navigation and adjacent route transitions
+    // are not directory offers. Keep the old measurement surface for controls.
+    const scope = buyerMarketEnabled(stateSlug)
+      ? document.querySelector('[data-directory-journey="' + stateSlug + '"]')
+      : document;
+    if (scope) return observeJourney(scope, view, stateSlug);
   }), [stateCode, stateSlug]);
 
   return null;

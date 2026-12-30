@@ -13,7 +13,7 @@ export async function submitCustomerWebsiteLead(
     const validation = await validateCustomerWebsiteForm(raw, formId, queryString);
     if (!validation.ok) return { success: false, outcome: 'validation_error', fieldErrors: validation.fieldErrors };
     invoked = true;
-    const result = await submit(validation.data, queryString);
+    const result = await submit(validation.data, validation.query);
     if (!isLeadSubmitResult(result)) return { success: false, outcome: 'unconfirmed' };
     return result.outcome === 'accepted' ? { ...result, redirectUrl: result.redirectUrl || '/thank-you' } : result;
   } catch (error) {

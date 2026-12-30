@@ -3,7 +3,7 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import Button from "@/components/common/Button";
-import { sendGTMEvent } from "@next/third-parties/google";
+import { sendGTMEvent } from "@/lib/analytics/google-event";
 import TrackedCtaLink from "@/components/common/TrackedCtaLink";
 import { trackCtaClicked } from "@/lib/analytics/client";
 import { buildCtaProperties } from "@/lib/analytics/cta";

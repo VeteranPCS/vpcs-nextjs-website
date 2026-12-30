@@ -1,6 +1,6 @@
 {
-  "contentHash": "bee1852e7ee1fbae357e6a98b3360364373433905f267161759ced4fcbf559a1",
-  "totalPosts": 446,
+  "contentHash": "ccbbe9d52c20111f402c993deb8cff6c4af86745fc8481b13e199fd55e51279b",
+  "totalPosts": 447,
   "byComponent": {
     "Financial Guidance": [
       "2026-bah-rates-what-changed-and-how-to-check-yours",
@@ -211,6 +211,7 @@
     ],
     "Real Estate Insights": [
       "buy-vs-rent-near-camp-lejeune",
+      "buying-a-home-near-coast-guard-mobile-alabama",
       "colorado-springs-housing-market-update-october-2025",
       "how-to-buy-a-home-in-ventura-county-2026",
       "huntsville-housing-market-2026-military-buyer",
@@ -673,6 +674,7 @@
     ],
     "real-estate-insights": [
       "buy-vs-rent-near-camp-lejeune",
+      "buying-a-home-near-coast-guard-mobile-alabama",
       "colorado-springs-housing-market-update-october-2025",
       "how-to-buy-a-home-in-ventura-county-2026",
       "huntsville-housing-market-2026-military-buyer",
@@ -931,11 +933,17 @@
       "alabama-military-bases",
       "alabama-veteran-property-tax-exemptions-2026",
       "army-bases-in-alabama",
+      "best-neighborhoods-redstone-arsenal-military",
       "buying-a-home-montgomery-alabama-va-loan",
+      "buying-a-home-near-coast-guard-mobile-alabama",
+      "huntsville-housing-market-2026-military-buyer",
+      "huntsville-redstone-bah-2026-buy-vs-rent",
+      "pcs-redstone-arsenal-huntsville-guide",
       "pcs-to-fort-rucker-2026-guide",
       "pcs-to-maxwell-afb-montgomery-2026-guide",
       "prattville-millbrook-wetumpka-maxwell-afb",
-      "settling-down-pcsing-to-birmingham-alabama-with-the-military"
+      "settling-down-pcsing-to-birmingham-alabama-with-the-military",
+      "va-loan-huntsville-madison-county-2026"
     ],
     "alaska": [
       "air-force-bases-in-alaska",
@@ -1019,6 +1027,7 @@
       "pcs-to-naval-station-mayport-nas-jacksonville-2026-guide",
       "pcs-to-patrick-sfb-cocoa-beach-2026-guide",
       "pcs-to-tyndall-afb-panama-city-2026-guide",
+      "pcsing-to-eglin-hurlburt-field-northwest-florida-guide",
       "pcsing-to-florida-military-bases-2026-guide",
       "what-military-bases-are-in-florida",
       "where-to-live-after-military-retirement",
@@ -1315,11 +1324,11 @@
     ]
   },
   "stateCoverage": {
-    "resolved": 287,
+    "resolved": 294,
     "bySource": {
       "author-state-slug": 3,
-      "frontmatter-state-slug": 264,
-      "slug-heuristic": 19,
+      "frontmatter-state-slug": 274,
+      "slug-heuristic": 16,
       "state-map-post": 1
     },
     "unmappedHighIntent": [
@@ -1338,7 +1347,6 @@
       "house-hunting-leave-pcs-guide",
       "how-much-house-can-you-afford-on-bah",
       "how-to-choose-the-right-real-estate-agent-for-your-military-pcs-move",
-      "huntsville-redstone-bah-2026-buy-vs-rent",
       "managing-a-pcs-move-with-children-strategies-for-military-families",
       "military-bases-near-me-how-to-find-bases-by-state",
       "military-moving-expenses-tax-deduction-pcs",
@@ -1355,7 +1363,6 @@
       "pcs-high-value-inventory",
       "pcs-inconvenience-claim-guide",
       "pcs-moves-buying-or-selling-during-relocation",
-      "pcs-redstone-arsenal-huntsville-guide",
       "pcs-rental-move-out-inspection",
       "pcs-to-bremerton-naval-base-kitsap-2026-guide",
       "pcs-to-kitsap-county-five-things-military-families",
@@ -2045,7 +2052,7 @@
       ],
       "description": "A school year and a three-year tour give you different amounts of time to cover the costs of buying and selling.",
       "publishedAt": "2026-12-19T02:00:00-08:00",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-30T06:15:01-08:00",
       "primaryKeyword": "rent or buy near Maxwell AFB",
       "secondaryKeywords": [
         "Air Command and Staff College housing",
@@ -2063,7 +2070,7 @@
     },
     {
       "slug": "alabama-military-bases",
-      "title": "What Military Bases are in Alabama?",
+      "title": "What Military Bases Are in Alabama?",
       "url": "/blog/alabama-military-bases",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -2072,31 +2079,28 @@
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "Alabama is home to over 100,000 active-duty military personnel and their families. The military community in Alabama is diverse and close-knit, bringing together service members from across the country and around the world.",
+      "description": "Find your duty station, then compare the drive from nearby towns before you tour homes.",
       "publishedAt": "2023-09-19T03:34:43.000Z",
-      "updatedAt": "2026-11-25T00:00:00.000Z",
-      "primaryKeyword": "army forts in alabama",
+      "updatedAt": "2026-12-30T06:15:01-08:00",
+      "primaryKeyword": "military bases in alabama",
       "secondaryKeywords": [
         "air force base alabama",
         "alabama army base",
+        "alabama military installations",
         "fort rucker alabama",
-        "military base alabama",
-        "military bases in alabama"
+        "military base alabama"
       ],
       "h2Outline": [
-        "List of Military Bases in Alabama",
-        "1. Anniston Army Depot",
-        "2. Fort Rucker (Formerly Fort Novosel)",
-        "3. Maxwell Air Force Base & Gunter Annex",
-        "4. Redstone Arsenal",
-        "5. USCG Sector Mobile",
-        "Moving to Alabama? We Can Help!",
-        "Where Military Families Live Near Alabama's Bases"
+        "Alabama military bases by area",
+        "Where should you look for a home near Maxwell or Gunter?",
+        "Which Army installation is on your orders?",
+        "Which Coast Guard location is in Mobile?",
+        "What should you check before you travel?"
       ]
     },
     {
       "slug": "alabama-veteran-property-tax-exemptions-2026",
-      "title": "Alabama Military & Veteran Property Tax Exemptions (2026)",
+      "title": "Alabama Veteran Property Tax Exemptions Before and After Closing",
       "url": "/blog/alabama-veteran-property-tax-exemptions-2026",
       "component": "Financial Guidance",
       "componentSlug": "financial-guidance",
@@ -2105,9 +2109,9 @@
       "categories": [
         "Financial Guidance"
       ],
-      "description": "A plain-language guide to Alabama's full property tax exemption for totally disabled veterans and surviving spouses, plus how the state treats military retirement and active-duty pay.",
+      "description": "Check the paperwork you may need for a mortgage application and the steps to confirm your exemption after the purchase.",
       "publishedAt": "2025-11-30T09:00:00.000Z",
-      "updatedAt": "2026-06-21T00:00:00.000Z",
+      "updatedAt": "2026-12-30T06:17:38-08:00",
       "primaryKeyword": "alabama veteran property tax exemption",
       "secondaryKeywords": [
         "alabama 100 percent disabled veteran benefits",
@@ -2117,13 +2121,10 @@
         "alabama military retirement tax exempt"
       ],
       "h2Outline": [
-        "Alabama's Property Tax Exemption for Disabled Veterans",
-        "New 2026 Laws for Disabled Veterans",
-        "How It Works With Local Property Taxes",
-        "Military Pay and Alabama State Income Tax",
-        "A Note for Military Spouses: MSRRA",
-        "How to Apply and Where to Verify",
-        "Frequently Asked Questions"
+        "Which Alabama exemption should you check?",
+        "Can a veteran apply before buying a home?",
+        "Which office handles my home?",
+        "What happens after closing?"
       ]
     },
     {
@@ -2258,7 +2259,7 @@
     },
     {
       "slug": "army-bases-in-alabama",
-      "title": "PCS Housing Near Redstone Arsenal, Fort Rucker and Anniston",
+      "title": "Army Bases in Alabama and Where to Buy Near Each Post",
       "url": "/blog/army-bases-in-alabama",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -2268,10 +2269,10 @@
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "Moving to an Army post in Alabama? Compare nearby towns and 2026 housing pay, and see what to consider before you rent or buy.",
+      "description": "Choose a starting point in Huntsville, the Wiregrass or east Alabama and compare two homes on the same terms.",
       "publishedAt": "2026-11-19T09:00:00.000Z",
-      "updatedAt": "2026-11-25T00:00:00.000Z",
-      "primaryKeyword": "alabama army pcs housing",
+      "updatedAt": "2026-12-29T10:05:13-08:00",
+      "primaryKeyword": "army bases in alabama",
       "secondaryKeywords": [
         "alabama army bah",
         "anniston army depot housing",
@@ -2279,13 +2280,11 @@
         "redstone arsenal housing"
       ],
       "h2Outline": [
-        "Where to Look for Housing Near Alabama Army Posts",
-        "Redstone Arsenal",
-        "Fort Rucker",
-        "Anniston Army Depot",
-        "What BAH Covers Near Alabama Army Bases",
-        "Buying a Home Near Alabama Army Bases",
-        "Frequently Asked Questions"
+        "Which towns should you compare?",
+        "Redstone Arsenal near Huntsville",
+        "Fort Rucker near Enterprise, Daleville and Ozark",
+        "Anniston Army Depot near Anniston and Oxford",
+        "How much of the monthly cost will BAH cover?"
       ]
     },
     {
@@ -2873,19 +2872,19 @@
     },
     {
       "slug": "best-neighborhoods-redstone-arsenal-military",
-      "title": "Best Neighborhoods Near Redstone Arsenal for Military Families (2026)",
+      "title": "Where to Live Near Redstone Arsenal for Your Daily Drive",
       "url": "/blog/best-neighborhoods-redstone-arsenal-military",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
-      "stateSlug": null,
-      "stateSource": null,
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "Compare Madison, Hampton Cove, Harvest, Meridianville, Athens, and South Huntsville by schools, commute, and typical home value before your Redstone PCS.",
+      "description": "Build a two-day house hunt around Redstone’s entrances, school pickup and the errands you do every week.",
       "publishedAt": "2026-05-20T12:00:00.000Z",
-      "updatedAt": "2026-06-18T12:00:00.000Z",
+      "updatedAt": "2026-12-29T10:05:13-08:00",
       "primaryKeyword": "best neighborhoods near redstone arsenal",
       "secondaryKeywords": [
         "hampton cove military families",
@@ -2895,20 +2894,14 @@
         "where to live near redstone arsenal"
       ],
       "h2Outline": [
-        "Neighborhoods at a Glance",
-        "Madison: Best for Schools and Resale",
-        "Hampton Cove and Owens Cross Roads: Master-Planned and Spacious",
-        "Harvest and Monrovia: Best Value for New Construction",
-        "Meridianville: Rural and Affordable",
-        "Athens: Lower Taxes, Fast Growth",
-        "South Huntsville, Jones Valley, and Blossomwood: Established and Central",
-        "A Quick Note on Schools and Living On Post",
-        "How to Decide"
+        "Six areas to compare near Redstone Arsenal",
+        "How do you confirm a school zone?",
+        "A two-day plan for comparing homes"
       ]
     },
     {
       "slug": "best-places-to-live-near-eglin-air-force-base-veteranpcs",
-      "title": "Best Places to Live Near Eglin Air Force Base",
+      "title": "Where to Live Near Eglin AFB and Hurlburt Field",
       "url": "/blog/best-places-to-live-near-eglin-air-force-base-veteranpcs",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -2917,25 +2910,24 @@
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "Looking to Buy or Sell a Home Near Eglin AFB?",
+      "description": "Compare the drive from Niceville, Crestview, Shalimar and the towns along U.S. 98 with a two-stop test.",
       "publishedAt": "2023-10-25T15:31:42.000Z",
-      "updatedAt": "2026-12-13T21:26:04Z",
+      "updatedAt": "2026-12-30T06:19:39-08:00",
       "primaryKeyword": "cities near eglin afb",
       "secondaryKeywords": [
-        "apartments near eglin air force base",
         "best places to live near eglin afb",
+        "buying near eglin air force base",
         "housing near eglin afb",
         "niceville fl military",
         "northwest florida military communities"
       ],
       "h2Outline": [
-        "Looking to Buy or Sell a Home Near Eglin AFB?",
-        "Top Places to Live Near Eglin AFB",
-        "Crestview – A Great Alternative",
-        "Hurlburt Field – A Hidden Gem",
-        "Schools, Commutes, and Cost of Living near Eglin AFB",
-        "Work with a Veteran Real Estate Agent",
-        "Plan Your PCS to Northwest Florida"
+        "Which towns should you visit first?",
+        "Niceville or Crestview?",
+        "Shalimar or Fort Walton Beach?",
+        "Mary Esther or Navarre for Hurlburt Field?",
+        "What about a home near the beach?",
+        "How do you compare two homes at the same price?"
       ]
     },
     {
@@ -3239,7 +3231,7 @@
       ],
       "description": "Work back from your report date to plan your offer, inspection, cash needs and first night in Montgomery.",
       "publishedAt": "2026-12-13T02:00:00-08:00",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-29T10:05:13-08:00",
       "primaryKeyword": "VA loan in Montgomery Alabama",
       "secondaryKeywords": [
         "Maxwell AFB home buying",
@@ -3253,6 +3245,37 @@
         "Match the offer to your report date",
         "Keep the inspection on the calendar, even from another state",
         "Can you close before you arrive in Alabama?"
+      ]
+    },
+    {
+      "slug": "buying-a-home-near-coast-guard-mobile-alabama",
+      "title": "Buying a Home in Mobile, Alabama for a Coast Guard Move",
+      "url": "/blog/buying-a-home-near-coast-guard-mobile-alabama",
+      "component": "Real Estate Insights",
+      "componentSlug": "real-estate-insights",
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
+      "categories": [
+        "PCS Help",
+        "Real Estate Insights",
+        "U.S. Military Bases"
+      ],
+      "description": "Two homes can work on paper and lead to very different mornings. Check where you report, what the house will cost to insure and when you can get the keys.",
+      "publishedAt": "2026-12-30T06:15:01-08:00",
+      "updatedAt": "2026-12-30T06:15:01-08:00",
+      "primaryKeyword": "buying a home near Coast Guard Mobile Alabama",
+      "secondaryKeywords": [
+        "Coast Guard PCS to Mobile Alabama",
+        "Mobile Alabama flood insurance before closing",
+        "Sector Mobile commute",
+        "where to live near ATC Mobile"
+      ],
+      "h2Outline": [
+        "Which Mobile address belongs on your map?",
+        "Test the trip home, too",
+        "Check the house and the road for flood risk",
+        "Put the two insurance quotes side by side",
+        "Can you get the keys before your move?"
       ]
     },
     {
@@ -4792,20 +4815,20 @@
     },
     {
       "slug": "huntsville-housing-market-2026-military-buyer",
-      "title": "Huntsville Housing Market 2026: A Military Buyer's Outlook",
+      "title": "Huntsville Housing Market for Military Buyers Near Redstone Arsenal",
       "url": "/blog/huntsville-housing-market-2026-military-buyer",
       "component": "Real Estate Insights",
       "componentSlug": "real-estate-insights",
-      "stateSlug": null,
-      "stateSource": null,
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "PCS Help",
         "Real Estate Insights"
       ],
-      "description": "A plain-language look at Huntsville home prices, days on market, supply, SPACECOM demand, and what the 2026 market means for military buyers.",
+      "description": "The area’s median sale price gives you a starting point. A few recent sales on your route to Redstone can tell you more about what to offer.",
       "publishedAt": "2026-05-26T12:00:00.000Z",
-      "updatedAt": "2026-06-18T12:00:00.000Z",
-      "primaryKeyword": "huntsville housing market 2026",
+      "updatedAt": "2026-12-30T06:17:38-08:00",
+      "primaryKeyword": "Huntsville housing market military buyers",
       "secondaryKeywords": [
         "huntsville home prices 2026",
         "huntsville real estate military buyer",
@@ -4813,42 +4836,41 @@
         "redstone arsenal housing demand"
       ],
       "h2Outline": [
-        "What Home Prices Are Actually Doing",
-        "How Fast Homes Are Selling",
-        "The SPACECOM Demand Floor, and Why It Is Not the Whole Story",
-        "Affordability: Cost of Living and Taxes",
-        "What This Means for a Military Buyer",
-        "The Bottom Line"
+        "What do the November numbers mean?",
+        "How can you check the asking price?",
+        "Does the Space Command move mean you should hurry?",
+        "What if your orders change?",
+        "Before you make an offer"
       ]
     },
     {
       "slug": "huntsville-redstone-bah-2026-buy-vs-rent",
-      "title": "Huntsville & Redstone BAH Rates 2026: What They Really Cover (Buy vs. Rent)",
+      "title": "How Far Does Huntsville BAH Go Near Redstone Arsenal?",
       "url": "/blog/huntsville-redstone-bah-2026-buy-vs-rent",
       "component": "Financial Guidance",
       "componentSlug": "financial-guidance",
-      "stateSlug": null,
-      "stateSource": null,
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "Financial Guidance",
         "PCS Help"
       ],
-      "description": "See 2026 Huntsville BAH rates, how Alabama's low property taxes affect your monthly payment, and when buying or renting near Redstone makes sense.",
+      "description": "Use your own allowance and two real addresses to see what you can spend now and what an early move might cost.",
       "publishedAt": "2026-05-29T12:00:00.000Z",
-      "updatedAt": "2026-06-18T12:00:00.000Z",
-      "primaryKeyword": "huntsville bah 2026",
+      "updatedAt": "2026-12-30T06:17:38-08:00",
+      "primaryKeyword": "Huntsville BAH",
       "secondaryKeywords": [
-        "al003 bah rates",
         "does bah cover mortgage huntsville",
         "huntsville bah buy vs rent",
+        "huntsville housing allowance",
         "redstone arsenal bah"
       ],
       "h2Outline": [
-        "2026 BAH Rates for Huntsville (AL003)",
-        "Why Your BAH Goes Further in Huntsville",
-        "Buy vs. Rent: A 2026 Example",
-        "When Renting Still Makes Sense",
-        "The Bottom Line"
+        "Which ZIP code should you use for Huntsville BAH?",
+        "How much of a mortgage will the allowance cover?",
+        "Does a different address change the math?",
+        "Compare renting and buying over the same months",
+        "Before you tour homes near Redstone"
       ]
     },
     {
@@ -6574,7 +6596,7 @@
     },
     {
       "slug": "offutt-afb-pcs-guide-2025",
-      "title": "Your Complete Offutt AFB Relocation Guide: Everything You Need to Know About PCSing to Omaha",
+      "title": "PCS to Offutt Air Force Base Near Omaha, Nebraska",
       "url": "/blog/offutt-afb-pcs-guide-2025",
       "component": "PCS Help",
       "componentSlug": "pcs-help",
@@ -6584,9 +6606,9 @@
         "PCS Help",
         "Things to Do Near You"
       ],
-      "description": "From VeteranPCS\nUpdated May 2025",
+      "description": "Plan your arrival at Offutt and compare the cost and drive from homes south of Omaha.",
       "publishedAt": "2025-05-03T03:07:00.000Z",
-      "updatedAt": "2026-12-13T21:26:04Z",
+      "updatedAt": "2026-12-30T06:25:00-08:00",
       "primaryKeyword": "offutt afb pcs guide",
       "secondaryKeywords": [
         "is offutt afb a good base",
@@ -6596,20 +6618,10 @@
         "pcs to omaha nebraska"
       ],
       "h2Outline": [
-        "TL;DR: Offutt AFB offers a lower cost of living than many military installations, strong schools, and a welcoming community in the Omaha area. The base is experiencing growth with the recent activation of the 95th Wing and continued flood recovery improvements. This guide covers housing, schools, healthcare, recreation, and insider tips to make your PCS transition smoother.",
-        "What's New at Offutt in 2025",
-        "Understanding Offutt's Mission and Structure",
-        "Housing Options: On-Base and Off-Base Living",
-        "Schools and Education",
-        "Healthcare Options at Offutt",
-        "Weather and Seasonal Preparation",
-        "Recreation and Things to Do",
-        "Support Resources for Military Families",
-        "Commuting and Transportation",
-        "Financial Considerations for Military Families",
-        "Final Thoughts: Why Many Choose to Retire in Omaha",
-        "Connect with a VeteranPCS Expert",
-        "Plan Your PCS to Nebraska"
+        "Where should you report at Offutt?",
+        "Bellevue, Papillion or La Vista?",
+        "Schools, health care and your first week",
+        "Before you make an offer near Offutt"
       ]
     },
     {
@@ -6985,39 +6997,34 @@
     },
     {
       "slug": "pcs-redstone-arsenal-huntsville-guide",
-      "title": "PCSing to Redstone Arsenal: The Complete 2026 Guide for Military Families Moving to Huntsville",
+      "title": "PCS to Redstone Arsenal in Huntsville, Alabama",
       "url": "/blog/pcs-redstone-arsenal-huntsville-guide",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
-      "stateSlug": null,
-      "stateSource": null,
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "A complete Redstone Arsenal PCS guide covering SPACECOM, in-processing, housing, BAH, schools, VA loans, taxes, and local life in Huntsville.",
+      "description": "Plan the first week at Redstone and the daily drive you’ll have after you unpack.",
       "publishedAt": "2026-05-23T12:00:00.000Z",
-      "updatedAt": "2026-06-18T12:00:00.000Z",
+      "updatedAt": "2026-12-29T10:05:13-08:00",
       "primaryKeyword": "pcs to redstone arsenal",
       "secondaryKeywords": [
-        "huntsville bah 2026",
         "moving to huntsville military",
+        "redstone arsenal gate access",
         "redstone arsenal housing",
         "redstone arsenal pcs guide",
         "space command huntsville move"
       ],
       "h2Outline": [
-        "The SPACECOM Move: What It Means for the Huntsville Housing Market",
-        "Redstone Arsenal at a Glance",
-        "In-Processing and Temporary Lodging",
-        "Your BAH at Redstone: A Quick Snapshot",
-        "Neighborhoods at a Glance",
-        "The Three School Systems",
-        "Cost of Living, Taxes, and Climate",
-        "Using Your VA Loan in Huntsville",
-        "Is Now a Good Time to Buy?",
-        "Things to Do",
-        "Putting It All Together"
+        "Which gate at Redstone Arsenal should I use?",
+        "What if you’re moving with U.S. Space Command?",
+        "Your first week in Huntsville",
+        "Should you look in Huntsville or Madison?",
+        "How do you compare costs before an offer?",
+        "What if you can’t make a second trip?"
       ]
     },
     {
@@ -7154,7 +7161,7 @@
     },
     {
       "slug": "pcs-to-barksdale-afb-bossier-city-2026-guide",
-      "title": "PCS to Barksdale AFB: A 2026 Guide for Military Families in Bossier City",
+      "title": "PCS to Barksdale AFB in Bossier City, Louisiana",
       "url": "/blog/pcs-to-barksdale-afb-bossier-city-2026-guide",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -7164,9 +7171,9 @@
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "A 2026 guide for military families moving to Barksdale AFB, covering where to live, BAH, schools, healthcare, and life in the Shreveport-Bossier area.",
+      "description": "Try both sides of the Red River before choosing a house for your move to Barksdale.",
       "publishedAt": "2026-03-25T09:00:00.000Z",
-      "updatedAt": "2026-06-22T00:00:00.000Z",
+      "updatedAt": "2026-12-30T06:23:15-08:00",
       "primaryKeyword": "pcs to barksdale afb",
       "secondaryKeywords": [
         "barksdale afb bah",
@@ -7176,14 +7183,11 @@
         "where to live near barksdale afb"
       ],
       "h2Outline": [
-        "What and Where Is Barksdale AFB?",
-        "Where to Live When PCSing to Barksdale AFB",
-        "Barksdale AFB BAH and the Cost of Living",
-        "Schools Near Barksdale AFB",
-        "Healthcare: 2nd Medical Group",
-        "Climate and Things to Do",
-        "Plan Your PCS to Barksdale AFB",
-        "Frequently Asked Questions"
+        "Which gate should I use on arrival?",
+        "Bossier City or Shreveport?",
+        "What school serves the address?",
+        "Will the home fit your Barksdale budget?",
+        "What should I do before the truck arrives?"
       ]
     },
     {
@@ -8211,7 +8215,7 @@
     },
     {
       "slug": "pcs-to-fort-polk-2026-guide",
-      "title": "PCS to Fort Polk: A 2026 Guide for Military Families",
+      "title": "PCS to Fort Polk Near Leesville, Louisiana",
       "url": "/blog/pcs-to-fort-polk-2026-guide",
       "component": "PCS Help",
       "componentSlug": "pcs-help",
@@ -8221,9 +8225,9 @@
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "A 2026 guide for military families moving to Fort Polk, home of the Joint Readiness Training Center, covering where to live, BAH, schools, healthcare, and life in west-central Louisiana.",
+      "description": "Check your arrival route and compare the drive from four towns before you make an offer near Fort Polk.",
       "publishedAt": "2025-09-13T09:00:00.000Z",
-      "updatedAt": "2026-06-20T00:00:00.000Z",
+      "updatedAt": "2026-12-30T06:23:15-08:00",
       "primaryKeyword": "pcs to fort polk",
       "secondaryKeywords": [
         "fort johnson louisiana",
@@ -8233,14 +8237,12 @@
         "where to live near fort polk"
       ],
       "h2Outline": [
-        "What and Where Is Fort Polk?",
-        "Where to Live When PCSing to Fort Polk",
-        "Fort Polk BAH and the Cost of Living",
-        "Schools Near Fort Polk",
-        "Healthcare: Bayne-Jones Army Community Hospital",
-        "Climate and Things to Do",
-        "Plan Your PCS to Fort Polk",
-        "Frequently Asked Questions"
+        "Is Fort Polk the same as Fort Johnson?",
+        "Which entrance should I use?",
+        "Where should you look for a house near Fort Polk?",
+        "Can you get ready for school before closing?",
+        "What should you check before making an offer?",
+        "If the move comes before the keys"
       ]
     },
     {
@@ -8279,7 +8281,7 @@
     },
     {
       "slug": "pcs-to-fort-rucker-2026-guide",
-      "title": "PCS to Fort Rucker: A 2026 Guide for Military Families in Southeast Alabama",
+      "title": "PCS to Fort Rucker, Alabama and Where to Live Near the Gates",
       "url": "/blog/pcs-to-fort-rucker-2026-guide",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -8289,9 +8291,9 @@
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "A 2026 guide for military families moving to Fort Rucker, covering where to live, BAH, schools, healthcare, and life in southeast Alabama's Wiregrass region.",
+      "description": "Compare three approaches to post and work out whether a purchase fits your training or duty schedule.",
       "publishedAt": "2026-04-24T09:00:00.000Z",
-      "updatedAt": "2026-06-22T00:00:00.000Z",
+      "updatedAt": "2026-12-29T10:05:13-08:00",
       "primaryKeyword": "pcs to fort rucker",
       "secondaryKeywords": [
         "enterprise alabama military families",
@@ -8302,14 +8304,11 @@
         "where to live near fort rucker"
       ],
       "h2Outline": [
-        "What and Where Is Fort Rucker?",
-        "Where to Live When PCSing to Fort Rucker",
-        "Fort Rucker BAH and the Cost of Living",
-        "Schools Near Fort Rucker",
-        "Healthcare: Lyster Army Health Clinic",
-        "Climate and Things to Do",
-        "Plan Your PCS to Fort Rucker",
-        "Frequently Asked Questions"
+        "Is Fort Novosel the same place as Fort Rucker?",
+        "Where to live near Fort Rucker",
+        "Does buying make sense during flight school?",
+        "How do you build a Fort Rucker housing budget?",
+        "School, care and moving day"
       ]
     },
     {
@@ -9122,7 +9121,7 @@
     },
     {
       "slug": "pcs-to-maxwell-afb-montgomery-2026-guide",
-      "title": "PCS to Maxwell AFB: A 2026 Guide for Military Families in Montgomery, Alabama",
+      "title": "PCS to Maxwell AFB and Gunter Annex in Montgomery, Alabama",
       "url": "/blog/pcs-to-maxwell-afb-montgomery-2026-guide",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -9132,9 +9131,9 @@
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "A 2026 guide for military families moving to Maxwell AFB, covering where to live, BAH, schools, healthcare, and life in Montgomery, Alabama.",
+      "description": "Start with the gate you’ll use most days, then match your house hunt to your report date.",
       "publishedAt": "2026-03-13T09:00:00.000Z",
-      "updatedAt": "2026-06-22T00:00:00.000Z",
+      "updatedAt": "2026-12-29T10:05:13-08:00",
       "primaryKeyword": "pcs to maxwell afb",
       "secondaryKeywords": [
         "maxwell afb bah",
@@ -9144,14 +9143,11 @@
         "where to live near maxwell afb"
       ],
       "h2Outline": [
-        "What and Where Is Maxwell AFB?",
-        "Where to Live When PCSing to Maxwell AFB",
-        "Maxwell AFB BAH and the Cost of Living",
-        "Schools Near Maxwell AFB",
-        "Healthcare: 42nd Medical Group",
-        "Climate and Things to Do",
-        "Plan Your PCS to Maxwell AFB",
-        "Frequently Asked Questions"
+        "Check in at Maxwell or Gunter",
+        "Where to live near Maxwell AFB",
+        "Can you buy a home during an Air University assignment?",
+        "Schools and health care in Montgomery",
+        "A plan for your last day of house hunting"
       ]
     },
     {
@@ -10882,69 +10878,65 @@
     },
     {
       "slug": "pcsing-to-eglin-hurlburt-field-northwest-florida-guide",
-      "title": "PCSing to Eglin or Hurlburt Field: The Northwest Florida Military Guide",
+      "title": "PCS to Eglin Air Force Base or Hurlburt Field in Florida",
       "url": "/blog/pcsing-to-eglin-hurlburt-field-northwest-florida-guide",
       "component": "PCS Help",
       "componentSlug": "pcs-help",
-      "stateSlug": null,
-      "stateSource": null,
+      "stateSlug": "florida",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "Your friendly guide to PCSing to Eglin AFB or Hurlburt Field. Real 2026 BAH, neighborhood breakdowns, schools, and what life is like on the Emerald Coast.",
+      "description": "Check where to report, where you’ll work and which home costs to ask about on the Emerald Coast.",
       "publishedAt": "2026-05-25T15:00:00.000Z",
-      "updatedAt": null,
+      "updatedAt": "2026-12-30T06:19:39-08:00",
       "primaryKeyword": "pcs eglin afb",
       "secondaryKeywords": [
         "destin military families",
-        "eglin afb bah 2026",
+        "eglin afb bah",
         "fort walton beach pcs",
         "hurlburt field housing",
         "niceville fl military"
       ],
       "h2Outline": [
-        "The Two Bases at a Glance",
-        "Your 2026 BAH in the Fort Walton Beach MHA",
-        "Where Military Families Live",
-        "Schools: Two Counties, Both Strong",
-        "The VA Loan in a Florida Coastal Market",
-        "Lifestyle on the Emerald Coast",
-        "A Realistic PCS Timeline",
-        "Why VeteranPCS for Eglin or Hurlburt",
-        "The Bottom Line"
+        "Where do I report?",
+        "Which side of the base should you search?",
+        "What should I check before touring a home?",
+        "What will the house cost each month?",
+        "What if I only have one trip before I report?"
       ]
     },
     {
       "slug": "pcsing-to-florida-military-bases-2026-guide",
-      "title": "PCSing to Florida in 2026: The Military Family Decision Guide",
+      "title": "Buying a Home During a PCS to Florida",
       "url": "/blog/pcsing-to-florida-military-bases-2026-guide",
       "component": "PCS Help",
       "componentSlug": "pcs-help",
       "stateSlug": "florida",
-      "stateSource": "slug-heuristic",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "PCS Help",
         "U.S. Military Bases"
       ],
-      "description": "How to choose the right Florida military installation for your family in 2026 — region, BAH, schools, hurricane prep, and homestead tax benefits.",
+      "description": "Build a purchase calendar that leaves room for an insurance quote, a second look at the roof and a change in orders.",
       "publishedAt": "2026-05-25T15:00:00.000Z",
-      "updatedAt": null,
+      "updatedAt": "2026-12-30T06:19:39-08:00",
       "primaryKeyword": "pcs to florida military",
       "secondaryKeywords": [
+        "buying a home during a pcs to florida",
         "eglin afb pcs",
-        "florida bah 2026",
-        "florida military bases 2026",
+        "Florida home insurance for military buyers",
         "florida pcs guide",
         "macdill afb pcs"
       ],
       "h2Outline": [
-        "First, Pick a Region — Not a Base",
-        "What Makes Florida Different — and Why It Matters for Your Wallet",
-        "2026 BAH at a Glance: Major Florida Installations",
-        "Should You Rent or Buy in Florida?",
-        "Your First 60 Days: A Florida-Specific PCS Plan",
-        "The Bottom Line"
+        "Before you fly to Florida",
+        "On the first tour, collect the details an insurer may ask for",
+        "Check flood coverage separately",
+        "Before the offer, compare the same costs for each home",
+        "What if a storm or a delayed repair changes closing?",
+        "When can the truck arrive?"
       ]
     },
     {
@@ -11157,7 +11149,7 @@
       ],
       "description": "Try a weekday in each town, from the drive to Maxwell or Gunter to school pickup and the trip home.",
       "publishedAt": "2026-12-16T02:00:00-08:00",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-29T10:05:13-08:00",
       "primaryKeyword": "Prattville vs Millbrook vs Wetumpka",
       "secondaryKeywords": [
         "Gunter Annex commute",
@@ -11516,7 +11508,7 @@
     },
     {
       "slug": "settling-down-pcsing-to-birmingham-alabama-with-the-military",
-      "title": "Settling Down: PCSing to Birmingham, Alabama with the Military",
+      "title": "Moving to Birmingham, Alabama With the Military",
       "url": "/blog/settling-down-pcsing-to-birmingham-alabama-with-the-military",
       "component": "PCS Help",
       "componentSlug": "pcs-help",
@@ -11525,9 +11517,9 @@
       "categories": [
         "PCS Help"
       ],
-      "description": "As military families, we’re accustomed to the transient nature of our lifestyle. Permanent Change of Station (PCS) orders are part and parcel of our reality, presenting both challenges and opportunities. One such opportunity led me to Bi...",
+      "description": "Check your work address and compare the trips you’ll make each week before choosing a home in the Birmingham area.",
       "publishedAt": "2024-06-13T11:49:00.000Z",
-      "updatedAt": "2026-12-13T21:26:04Z",
+      "updatedAt": "2026-12-30T06:17:38-08:00",
       "primaryKeyword": "pcsing to birmingham alabama",
       "secondaryKeywords": [
         "alabama va loan",
@@ -11537,11 +11529,11 @@
         "military spouse employment"
       ],
       "h2Outline": [
-        "Birmingham's Military and Veteran Connections",
-        "Cost of Living and Housing in Birmingham",
-        "Schools and Family Life",
-        "Why Veterans Choose Birmingham",
-        "Plan Your PCS to Alabama"
+        "Where will you work in Birmingham?",
+        "How do you compare Birmingham and nearby cities?",
+        "Which school serves the house?",
+        "What will the first year in the house cost?",
+        "Try an ordinary afternoon before you decide"
       ]
     },
     {
@@ -13421,33 +13413,32 @@
     },
     {
       "slug": "va-loan-huntsville-madison-county-2026",
-      "title": "Using Your VA Loan to Buy a Home in Huntsville (Madison County, 2026)",
+      "title": "Buying a Home in Huntsville With a VA Loan",
       "url": "/blog/va-loan-huntsville-madison-county-2026",
       "component": "VA Loan Help",
       "componentSlug": "va-loan-help",
-      "stateSlug": null,
-      "stateSource": null,
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "PCS Help",
         "VA Loan Help"
       ],
-      "description": "Learn how VA loan entitlement, Madison County limits, the funding fee, Alabama tax breaks, and Redstone-area jobs affect a Huntsville home purchase.",
+      "description": "See how keeping your current home changes the questions to ask before you buy in the Huntsville area.",
       "publishedAt": "2026-06-01T12:00:00.000Z",
-      "updatedAt": "2026-06-18T12:00:00.000Z",
+      "updatedAt": "2026-12-29T10:05:13-08:00",
       "primaryKeyword": "va loan huntsville",
       "secondaryKeywords": [
         "alabama veteran property tax exemption",
-        "madison county va loan limit 2026",
-        "va funding fee 2026",
+        "madison county va loan limit",
+        "va funding fee",
         "va loan entitlement huntsville"
       ],
       "h2Outline": [
-        "The 2026 Madison County VA Loan Limit",
-        "Full vs. Partial Entitlement",
-        "The VA Funding Fee (and the Disabled-Veteran Waiver)",
-        "Alabama's Tax Breaks for Veterans",
-        "From Active Duty to a Civilian Redstone Job: Your Eligibility Still Counts",
-        "Putting It All Together"
+        "Does Madison County have a VA loan limit?",
+        "What if your current home hasn’t sold?",
+        "Which costs can change before closing?",
+        "Comparing offers on the same home",
+        "Before you set a move-in date"
       ]
     },
     {
@@ -14273,7 +14264,7 @@
     },
     {
       "slug": "what-military-bases-are-in-florida",
-      "title": "What Military Bases are in Florida?",
+      "title": "Military Bases in Florida by City and Branch",
       "url": "/blog/what-military-bases-are-in-florida",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
@@ -14282,9 +14273,9 @@
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "Florida has a long history of military involvement, from the American Revolution to modern defense operations. The state is home to more than twenty active military installations, supporting the Army, Navy, Air Force, Marine Corps, Space...",
+      "description": "Check your orders against the city, service and daily entrance before you decide which Florida towns to tour.",
       "publishedAt": "2024-06-25T13:58:25.000Z",
-      "updatedAt": "2026-10-25T00:00:00.000Z",
+      "updatedAt": "2026-12-30T06:19:39-08:00",
       "primaryKeyword": "military bases in florida",
       "secondaryKeywords": [
         "air force bases in florida",
@@ -14293,13 +14284,10 @@
         "military base in florida"
       ],
       "h2Outline": [
-        "Overview of Military Installations in Florida",
-        "Air Force and Space Force Bases in Florida",
-        "Navy and Marine Corps Bases in Florida",
-        "Coast Guard Installations in Florida",
-        "Moving to Florida? Let Us Help You Find a Home",
-        "Plan Your PCS to Florida",
-        "Frequently Asked Questions (FAQ)"
+        "Which military bases are in Florida?",
+        "How do you choose a starting point for a home search?",
+        "Where can I find Army and Air Force locations?",
+        "Before you make a Florida offer"
       ]
     },
     {
@@ -14524,18 +14512,18 @@
     },
     {
       "slug": "what-military-bases-are-in-louisiana",
-      "title": "What Military Bases are in Louisiana?",
+      "title": "Military Bases in Louisiana by City and Service",
       "url": "/blog/what-military-bases-are-in-louisiana",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
       "stateSlug": "louisiana",
-      "stateSource": "slug-heuristic",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "Louisiana has a rich military history dating back to the colonial era when European settlers formed militias to defend their territories. One of the most significant moments in the state's military past was the Battle of New Orleans duri...",
+      "description": "Use your reporting location to compare homes near Bossier City, Leesville, Pineville and New Orleans.",
       "publishedAt": "2024-07-16T14:54:18.000Z",
-      "updatedAt": "2026-07-19T00:00:00.000Z",
+      "updatedAt": "2026-12-30T06:23:15-08:00",
       "primaryKeyword": "louisiana military bases",
       "secondaryKeywords": [
         "air force bases in louisiana",
@@ -14543,7 +14531,13 @@
         "military base in louisiana",
         "military bases in louisiana"
       ],
-      "h2Outline": []
+      "h2Outline": [
+        "Where are Louisiana’s military bases?",
+        "Barksdale and Camp Minden in northwest Louisiana",
+        "Fort Polk and Camp Beauregard in central Louisiana",
+        "Which base is in New Orleans?",
+        "What should I ask before buying in Louisiana?"
+      ]
     },
     {
       "slug": "what-military-bases-are-in-maine",
@@ -14777,18 +14771,18 @@
     },
     {
       "slug": "what-military-bases-are-in-nebraska",
-      "title": "What Military Bases are in Nebraska?",
+      "title": "Military Bases in Nebraska by City and Assignment",
       "url": "/blog/what-military-bases-are-in-nebraska",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
       "stateSlug": "nebraska",
-      "stateSource": "slug-heuristic",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "Nebraska has a long military history, dating back to the establishment of early forts used to protect trade routes and interact with Native American tribes. The state has played a role in every major U.S. conflict, and in 1881, it formal...",
+      "description": "Use the city on your orders to tell an Omaha-area assignment from a training visit elsewhere in Nebraska.",
       "publishedAt": "2024-07-10T14:40:36.000Z",
-      "updatedAt": "2026-12-13T21:26:04Z",
+      "updatedAt": "2026-12-30T06:25:00-08:00",
       "primaryKeyword": "military bases in nebraska",
       "secondaryKeywords": [
         "air force bases in nebraska",
@@ -14797,7 +14791,11 @@
         "navy base in nebraska"
       ],
       "h2Outline": [
-        "Choosing a commute to Offutt"
+        "Where are the military installations in Nebraska?",
+        "Which base is near Omaha?",
+        "Does a training address mean you need to move?",
+        "How do you compare two homes near Offutt?",
+        "What should I have ready before I contact an agent or lender?"
       ]
     },
     {

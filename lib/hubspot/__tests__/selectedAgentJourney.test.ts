@@ -13,9 +13,9 @@ vi.mock('server-only', () => ({}));
 // Predetermine independent fixture holder IDs without reading the winning receipt.
 vi.mock('node:crypto', () => ({ randomUUID: vi.fn() }));
 vi.mock('../../analytics/client', () => ({ captureAnalyticsEvent: vi.fn() }));
-vi.mock('posthog-js', () => ({ default: {} }));
+vi.mock('posthog-js', () => ({ default: { has_opted_out_capturing: () => false } }));
 vi.mock(import('../../analytics/measurement'), async importOriginal => ({
-    ...await importOriginal(), measurementEnabled: () => true,
+    ...await importOriginal(), canMeasureView: () => true,
 }));
 
 // Independently authored readback. No values are copied from the planner or claim.
@@ -313,7 +313,9 @@ it('proposes once for Colorado coverage and confirms only the independently obse
     expect(stale.kind).toBe('conflict');
 });
 
-it('keeps one selected referral when the callback bridge changes or is absent on recovery', async () => {
+it('keeps one selected referral when the callback bridge changes or is absent on recovery', async ({ onTestFinished }) => {
+    vi.stubGlobal('location', new URL('http://127.0.0.1/contact-agent?form=agent&state=colorado&id=001000000000001'));
+    onTestFinished(() => { vi.unstubAllGlobals(); });
     const { entries, selection, form, current, accepted, resolved, expected, observed, plan, commit, receipts, store }
         = journey();
     const measured = measureForm({

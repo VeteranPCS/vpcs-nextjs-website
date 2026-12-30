@@ -1,6 +1,6 @@
 # VeteranPCS Telemetry Taxonomy
 
-Last updated: 2026-12-28
+Last updated December 30, 2026
 
 This is the durable reference for VeteranPCS web telemetry. Use it when changing analytics code, troubleshooting PostHog, comparing against Google Analytics, or planning Salesforce closed-loop reporting.
 
@@ -47,13 +47,19 @@ This additive series starts with a verified release. Keep the SDK pageview, hist
 | `resource_visible`, `resource_action` | Exposed `resource_instance_id` with subsequent deliberate action divided by exposed instances. Types cover TOC, anchors, interactive table buttons, official .gov and .mil links and supported embedded calculators. Count successful calculation, never input. Use `placement`, `action` and `destination_category`. No external URLs. Keep historical calculator events. |
 | `map_visible`, `map_engaged`, `installation_selected` | Match exposed views by map ID, dataset version and surface. Count one deliberate interaction and one or more installation choices per exposed view. Keep map and accessible list distinct. Choices carry installation ID. Only local article links qualify for matching onward arrivals. |
 | `directory_ready` | One state directory view per role with `results_available`. Divide selecting views by role-ready views offering a named contact. Count empty directories separately. Require `named_contact` and a view-local opaque `professional_key`. Generic contacts are excluded. |
-| `form_ready`, `form_input_started` | Customer agent or lender form activation. Divide distinct deliberate changes or intentional submissions by ready instances. Keep the same `form_instance_id` over retries. Focus-only `form_started` remains historical. |
+| `form_ready`, `form_input_started` | Customer agent or lender form activation. Each step reads the current validated link. `destination_state` is the canonical state slug when present. `target_type` is `named_contact` for a selected professional and `contact` otherwise. These categories establish the requested type, never the individual’s identity. Exclude invalid links and separate missing context from a verified general choice. Divide distinct deliberate changes or intentional submissions by ready instances. Keep the same `form_instance_id` over retries. Focus-only `form_started` remains historical. |
 | `form_submit_attempted`, `form_validation_failed`, `form_submission_failed`, `form_attempt_status` | Count distinct non-recovery attempts by `attempt_id` and affected starts separately. Use validation stage and safe categories. Separate challenge, dispatch, client error and accepted response. A recovery readback cannot create another start or acceptance. |
 | `lead_conversion_created` | Sole accepted receipt. Match validated customer form, instance, attempt and view keys on the existing server event. Submission ID deduplicates receipts. Never use measurement keys to decide submission eligibility, dispatch, CRM association or professional qualification. |
 
 **Exposure and navigation.** At least 50% intersection for one uninterrupted foreground second qualifies. Reset on loss of visibility. Center-point hit testing approximates occlusion. Missing IntersectionObserver support or overlapping elements can suppress exposure. Visibility divides exposed controls by rendered controls. Visible CTR divides exposed controls with later clicks by exposed controls. Repeats do not increase CTR. Report early and unpaired clicks separately. Match a navigation only to the next committed same-session destination and requested role, excluding new tabs. Count article progression per eligible source view and directory arrivals per source view offering that route. Also report successful clicked instances over clicked instances. Investigate delivery loss before changing copy.
 
 **Acceptance and checks.** Classify starts after 24 hours. Keep accepted, known delivery failure, unresolved, unobservable and abandonment distinct. A client response alone cannot prove server acceptance. Preserve delayed receipts and diagnostic gaps. Report completion and abandonment over observable classified mature starts, alongside unknown coverage. No backfill for new units. Verify controlled thresholds, duplicate mounts, tab hiding, navigation, blocked consent, strict UUID validation, retries and server receipts using mocks. Reconcile role and device coverage after rollout before acting on conversion declines. Do not submit live tests or publish identifiers.
+
+**Directory measurement change with PR 278.** From deployment, all states exclude site navigation from directory availability, renders and visibility. Header and footer clicks still count. Named contacts and related guides register a render on first intersection or activation. Keep older render ratios separate. Older PostHog readiness, form and pageview counts following fast directory visits may also be incomplete because of the prior navigation burst. This measurement change applies even when the buyer layout is off.
+
+**Article measurement change with PR 278.** Across all markets, article links to other guides, named contacts and tracked resources register a render on first intersection or activation. Directory and generic contact offers still register at mount. Split render and exposure ratios at deployment. Pre-deployment PostHog counts after rapid guide navigation may be incomplete. The visibility threshold is unchanged. Ordinary table of contents links and section jumps now use resource_action with type toc or anchor. Older article_link_clicked totals can include jumps within the same guide.
+
+**Server receipt timing.** The website waits for the PostHog SDK’s immediate send, with a three-second request timeout and no analytics retries. A provider failure is logged separately and leaves the CRM outcome unchanged. Reconcile missing analytics against existing confirmations. Never resubmit a customer lead to recover an analytics event. An interrupted response can be confirmed later without a fresh form attempt. Keep such receipts separate from directly matched attempts.
 
 ## Optional Customer Session Attribution (version 1; not activated)
 
@@ -145,7 +151,7 @@ Pageview rules to know before building a funnel:
 
 - **In-site navigations were not recorded before the `history_change` fix.** Until it deployed, `instrumentation-client.ts` set `capture_pageview: true`, which sends a `$pageview` on full page loads only. Any `$pageview` funnel that spans that deploy date undercounts the earlier period.
 - **Query-string-only and hash-only changes do not send a `$pageview`.** The SDK compares `location.pathname`. `/contact-agent` to `/contact-agent?form=agent` is one pageview.
-- **`$current_url` and `$referrer` never reach PostHog.** `sanitizePostHogBeforeSendEvent` replaces them with the path-only `$pathname` and `$referring_path`. `$referring_path` is taken from `document.referrer`, so it stays at the session's original value on in-site navigations. Use `$prev_pageview_pathname` for "which page did they come from".
+- **Page and referral fields.** The outgoing filter converts current and initial URLs on SDK events and person updates to registered public paths only. Internal referring paths use the same registry. External referrals retain a domain without a path. Use `$prev_pageview_pathname` for a previous in-site view when available. Unknown paths receive no homepage or campaign credit. The three reviewed guide PDFs are valid download destinations only. Their filenames are excluded from GA4 link counts.
 - **`$pageleave` is one per tab, not one per page.** On an in-site navigation the SDK attaches the leave data for the previous page to the next `$pageview` as `$prev_pageview_pathname` and `$prev_pageview_duration`. Expect far fewer `$pageleave` than `$pageview` events.
 - **Headless and automated browsers send nothing.** The SDK drops all events when `navigator.webdriver` is true or the user agent is a known bot.
 
@@ -477,23 +483,23 @@ Partner listing, recruiting, and internship flows are outside the Customer close
 
 First-touch and last-touch attribution are stored client-side and snapshotted onto `lead_conversion_created`.
 
-Allowed attribution keys:
+The snapshot accepts these fields only.
 
 - `utm_source`
 - `utm_medium`
 - `utm_campaign`
 - `utm_content`
 - `utm_term`
-- `gclid`
-- `gbraid`
-- `wbraid`
-- `fbclid`
-- `msclkid`
+- `utm_id`
 - `referrer_domain`
 - `landing_page_path`
 - `captured_at`
 
-Do not send raw landing URLs with query strings.
+The [campaign registry](../../lib/analytics/campaign.ts) validates each field separately. It accepts public content slugs and reviewed marketing codes for campaign names and IDs. A keyword must be an approved topic. Never add contact information, a per-person identifier, a search phrase supplied by a visitor, a click ID or an arbitrary tracking token. Repeated keys lose that dimension even when they differ only by case or URL encoding.
+
+First touch is the initial eligible landing. A new external referral or approved campaign can replace last touch on another document. Internal links, untagged direct returns and query edits leave it intact. The server and chat adapter validate the stored snapshots again. This has no effect on lead routing or payment.
+
+PostHog event and `$session_entry_utm_*` fields use the original session acquisition. A second external campaign in that session can change the last touch without changing the session source. A new untagged session clears all six event fields. Keep the SDK's automatic campaign and referrer persistence off. On SDK upgrades, recheck the `$client_session_props` cache, cookies, flag requests, session rotation, grant and withdrawal. Session entry for form joins still uses a registered path. The site sends only the origin in same-origin referrer headers, so full-document internal referrals may lose path detail. Client-side navigation still has an in-memory previous path.
 
 ## Privacy Guardrails
 

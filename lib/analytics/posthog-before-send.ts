@@ -3,6 +3,7 @@ import {
   sanitizeAnalyticsProperties,
   sanitizeExceptionProperties,
   safePath,
+  safeReferrerDomain,
 } from '@/lib/analytics/sanitizer';
 
 const PRODUCTION_POSTHOG_HOSTS = new Set(['www.veteranpcs.com', 'veteranpcs.com']);
@@ -27,23 +28,34 @@ export function shouldInitializePostHog(
   return enableLocalCapture && LOCAL_POSTHOG_HOSTS.has(normalizedHost);
 }
 
-/** SDK person updates live beside properties, so they need their own privacy pass. */
-function sanitizePersonUpdate(value: unknown): Record<string, unknown> {
+// Normalize before the final sanitizer, including SDK person changes that live
+// outside properties. Never turn a search engine's path into a site route.
+function routeProperties(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   const properties = { ...value as Record<string, unknown> };
-  const urlFields = {
-    $current_url: '$pathname',
-    $initial_current_url: '$initial_pathname',
-    $referrer: '$referring_path',
-    $initial_referrer: '$initial_referring_path',
-  } as const;
-  for (const [urlKey, pathKey] of Object.entries(urlFields)) {
-    const path = safePath(properties[urlKey] ?? properties[pathKey]);
-    delete properties[urlKey];
-    delete properties[pathKey];
-    if (path) properties[pathKey] = path;
+  for (const prefix of ['$', '$initial_']) {
+    for (const [source, target] of [['current_url', 'pathname'], ['referrer', 'referring_path']] as const) {
+      const urlKey = prefix + source;
+      const pathKey = prefix + target;
+      if (!(urlKey in properties)) continue;
+      const raw = properties[urlKey];
+      const path = safePath(raw);
+      delete properties[urlKey];
+      delete properties[pathKey];
+      if (path) properties[pathKey] = path;
+      if (source === 'referrer' && !path) {
+        const domain = safeReferrerDomain(raw);
+        const key = prefix + 'referring_domain';
+        // The SDK may already have the session source on internal navigations.
+        if (domain && domain !== 'veteranpcs.com' && !(key in properties)) properties[key] = domain;
+      }
+    }
   }
-  return sanitizeAnalyticsProperties(properties);
+  return properties;
+}
+
+function sanitizePersonUpdate(value: unknown) {
+  return sanitizeAnalyticsProperties(routeProperties(value));
 }
 
 export function sanitizePostHogBeforeSendEvent(
@@ -55,15 +67,7 @@ export function sanitizePostHogBeforeSendEvent(
   const originalProperties = event.properties as Record<string, unknown> | undefined;
   if (!originalProperties && event.event === '$exception') return null;
 
-  const properties = { ...originalProperties };
-  const currentPath = safePath(properties.$current_url);
-  const referrerPath = safePath(properties.$referrer);
-
-  delete properties.$current_url;
-  delete properties.$referrer;
-  delete properties.$initial_current_url;
-  delete properties.$initial_referrer;
-
+  const properties = routeProperties(originalProperties);
   const cleanProperties = event.event === '$exception'
     ? sanitizeExceptionProperties(properties)
     : sanitizeAnalyticsProperties(properties);
@@ -76,8 +80,6 @@ export function sanitizePostHogBeforeSendEvent(
     ...(event.$set_once ? { $set_once: sanitizePersonUpdate(event.$set_once) } : {}),
     properties: {
       ...cleanProperties,
-      ...(currentPath ? { $pathname: currentPath } : {}),
-      ...(referrerPath ? { $referring_path: referrerPath } : {}),
       vpcs_visitor_id: visitorId,
     },
   };

@@ -1,3 +1,5 @@
+import { normalizeStateSlug } from '@/lib/states';
+import { buyerMarketEnabled } from '@/lib/blog/market-release';
 import type { ReactNode } from 'react';
 import TrackedCtaLink from '@/components/common/TrackedCtaLink';
 import {
@@ -29,7 +31,10 @@ export default async function AgentContactLink({
     ? resolvedAuthor
     : await resolveAuthor(authorInput);
 
-  const href = getAuthorContactHref(author, authorInput);
+  const market = normalizeStateSlug(stateSlug || state || '');
+  const fallback = market && buyerMarketEnabled(market) &&
+    (author.kind === 'fallback' || author.isLender);
+  const href = fallback ? '/' + market + '#agents' : getAuthorContactHref(author, authorInput);
 
   return (
     <TrackedCtaLink
@@ -45,10 +50,10 @@ export default async function AgentContactLink({
         pageType: 'blog_post',
         stateSlug,
         partnerType: 'agent',
-        partnerSalesforceId: salesforceId,
+        partnerSalesforceId: fallback ? undefined : salesforceId,
       }}
     >
-      {children}
+      {fallback ? 'browse local real estate agents' : children}
     </TrackedCtaLink>
   );
 }

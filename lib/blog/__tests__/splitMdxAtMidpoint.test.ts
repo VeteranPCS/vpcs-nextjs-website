@@ -28,6 +28,19 @@ describe('safe MDX promotion boundaries',()=>{
       expect(boundary<=start||boundary>=end).toBe(true);
     }
   });
+  it.each([
+    '| When | Cost |\n| --- | --- |\n| Move in | Fee |',
+    '<BahRateTable base="Fort Bliss" year="2025" />',
+  ])('keeps a worksheet and its sources together while retaining the old split on held pages (%s)', table => {
+    const intro = 'Include the deposit once. '.repeat(6).trim();
+    const caveat = 'Check your quote.\n\n*Source: your lender*';
+    const body = [paragraph, intro, table, caveat, '## Next steps', paragraph].join('\n\n');
+    expect(splitMdxAtMidpoint(body, false).first.endsWith(intro)).toBe(true);
+    const { first, second } = splitMdxAtMidpoint(body);
+    expect(first.endsWith([intro, table, caveat].join('\n\n'))).toBe(true);
+    expect(second.trimStart()).toMatch(/^## Next steps/);
+    expect(first + second).toBe(body);
+  });
   it('keeps short, unparseable and document-scoped content intact for after-body promotions',()=>{
     for(const body of ['## Short\n\nA short article.',`${paragraph}\n\n<Broken>${paragraph}`,`import X from './x'\n\n${paragraph}\n\n<X />`,`${paragraph}\n\n[link][scope]\n\n[scope]: /about`])expect(splitMdxAtMidpoint(body)).toEqual({first:body,second:''});
   });

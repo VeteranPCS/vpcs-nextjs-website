@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AgentForm from '@/components/ContactAgents/ContactAgent';
 import LenderForm from '@/components/ContactLender/ContactLender';
 import { navigateCustomerSuccess } from '@/lib/leads/customer-navigation';
+import { trackFormSubmitAttempted, trackFormValidationFailed } from '@/lib/analytics/client';
 import type { CustomerSubmitResponse } from '@/lib/leads/submission-outcome';
 
 vi.mock('@/components/Concierge', () => ({ useConcierge: () => ({ open: vi.fn() }) }));
@@ -23,6 +24,23 @@ function fill(contact: 'email' | 'phone' = 'email') {
 describe.each([['agent', AgentForm], ['lender', LenderForm]] as const)('%s customer interactions', (_kind, Form) => {
   beforeEach(() => { sessionStorage.clear(); vi.clearAllMocks(); });
   afterEach(cleanup);
+
+  it('treats conflicting selection as local validation and never dispatches an attempt', async () => {
+    const submit = vi.fn();
+    window.history.replaceState(null, '', '?state=alabama&state=georgia');
+    try {
+      render(<Form onSubmit={submit} derivedStateCode="AL" />);
+      fill();
+      await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
+      expect((await screen.findByRole('alert')).textContent).toContain('This contact link is invalid');
+      expect(trackFormValidationFailed).toHaveBeenCalledWith('contact_' + _kind, { selection: { type: 'invalid' } });
+      expect(trackFormSubmitAttempted).not.toHaveBeenCalled();
+      expect(submit).not.toHaveBeenCalled();
+      expect(input('firstName').value).toBe('Synthetic');
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
 
   it('focuses the summary, links to invalid fields, and never sends invalid data', async () => {
     const submit = vi.fn(); render(<Form onSubmit={submit} />);

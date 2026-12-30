@@ -3,7 +3,9 @@ import { MOCK_AGENT_ID, MOCK_LENDER_ID } from './partner-fixture-assets';
 
 export { MOCK_AGENT_ID, MOCK_LENDER_ID } from './partner-fixture-assets';
 
-const licensedStates = 'CO;TX;CA;VA;WA;FL';
+// Keep the default empty Alabama directory for sparse-coverage tests.
+const maxwellRoster = process.env.VPCS_BROWSER_FIXTURE === '1' && process.env.E2E_MAXWELL_ROSTER === '1';
+const licensedStates = 'CO;TX;CA;VA;WA;FL' + (maxwellRoster ? ';AL' : '');
 const baseAccount = {
     IsPersonAccount: true,
     Active_on_Website__pc: true,
@@ -17,7 +19,12 @@ const baseAccount = {
     Military_Status__pc: 'Veteran',
     Military_Service__pc: 'Army',
     Area_Assignments__r: {
-        records: [{
+        records: [...(maxwellRoster ? [{
+            Id: 'a01000000000002',
+            Name: 'Sample Montgomery assignment',
+            AA_Score__c: 100,
+            Area__r: { Name: 'Montgomery', State__c: 'AL' },
+        }] : []), {
             Id: 'a01000000000001',
             Name: 'Sample Colorado Springs assignment',
             AA_Score__c: 100,

@@ -119,6 +119,30 @@ describe('reader measurement v2', () => {
     expect(JSON.stringify(sdk.capture.mock.calls)).not.toMatch(/secret|private/);
   });
 
+  it('keeps desktop and mobile contents links and plain section jumps out of cross-article clicks', () => {
+    const root = document.querySelector('main')!;
+    root.innerHTML =
+      '<nav aria-label="Table of Contents"><a href="#private-heading">Read</a></nav>' +
+      '<details open><nav aria-label="Article contents"><a href="#private-heading">Read</a></nav></details>' +
+      '<a href="#private-heading">Skip to details</a>';
+    const view = committedView()!;
+    cleanup = observeJourney(root, view);
+    root.querySelectorAll('a').forEach(link => threshold(link, 1));
+    vi.advanceTimersByTime(1000);
+    root.querySelectorAll('a').forEach(click);
+    const items = [
+      { resource_type: 'toc', placement: 'sidebar' },
+      { resource_type: 'toc', placement: 'mobile' },
+      { resource_type: 'anchor', placement: 'mdx_body' },
+    ];
+    expect(events('resource_action')).toMatchObject(items);
+    expect(events('resource_visible')).toMatchObject(items);
+    expect(events('article_link_clicked')).toHaveLength(0);
+    expect(events('cta_rendered')).toHaveLength(0);
+    expect(events('article_view_ready')).toHaveLength(1);
+    expect(JSON.stringify(sdk.capture.mock.calls)).not.toContain('private-heading');
+  });
+
   it('tracks only deliberate map activity and keeps text list exposure separate', () => {
     const root = document.querySelector('main')!;
     root.innerHTML = ['map','list'].map(surface =>
@@ -143,8 +167,84 @@ describe('reader measurement v2', () => {
     expect(events('directory_ready')).toMatchObject([
       { partner_type: 'agent', results_available: true }, { partner_type: 'lender', results_available: false },
     ]);
-    expect(events('cta_rendered')[0]).toMatchObject({ target_type: 'named_contact', professional_key: expect.any(String) });
+    expect(events('cta_rendered')).toMatchObject([{ target_type: 'contact' }]);
+    threshold(document.querySelector('a')!, .5);
+    expect(events('cta_rendered')[1]).toMatchObject({ target_type: 'named_contact', professional_key: expect.any(String) });
     expect(JSON.stringify(sdk.capture.mock.calls)).not.toMatch(/hidden|private/);
+  });
+
+  it('keeps navigation and long rosters out of the initial legacy directory burst without losing clicks', async () => {
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', '');
+    history.replaceState(null, '', '/colorado');
+    document.body.innerHTML =
+      '<a data-journey-id="header_desktop_find_agent" href="/contact-agent?id=selection">Agent</a>' +
+      ['mobile', 'desktop'].map(position => ['alabama', 'georgia', 'colorado'].map(state =>
+        '<a data-journey-id="footer_location_state" data-journey-position="footer_locations_' + position +
+        '" href="/' + state + '">State</a>').join('')).join('') +
+      Array.from({ length: 150 }, (_, i) =>
+        '<a data-journey-id="state_lender_card_contact" href="/contact-lender?id=sample' + i + '">Contact</a>').join('') +
+      '<a data-journey-id="state_related_guide" href="/blog/alabama-military-bases">Guide</a>';
+    cleanup = observeJourney(document, committedView()!, 'colorado');
+    expect(events('directory_ready')).toMatchObject([
+      { partner_type: 'agent', results_available: false }, { partner_type: 'lender', results_available: true },
+    ]);
+    expect(events('cta_rendered')).toHaveLength(0);
+    const menu = document.querySelector<HTMLAnchorElement>('[data-journey-id="footer_location_state"]')!;
+    expect(clickFields({ currentTarget: menu, metaKey: false, ctrlKey: false, shiftKey: false, button: 0 }))
+      .toMatchObject({ cta_id: 'footer_location_state', destination_path: '/alabama' });
+    const middle = new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true });
+    middle.preventDefault();
+    menu.dispatchEvent(middle);
+    expect(events('cta_clicked')).toMatchObject([{ cta_id: 'footer_location_state', new_tab: true }]);
+    const card = document.querySelector('[data-journey-id="state_lender_card_contact"]')!;
+    click(card);
+    threshold(card, 1);
+    vi.advanceTimersByTime(1000);
+    expect(events('cta_rendered')).toMatchObject([{ cta_id: 'state_lender_card_contact' }]);
+    expect(events('cta_visible')).toHaveLength(1);
+    expect(JSON.stringify(sdk.capture.mock.calls)).not.toMatch(/selection|sample/);
+    history.pushState(null, '', '/contact-lender');
+    document.body.innerHTML = '<a data-journey-id="next_route" href="/alabama">Next</a>';
+    await Promise.resolve();
+    expect(events('cta_rendered')).toHaveLength(1);
+  });
+
+  it('defers article lists while preserving instant offers, keyboard clicks, jumps and visibility', () => {
+    const root = document.querySelector('main')!;
+    root.innerHTML =
+      '<a href="/georgia#agents">Browse</a><a href="/contact-agent">Contact</a>' +
+      '<a href="/contact-lender?id=private">Lender</a>' +
+      '<a data-journey-id="blog_jump" href="#buyer-help">Jump</a>' +
+      '<a href="/blog/army-bases-in-georgia">Read</a>' +
+      Array.from({ length: 150 }, (_, i) =>
+        '<a data-journey-id="guide_' + i + '" href="/blog/alabama-military-bases">Read</a>').join('');
+    cleanup = observeJourney(root, committedView()!);
+    expect(events('cta_rendered')).toMatchObject([{ target_type: 'directory' }, { target_type: 'contact' }]);
+    const [, , lender, jump, guide] = root.querySelectorAll('a');
+    // Keyboard activation is a click with detail zero, possibly before the
+    // first intersection callback. Delegation must still report the render.
+    click(guide!);
+    threshold(guide!, .1);
+    expect(events('article_link_clicked')).toMatchObject([{
+      cta_instance_id: events('cta_rendered')[2].cta_instance_id, destination_path: '/blog/army-bases-in-georgia',
+    }]);
+    const middle = new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true });
+    middle.preventDefault();
+    jump!.dispatchEvent(middle);
+    threshold(jump!, .1);
+    expect(events('cta_clicked')).toMatchObject([{
+      cta_instance_id: events('cta_rendered')[3].cta_instance_id, target_type: 'resource', new_tab: true,
+    }]);
+    threshold(lender!, .49);
+    vi.advanceTimersByTime(1000);
+    expect(events('cta_visible')).toHaveLength(0);
+    threshold(lender!, .5);
+    vi.advanceTimersByTime(1000);
+    expect(events('cta_visible')).toMatchObject([{
+      cta_instance_id: events('cta_rendered')[4].cta_instance_id, target_type: 'named_contact',
+    }]);
+    expect(events('cta_rendered')).toHaveLength(5);
+    expect(JSON.stringify(sdk.capture.mock.calls)).not.toContain('private');
   });
 
   it('pauses active seconds after idle or tab hide', () => {
@@ -163,6 +263,38 @@ describe('reader measurement v2', () => {
 });
 
 describe('optional form bridge', () => {
+  it.each(['agent', 'lender'] as const)('records only validated %s state and choice per step', role => {
+    const path = '/contact-' + role;
+    const name = role === 'agent' ? 'contact_agent' : 'contact_lender';
+    history.replaceState(null, '', path + '/?state=AL&id=001AA0000000001&fn=Sample');
+    const view = committedView()!;
+    const meter = measureForm(view, name)!;
+    expect(events('form_ready')[0]).toMatchObject({
+      partner_type: role, destination_state: 'alabama', target_type: 'named_contact',
+    });
+    expect(JSON.stringify(events('form_ready'))).not.toMatch(/001AA|Sample|[?]|&id=/);
+    history.replaceState(null, '', path + '?state=invalid');
+    meter.start();
+    expect(events('form_input_started')).toHaveLength(0);
+    history.replaceState(null, '', path + '?state=Georgia');
+    measureForm(view, name)?.start();
+    meter.start();
+    expect(events('form_ready')).toHaveLength(1);
+    expect(events('form_input_started')).toHaveLength(1);
+    expect(events('form_input_started')[0]).toMatchObject({
+      destination_state: 'georgia', target_type: 'contact', form_instance_id: events('form_ready')[0].form_instance_id,
+    });
+  });
+
+  it('does not copy a prior address, infer a state or accept stale form callbacks', () => {
+    history.replaceState(null, '', '/contact-agent');
+    const meter = measureForm(committedView()!, 'contact_agent')!;
+    expect(events('form_ready')[0]).not.toHaveProperty('destination_state');
+    history.replaceState(null, '', '/contact-lender?state=AL');
+    meter.start();
+    expect(events('form_input_started')).toHaveLength(0);
+  });
+
   it.each(['contact_agent','contact_lender'] as const)('keeps one %s instance and distinct attempts until confirmed', formId => {
     history.replaceState(null, '', '/' + formId.replace('_','-'));
     const meter = measureForm(committedView()!, formId)!;

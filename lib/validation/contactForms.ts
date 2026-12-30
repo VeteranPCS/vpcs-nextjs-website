@@ -1,7 +1,7 @@
 import * as yup from 'yup';
 import { z } from 'zod';
 import { US_STATE_CODES } from '@/constants/usStates';
-import { normalizeStateCode } from '@/lib/states';
+import { invalidContactLink, parseContactSelection } from '@/lib/leads/contact-selection';
 
 export const CUSTOMER_LIMITS = { name: 120, email: 200, location: 255, notes: 5000 } as const;
 const maxMessage = (max: number) => `Use ${max} characters or fewer.`;
@@ -104,7 +104,9 @@ export async function validateCustomerWebsiteForm(raw: unknown, formId: 'contact
   }
   const data = { ...raw } as Record<string, unknown>;
   // Preserve the service's deep-link state precedence and old query-only payloads.
-  data.state = normalizeStateCode(new URLSearchParams(queryString).get('state')) ?? data.state;
+  const selection = parseContactSelection(queryString, formId === 'contact_agent' ? 'agent' : 'lender');
+  if (!selection) return { ok: false as const, fieldErrors: { selection: invalidContactLink } };
+  data.state = selection.state ?? data.state;
   const fieldErrors: Record<string, string> = {};
   for (const field of CUSTOMER_FIELDS) {
     if (data[field] != null && typeof data[field] !== 'string') fieldErrors[field] = 'Enter a text value.';
@@ -113,7 +115,7 @@ export async function validateCustomerWebsiteForm(raw: unknown, formId: 'contact
   try {
     const schema = formId === 'contact_agent' ? contactAgentClientSchema : contactLenderClientSchema;
     const normalized = await schema.validate(data, { abortEarly: false });
-    return { ok: true as const, data: normalized };
+    return { ok: true as const, data: normalized, query: selection.query };
   } catch (error) {
     if (!(error instanceof yup.ValidationError)) throw error;
     for (const issue of error.inner) {

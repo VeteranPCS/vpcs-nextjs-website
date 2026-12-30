@@ -9,6 +9,7 @@ import type { ResolvedAuthor } from '@/lib/blog/types';
 import type { TocHeading } from '@/lib/blog/mdx';
 import TrackedCtaLink from '@/components/common/TrackedCtaLink';
 import { blogContactTracking, blogGuideTracking, internalBlogHref } from '@/lib/blog/contact-link';
+import TableFrame from '@/components/BlogDetails/StephArticle/TableFrame';
 import { isProductionSalesforceRuntime } from '@/lib/salesforce/environment.mjs';
 
 function isExternal(href: string): boolean {
@@ -77,14 +78,14 @@ export const mdxComponents: MDXComponents = {
       />
     ),
     hr: () => <hr className="my-8 border-[#E5E5E5]" />,
-    table: (props) => (
-      <div className="my-6 overflow-x-auto">
-        <table
-          className="roboto w-full border-collapse text-left text-sm md:text-base"
-          {...props}
-        />
-      </div>
-    ),
+    table: (props: ComponentProps<'table'> & { 'data-comparison'?: string }) => {
+      const table = (
+        <table className="roboto w-full border-collapse text-left text-sm md:text-base" {...props} />
+      );
+      return props['data-comparison']
+        ? <TableFrame label={props['aria-label'] ?? 'Comparison'}>{table}</TableFrame>
+        : <div className="my-6 overflow-x-auto">{table}</div>;
+    },
     thead: (props) => <thead className="bg-accent-blue text-white" {...props} />,
     tbody: (props) => (
       <tbody
@@ -93,14 +94,17 @@ export const mdxComponents: MDXComponents = {
       />
     ),
     tr: (props) => <tr className="border-b border-[#E5E5E5]" {...props} />,
-    th: (props) => (
-      <th
-        className="px-4 py-3 font-bold text-white text-left align-top"
-        {...props}
-      />
+    th: ({ children, ...props }: ComponentProps<'th'> & { 'data-column'?: string }) => (
+      <th className="px-4 py-3 font-bold text-white text-left align-top" {...props}>
+        {props['data-column'] && <span aria-hidden="true">{props['data-column']}</span>}
+        {children}
+      </th>
     ),
-    td: (props) => (
-      <td className="px-4 py-3 align-top leading-6" {...props} />
+    td: ({ children, ...props }: ComponentProps<'td'> & { 'data-column'?: string }) => (
+      <td className="px-4 py-3 align-top leading-6" {...props}>
+        {props['data-column'] && <span aria-hidden="true">{props['data-column']}</span>}
+        {children}
+      </td>
     ),
     a: ({ href, children, ...rest }) => {
       const target = internalBlogHref(href ?? '', isProductionSalesforceRuntime()) ?? href ?? '#';
@@ -181,6 +185,7 @@ export function createBlogMdxComponents({
       return (
         <h2
           id={heading?.id}
+          tabIndex={heading ? -1 : undefined}
           className="scroll-mt-28 text-2xl md:text-3xl font-bold text-[#212529] mt-8 mb-3"
           {...props}
         >

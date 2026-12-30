@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { sendGTMEvent } from "@next/third-parties/google";
+import { sendGTMEvent } from "@/lib/analytics/google-event";
 import type { StateList } from '@/services/stateService';
 import { clientAreaService, type AreaAssignment } from '@/services/clientAreaService';
 import { clientStateService } from '@/services/clientStateService';

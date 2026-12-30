@@ -5,8 +5,8 @@ import { assertNoOverflow, fixtureImpact, interceptTelemetry } from './helpers';
 test.use({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36' });
 
 const FLAG = 'desktop-contact-agent-v2';
-const selectedAgent = { id: 'E2EAGENT0000001', name: 'Fixture Agent', photo: null, service: 'Army Veteran', brokerage: 'Fixture Realty' };
-const selectedUrl = '/contact-agent?form=agent&fn=Fixture&id=E2EAGENT0000001&state=texas';
+const selectedAgent = { id: '001E2EAGENT0001', name: 'Fixture Agent', photo: null, service: 'Army Veteran', brokerage: 'Fixture Realty' };
+const selectedUrl = '/contact-agent?form=agent&fn=Fixture&id=001E2EAGENT0001&state=texas';
 const variantSelector = '[data-contact-agent-variant]';
 const localCapture = process.env.E2E_POSTHOG_LOCAL_CAPTURE === '1';
 const requiresLocalCapture = () => test.skip(!localCapture, 'Requires explicit local PostHog capture');
@@ -254,7 +254,7 @@ for (const arm of ['test', 'control'] as const) {
     await page.setViewportSize({ width: 780, height: viewport.height });
     await expect(heading(page)).toBeVisible();
     await page.setViewportSize(viewport);
-    await navigateToSelection(page, '/contact-agent?form=agent&fn=Bravo&id=E2EAGENT0000002&state=florida');
+    await navigateToSelection(page, '/contact-agent?form=agent&fn=Bravo&id=001E2EAGENT0002&state=florida');
     await expect(heading(page)).toContainText('Contact Bravo');
     await expect(page.locator('[data-selected-agent-panel]')).toHaveCount(0);
     expect(telemetry.starts()).toHaveLength(0);

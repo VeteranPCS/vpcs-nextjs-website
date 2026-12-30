@@ -1,7 +1,7 @@
 "use client";
 import type { LeadSubmissionFields } from '@/lib/leads/captcha-types';
 import { LeadCaptcha } from '@/components/common/LeadCaptcha';
-import { useState, useEffect } from 'react';
+import { useRef, useEffect } from 'react';
 import { useForm, Resolver } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import HowDidYouHearAboutUs from '@/components/GetListedLenders/HowDidYouHearAboutUs';
@@ -22,12 +22,13 @@ import type { CustomerSubmitResponse } from '@/lib/leads/submission-outcome';
 interface ContactFormProps {
   onSubmit: (data: ContactLenderFormData & LeadSubmissionFields) => Promise<CustomerSubmitResponse> | void;
   derivedStateCode?: string | null;
+  lenderName?: string;
 }
 
 // Define form errors type
 type FormErrors = Partial<Record<keyof ContactLenderFormData, { message?: string }>>;
 
-const ContactLenderForm: React.FC<ContactFormProps> = ({ onSubmit, derivedStateCode }) => {
+const ContactLenderForm: React.FC<ContactFormProps> = ({ onSubmit, derivedStateCode, lenderName = 'Us' }) => {
   const { open: openConcierge } = useConcierge();
 
   const handleConciergeCta = () => {
@@ -65,9 +66,15 @@ const ContactLenderForm: React.FC<ContactFormProps> = ({ onSubmit, derivedStateC
 
   const { ref: honeypotRef, getSpamFields } = useHoneypot();
 
+  // A previous lender's deep-link state must not become a manual selection.
+  const stateFromLink = useRef(false);
   useEffect(() => {
     if (derivedStateCode) {
       setValue('state', derivedStateCode, { shouldValidate: true });
+      stateFromLink.current = true;
+    } else if (stateFromLink.current) {
+      setValue('state', '');
+      stateFromLink.current = false;
     }
   }, [derivedStateCode, setValue]);
 
@@ -85,14 +92,6 @@ const ContactLenderForm: React.FC<ContactFormProps> = ({ onSubmit, derivedStateC
       <span id={`${fieldName}-error`} className="text-error">{error.message}</span>
     ) : null;
   };
-
-  const [lenderName, setLenderName] = useState('Us');
-
-  useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const lenderFirstName = urlParams.get('fn') || 'Us';
-    setLenderName(lenderFirstName);
-  }, [])
 
   return (
     <div className="md:py-12 py-4 md:px-0 px-5">
