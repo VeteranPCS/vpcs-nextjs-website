@@ -6,6 +6,29 @@ test.beforeEach(async ({ page }) => {
   await interceptTelemetry(page);
 });
 
+test('directory links reach both roles and long agent names stay inside the card', async ({ page }) => {
+  await page.goto('/colorado#lenders');
+  await expect(page.locator('#lenders')).toBeInViewport();
+  for (const role of ['agent', 'lender']) {
+    await page.locator(`[data-journey-id="directory_jump_${role}"]`).click();
+    await expect(page).toHaveURL(url => url.hash === '#' + role + 's');
+    await expect(page.locator('#' + role + 's')).toBeInViewport();
+  }
+
+  const name = page.locator('[data-journey-id="state_agent_card_contact"][data-journey-position="card_heading"] h3').first();
+  await expect(name).toBeVisible();
+  await name.evaluate(el => { el.textContent = 'Avery VeryLongUnbrokenFamilyNameForWrapping'; });
+  for (const width of [320, 360, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => name.evaluate(el => {
+      const card = el.closest('div.flex');
+      return !!card && el.scrollWidth <= el.clientWidth + 1 &&
+        el.getBoundingClientRect().right <= card.getBoundingClientRect().right + 1;
+    })).toBe(true);
+    await assertNoOverflow(page);
+  }
+});
+
 test('each comparison preserves its headers, final value and image on small screens', async ({ page }, info) => {
   for (const slug of ['alabama-military-bases', 'army-bases-in-alabama']) {
     await page.goto('/blog/' + slug);

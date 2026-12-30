@@ -159,7 +159,7 @@ const StatePageCityAgents = ({ city, agent_data, state }: Props) => {
                       <Button buttonText="Contact Now" />
                     </Link>
                   </div>
-                  <div className="md:pl-10 pl-4">
+                  <div className="min-w-0 [overflow-wrap:anywhere] md:pl-10 pl-4">
                     <div>
                       <Link
                         href={contactHref}
