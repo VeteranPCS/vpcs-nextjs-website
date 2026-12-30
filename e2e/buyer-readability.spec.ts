@@ -156,7 +156,8 @@ async function checkDirectory(page: Page, state: string, width: number) {
   });
   await expect(guides).toBeInViewport();
   // Font metrics decide whether the links wrap at 430px. Measure the same
-  // 6px clearance used by ConciergeWidget. At 480px require a direct overlap.
+  // 6px clearance used by ConciergeWidget. At 454px even the widest tested
+  // row fits and the narrowest row reaches the launcher’s hit area.
   const geometry = await guides.evaluate((link, selector) => {
     const guide = link.getBoundingClientRect();
     const box = document.querySelector(selector)!.getBoundingClientRect();
@@ -171,7 +172,7 @@ async function checkDirectory(page: Page, state: string, width: number) {
     };
   }, launcherSelector);
   if (state === 'alabama') console.log('Directory overlap', test.info().project.name, width, JSON.stringify(geometry));
-  if (width === 480) expect(geometry.directHit).toBe(true);
+  if (width === 454) expect(geometry.directHit).toBe(true);
   if (geometry.needsClearance) {
     await expect(launcher).toBeHidden();
     await expect(launcher).toHaveAttribute('data-clear-buyer-controls', '');
@@ -205,7 +206,7 @@ async function checkDirectory(page: Page, state: string, width: number) {
 }
 
 // Wrapped link, wrap boundary, direct launcher overlap and tablet layout.
-for (const [state, width] of [['georgia', 390], ['alabama', 430], ['alabama', 480], ['florida', 768]] as const) {
+for (const [state, width] of [['georgia', 390], ['alabama', 430], ['alabama', 454], ['florida', 768]] as const) {
   test(`the launcher clears the ${state} map and its PCS guides link works at ${width}px`, async ({ page, browserName }) => {
     // On Linux the old Firefox sequence snapped back on 7 of 30 visits.
     // All ten fresh visits per Firefox project must pass. No failure is retried.
