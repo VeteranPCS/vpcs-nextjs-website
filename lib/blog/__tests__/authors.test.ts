@@ -33,6 +33,10 @@ vi.mock('@/services/api', () => ({
 
 import { salesForceAPIWithRefresh } from '@/services/api';
 import { resolveAuthor } from '@/lib/blog/authors';
+import AgentCTA from '@/components/Blog/mdx/AgentCTA';
+import AuthorByline from '@/components/Blog/AuthorByline';
+import * as trackedLink from '@/components/common/TrackedCtaLink';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 const AGENT_ID = '001AGENT0000001';
 const LENDER_ID = '001LENDER000001';
@@ -175,6 +179,43 @@ describe('resolveAuthor', () => {
     expect(author.kind).toBe('fallback');
     expect(author.name).toBe('VeteranPCS');
     expect(author.contactHref).toBe('/contact-agent');
+    expect(salesForceAPIWithRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['agent', 'lender'] as const)('matches named %s card metadata to its actual form', async role => {
+    const id = role === 'agent' ? AGENT_ID : LENDER_ID;
+    const record = account({ Id: id, AccountId_15__c: id, isAgent__pc: role === 'agent', isLender__pc: role === 'lender' });
+    vi.mocked(salesForceAPIWithRefresh).mockResolvedValueOnce(queryResponse([record]) as never);
+    const tracked = vi.spyOn(trackedLink, 'default');
+    const input = { salesforceId: id, stateSlug: 'nebraska' };
+    const resolvedAuthor = await resolveAuthor(input);
+    const card = await AgentCTA({ ...input, contentSlug: 'offutt-afb-pcs-guide-2025', resolvedAuthor });
+    const html = renderToStaticMarkup(await AuthorByline(card.props.children.props));
+    expect(html).toContain(`data-journey-intent="contact_${role}"`);
+    expect(tracked.mock.calls[0]?.[0]).toMatchObject({
+      href: `/contact-${role}?form=${role}&fn=Test&id=${id}&state=nebraska`,
+      cta: { ctaId: 'blog_author_contact', ctaPosition: 'author_card', partnerType: role, ctaIntent: `contact_${role}` },
+    });
+    expect(salesForceAPIWithRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['nebraska', 'offutt-afb-pcs-guide-2025', 'NE', '/contact-agent?form=agent&amp;state=nebraska'],
+    ['louisiana', 'pcs-to-fort-polk-2026-guide', 'Louisiana', '/contact-agent?form=agent&amp;state=louisiana'],
+    ['alabama,georgia', 'pcs-to-fort-benning-2026-guide', 'georgia', '#buyer-help'],
+    ['georgia', 'pcs-to-fort-benning-2026-guide', 'georgia', '/contact-agent'],
+    ['', 'air-university-maxwell-afb-rent-or-buy', 'alabama', '/contact-agent'],
+    ['all', 'unrelated-guide', 'nebraska', '/contact-agent'],
+    ['all', 'offutt-afb-pcs-guide-2025', 'florida', '/contact-agent'],
+  ])('routes a missing professional on %s / %s / %s safely', async (markets, contentSlug, state, href) => {
+    vi.stubEnv('NEXT_PUBLIC_BUYER_MARKETS', markets);
+    vi.mocked(salesForceAPIWithRefresh).mockResolvedValueOnce(queryResponse([]) as never);
+    const card = await AgentCTA({ salesforceId: AGENT_ID, contentSlug, state });
+    const html = renderToStaticMarkup(await AuthorByline(card.props.children.props));
+    expect(html).toContain(`href="${href}"`);
+    expect(html).toContain('data-journey-id="blog_author_fallback_contact"');
+    expect(html).toContain('data-journey-position="author_card"');
+    expect(html).not.toContain(AGENT_ID);
     expect(salesForceAPIWithRefresh).toHaveBeenCalledTimes(1);
   });
 
