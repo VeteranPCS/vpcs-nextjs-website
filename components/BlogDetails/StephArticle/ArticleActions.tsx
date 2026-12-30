@@ -1,6 +1,7 @@
 'use client';
 import Image from 'next/image';
-import { useEffect, useId, useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useId, useRef, useState } from 'react';
 import LeadCaptureDialog from '@/components/redesign/LeadCaptureDialog';
 import type { TocHeading } from '@/lib/blog/mdx';
 import styles from './StephArticle.module.css';
@@ -9,9 +10,24 @@ export function ArticleCapture({ kind='newsletter', button='Subscribe', compact=
   return <div className={`${styles.capture} ${compact ? styles.compactCapture : ''}`}><label htmlFor={id} className={styles.srOnly}>Email address</label><input id={id} value={email} onChange={event=>setEmail(event.target.value)} type="email" autoComplete="email" maxLength={200} placeholder="Enter your email address"/><LeadCaptureDialog key={email} kind={kind} initialEmail={email} triggerLabel={button} className={styles.button}/></div>;
 }
 export function ArticleToc({ headings, mobile=false }: { headings:TocHeading[]; mobile?:boolean }) {
+  const disclosure = useRef<HTMLDetailsElement>(null);
   if (!headings.length) return null;
-  const list=<ol>{headings.map(heading=><li key={heading.id}><a href={`#${heading.id}`}>{heading.text}</a></li>)}</ol>;
-  return mobile ? <details className={styles.mobileToc}><summary>Table of Contents</summary><nav aria-label="Article contents">{list}</nav></details> : <nav className={styles.desktopToc} aria-label="Table of Contents"><h2>Table of Contents</h2>{list}</nav>;
+  // Next needs a router history entry to restore this article after a reader follows another link.
+  const list = <ol>{headings.map(({ id, text }) => (
+    <li key={id}>
+      <Link href={`#${id}`} prefetch={false} onNavigate={event => {
+        // Returning to this page restores the scroll offset with the mobile list closed.
+        if (disclosure.current) disclosure.current.open = false;
+        const target = document.getElementById(id);
+        target?.focus({ preventScroll: true });
+        if (target && window.location.hash === `#${id}`) {
+          event.preventDefault();
+          target.scrollIntoView();
+        }
+      }}>{text}</Link>
+    </li>
+  ))}</ol>;
+  return mobile ? <details ref={disclosure} className={styles.mobileToc}><summary>Table of Contents</summary><nav aria-label="Article contents">{list}</nav></details> : <nav className={styles.desktopToc} aria-label="Table of Contents"><h2>Table of Contents</h2>{list}</nav>;
 }
 export function ArticleShare({ title, url, image }: { title:string; url:string; image:string }) {
   const encoded=encodeURIComponent(url), text=encodeURIComponent(title);

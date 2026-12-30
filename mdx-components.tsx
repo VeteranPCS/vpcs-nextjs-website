@@ -185,6 +185,7 @@ export function createBlogMdxComponents({
       return (
         <h2
           id={heading?.id}
+          tabIndex={heading ? -1 : undefined}
           className="scroll-mt-28 text-2xl md:text-3xl font-bold text-[#212529] mt-8 mb-3"
           {...props}
         >
