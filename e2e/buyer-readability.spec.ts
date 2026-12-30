@@ -155,7 +155,29 @@ async function checkDirectory(page: Page, state: string, width: number) {
     window.scrollTo({ top: bottom - innerHeight + 40, behavior: 'instant' });
   });
   await expect(guides).toBeInViewport();
-  if (width === 430) await expect(launcher).toBeHidden();
+  // Font metrics decide whether the links wrap at 430px. Measure the same
+  // 6px clearance used by ConciergeWidget. At 480px require a direct overlap.
+  const geometry = await guides.evaluate((link, selector) => {
+    const guide = link.getBoundingClientRect();
+    const box = document.querySelector(selector)!.getBoundingClientRect();
+    const x = guide.right - 4;
+    const y = guide.top + guide.height / 2;
+    return {
+      guide: [guide.left, guide.top, guide.right, guide.bottom],
+      launcher: [box.left, box.top, box.right, box.bottom],
+      needsClearance: guide.right >= box.left - 6 && guide.left <= box.right + 6 &&
+        guide.bottom >= box.top - 6 && guide.top <= box.bottom + 6,
+      directHit: x > box.left && x < box.right && y > box.top && y < box.bottom,
+    };
+  }, launcherSelector);
+  if (state === 'alabama') console.log('Directory overlap', test.info().project.name, width, JSON.stringify(geometry));
+  if (width === 480) expect(geometry.directHit).toBe(true);
+  if (geometry.needsClearance) {
+    await expect(launcher).toBeHidden();
+    await expect(launcher).toHaveAttribute('data-clear-buyer-controls', '');
+  } else {
+    await expect(launcher).toBeVisible();
+  }
   await expect.poll(() => guides.evaluate(el => {
     const rect = el.getBoundingClientRect();
     return el.contains(document.elementFromPoint(rect.right - 4, rect.top + rect.height / 2));
@@ -182,8 +204,8 @@ async function checkDirectory(page: Page, state: string, width: number) {
   await assertNoOverflow(page);
 }
 
-// Wrapped link, single-row link under the launcher, and tablet layout.
-for (const [state, width] of [['georgia', 390], ['alabama', 430], ['florida', 768]] as const) {
+// Wrapped link, wrap boundary, direct launcher overlap and tablet layout.
+for (const [state, width] of [['georgia', 390], ['alabama', 430], ['alabama', 480], ['florida', 768]] as const) {
   test(`the launcher clears the ${state} map and its PCS guides link works at ${width}px`, async ({ page, browserName }) => {
     // On Linux the old Firefox sequence snapped back on 7 of 30 visits.
     // All ten fresh visits per Firefox project must pass. No failure is retried.
