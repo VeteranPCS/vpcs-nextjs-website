@@ -1,5 +1,5 @@
 {
-  "contentHash": "72383c6b8035677753ea8366855beaab4ebcb9f50aedd95eb945549909511ecc",
+  "contentHash": "0750a0799aa94ddf725c87a950535f49786431d4f5a805bc94abdd132a7b4ee9",
   "totalPosts": 447,
   "byComponent": {
     "Financial Guidance": [
@@ -936,6 +936,8 @@
       "best-neighborhoods-redstone-arsenal-military",
       "buying-a-home-montgomery-alabama-va-loan",
       "buying-a-home-near-coast-guard-mobile-alabama",
+      "huntsville-housing-market-2026-military-buyer",
+      "huntsville-redstone-bah-2026-buy-vs-rent",
       "pcs-redstone-arsenal-huntsville-guide",
       "pcs-to-fort-rucker-2026-guide",
       "pcs-to-maxwell-afb-montgomery-2026-guide",
@@ -1321,10 +1323,10 @@
     ]
   },
   "stateCoverage": {
-    "resolved": 291,
+    "resolved": 293,
     "bySource": {
       "author-state-slug": 3,
-      "frontmatter-state-slug": 268,
+      "frontmatter-state-slug": 270,
       "slug-heuristic": 19,
       "state-map-post": 1
     },
@@ -1344,7 +1346,6 @@
       "house-hunting-leave-pcs-guide",
       "how-much-house-can-you-afford-on-bah",
       "how-to-choose-the-right-real-estate-agent-for-your-military-pcs-move",
-      "huntsville-redstone-bah-2026-buy-vs-rent",
       "managing-a-pcs-move-with-children-strategies-for-military-families",
       "military-bases-near-me-how-to-find-bases-by-state",
       "military-moving-expenses-tax-deduction-pcs",
@@ -2098,7 +2099,7 @@
     },
     {
       "slug": "alabama-veteran-property-tax-exemptions-2026",
-      "title": "Alabama Military & Veteran Property Tax Exemptions (2026)",
+      "title": "Alabama Veteran Property Tax Exemptions Before and After Closing",
       "url": "/blog/alabama-veteran-property-tax-exemptions-2026",
       "component": "Financial Guidance",
       "componentSlug": "financial-guidance",
@@ -2107,9 +2108,9 @@
       "categories": [
         "Financial Guidance"
       ],
-      "description": "A plain-language guide to Alabama's full property tax exemption for totally disabled veterans and surviving spouses, plus how the state treats military retirement and active-duty pay.",
+      "description": "Check the paperwork you may need for a mortgage application and the steps to confirm your exemption after the purchase.",
       "publishedAt": "2025-11-30T09:00:00.000Z",
-      "updatedAt": "2026-06-21T00:00:00.000Z",
+      "updatedAt": "2026-12-30T06:17:38-08:00",
       "primaryKeyword": "alabama veteran property tax exemption",
       "secondaryKeywords": [
         "alabama 100 percent disabled veteran benefits",
@@ -2119,13 +2120,10 @@
         "alabama military retirement tax exempt"
       ],
       "h2Outline": [
-        "Alabama's Property Tax Exemption for Disabled Veterans",
-        "New 2026 Laws for Disabled Veterans",
-        "How It Works With Local Property Taxes",
-        "Military Pay and Alabama State Income Tax",
-        "A Note for Military Spouses: MSRRA",
-        "How to Apply and Where to Verify",
-        "Frequently Asked Questions"
+        "Which Alabama exemption should you check?",
+        "Can a veteran apply before buying a home?",
+        "Which office handles my home?",
+        "What happens after closing?"
       ]
     },
     {
@@ -4817,20 +4815,20 @@
     },
     {
       "slug": "huntsville-housing-market-2026-military-buyer",
-      "title": "Huntsville Housing Market 2026: A Military Buyer's Outlook",
+      "title": "Huntsville Housing Market for Military Buyers Near Redstone Arsenal",
       "url": "/blog/huntsville-housing-market-2026-military-buyer",
       "component": "Real Estate Insights",
       "componentSlug": "real-estate-insights",
-      "stateSlug": null,
-      "stateSource": null,
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "PCS Help",
         "Real Estate Insights"
       ],
-      "description": "A plain-language look at Huntsville home prices, days on market, supply, SPACECOM demand, and what the 2026 market means for military buyers.",
+      "description": "The area’s median sale price gives you a starting point. A few recent sales on your route to Redstone can tell you more about what to offer.",
       "publishedAt": "2026-05-26T12:00:00.000Z",
-      "updatedAt": "2026-06-18T12:00:00.000Z",
-      "primaryKeyword": "huntsville housing market 2026",
+      "updatedAt": "2026-12-30T06:17:38-08:00",
+      "primaryKeyword": "Huntsville housing market military buyers",
       "secondaryKeywords": [
         "huntsville home prices 2026",
         "huntsville real estate military buyer",
@@ -4838,42 +4836,41 @@
         "redstone arsenal housing demand"
       ],
       "h2Outline": [
-        "What Home Prices Are Actually Doing",
-        "How Fast Homes Are Selling",
-        "The SPACECOM Demand Floor, and Why It Is Not the Whole Story",
-        "Affordability: Cost of Living and Taxes",
-        "What This Means for a Military Buyer",
-        "The Bottom Line"
+        "What do the November numbers mean?",
+        "How can you check the asking price?",
+        "Does the Space Command move mean you should hurry?",
+        "What if your orders change?",
+        "Before you make an offer"
       ]
     },
     {
       "slug": "huntsville-redstone-bah-2026-buy-vs-rent",
-      "title": "Huntsville & Redstone BAH Rates 2026: What They Really Cover (Buy vs. Rent)",
+      "title": "How Far Does Huntsville BAH Go Near Redstone Arsenal?",
       "url": "/blog/huntsville-redstone-bah-2026-buy-vs-rent",
       "component": "Financial Guidance",
       "componentSlug": "financial-guidance",
-      "stateSlug": null,
-      "stateSource": null,
+      "stateSlug": "alabama",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "Financial Guidance",
         "PCS Help"
       ],
-      "description": "See 2026 Huntsville BAH rates, how Alabama's low property taxes affect your monthly payment, and when buying or renting near Redstone makes sense.",
+      "description": "Use your own allowance and two real addresses to see what you can spend now and what an early move might cost.",
       "publishedAt": "2026-05-29T12:00:00.000Z",
-      "updatedAt": "2026-06-18T12:00:00.000Z",
-      "primaryKeyword": "huntsville bah 2026",
+      "updatedAt": "2026-12-30T06:17:38-08:00",
+      "primaryKeyword": "Huntsville BAH",
       "secondaryKeywords": [
-        "al003 bah rates",
         "does bah cover mortgage huntsville",
         "huntsville bah buy vs rent",
+        "huntsville housing allowance",
         "redstone arsenal bah"
       ],
       "h2Outline": [
-        "2026 BAH Rates for Huntsville (AL003)",
-        "Why Your BAH Goes Further in Huntsville",
-        "Buy vs. Rent: A 2026 Example",
-        "When Renting Still Makes Sense",
-        "The Bottom Line"
+        "Which ZIP code should you use for Huntsville BAH?",
+        "How much of a mortgage will the allowance cover?",
+        "Does a different address change the math?",
+        "Compare renting and buying over the same months",
+        "Before you tour homes near Redstone"
       ]
     },
     {
@@ -11530,7 +11527,7 @@
     },
     {
       "slug": "settling-down-pcsing-to-birmingham-alabama-with-the-military",
-      "title": "Settling Down: PCSing to Birmingham, Alabama with the Military",
+      "title": "Moving to Birmingham, Alabama With the Military",
       "url": "/blog/settling-down-pcsing-to-birmingham-alabama-with-the-military",
       "component": "PCS Help",
       "componentSlug": "pcs-help",
@@ -11539,9 +11536,9 @@
       "categories": [
         "PCS Help"
       ],
-      "description": "As military families, we’re accustomed to the transient nature of our lifestyle. Permanent Change of Station (PCS) orders are part and parcel of our reality, presenting both challenges and opportunities. One such opportunity led me to Bi...",
+      "description": "Check your work address and compare the trips you’ll make each week before choosing a home in the Birmingham area.",
       "publishedAt": "2024-06-13T11:49:00.000Z",
-      "updatedAt": "2026-12-13T21:26:04Z",
+      "updatedAt": "2026-12-30T06:17:38-08:00",
       "primaryKeyword": "pcsing to birmingham alabama",
       "secondaryKeywords": [
         "alabama va loan",
@@ -11551,11 +11548,11 @@
         "military spouse employment"
       ],
       "h2Outline": [
-        "Birmingham's Military and Veteran Connections",
-        "Cost of Living and Housing in Birmingham",
-        "Schools and Family Life",
-        "Why Veterans Choose Birmingham",
-        "Plan Your PCS to Alabama"
+        "Where will you work in Birmingham?",
+        "How do you compare Birmingham and nearby cities?",
+        "Which school serves the house?",
+        "What will the first year in the house cost?",
+        "Try an ordinary afternoon before you decide"
       ]
     },
     {
