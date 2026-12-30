@@ -37,12 +37,12 @@ test.beforeEach(async ({page, baseURL})=>{
   });
 });
 
-async function start(page: Page, consent: Consent = expanded ? 'granted' : undefined) {
+async function start(page: Page, consent: Consent = expanded ? 'granted' : undefined, entry = article) {
   if (consent) await page.addInitScript(choice => {
     window.vpcsAnalyticsConsent = choice;
   }, consent);
   const capture = await interceptTelemetry(page);
-  await page.goto(article);
+  await page.goto(entry);
   await expect(page.locator('#buyer-help')).toHaveCount(enhanced ? 1 : 0);
   if (consent !== 'denied') await expect.poll(() => capture.events.filter(e => e.event === 'article_view_ready').length).toBe(1);
   return capture;
@@ -72,6 +72,46 @@ async function buyerMessages(page: Page) {
       .filter(m=>m.event?.startsWith('vpcs_') && m.buyer).map(m=>({event:m.event, properties:m.buyer}));
   });
 }
+async function referralMessages(page: Page) {
+  return page.evaluate(() => {
+    type Message = {event?: string; maxwell?: Record<string, unknown>};
+    const layer = (window as unknown as {dataLayer?: Message[]}).dataLayer ?? [];
+    return {
+      messages: layer.filter(m => m.event === 'vpcs_maxwell_referral' || m.maxwell),
+      footer: layer.filter(m => m.event === 'blog_to_state_cta_click'),
+    };
+  });
+}
+
+// Compare the entire queued envelope. Extra fields (including IDs or form
+// values), duplicate messages and data carried over from a prior step fail.
+function expectedReferral(entry = article) {
+  const step = (action: string, path: string, fields = {}) => ({
+    event: 'vpcs_maxwell_referral', _clear: true,
+    maxwell: {schema:'maxwell_v1', action, source_page_path:path, blog_slug:entry.slice(6), state_slug:'alabama', ...fields},
+  });
+  return {
+    ready: step('article_view_ready', entry),
+    browse: (role: Role, position = 'mdx_body', newTab = false) => step('cta_clicked', entry, {
+      partner_type:role, target_type:'directory', destination_path:'/alabama', cta_position:position, new_tab:Number(newTab),
+    }),
+    directory: ['agent','lender'].map(partner_type => step('directory_ready', '/alabama', {
+      partner_type, results_available:Number(roster),
+    })),
+    choice: (role: Role, named: boolean, direct: boolean) => {
+      const route = '/contact-'+role;
+      const selection = {partner_type:role, target_type:named ? 'named_contact' : 'contact'};
+      return [
+        step('cta_clicked', direct ? entry : '/alabama', {
+          ...selection, destination_path:route, new_tab:0,
+          cta_position:direct ? 'blog_final_contact' : named ? 'card_button' : 'state_cta_band',
+        }),
+        step('form_ready', route, selection),
+        step('form_input_started', route, selection),
+      ];
+    },
+  };
+}
 function summary(events: CapturedEvent[]) {
   const keep = new Set(['$pathname','source_page_path','content_revision','content_slug','target_type','partner_type',
     'destination_state','state_slug','destination_path','form_id','cta_id','cta_position','measurement_version',
@@ -96,14 +136,15 @@ function summary(events: CapturedEvent[]) {
 type Capture = Awaited<ReturnType<typeof interceptTelemetry>>;
 const select = (capture: Capture, name: string) => capture.events.filter(r=>r.event === name);
 async function verify(page: Page, info: TestInfo, capture: Capture, role: Role, named: boolean,
-                      clicks: string[], direct = false) {
+                      clicks: string[], {direct = false, entryPath = article, browseRole = role}:
+                      {direct?: boolean; entryPath?: string; browseRole?: Role} = {}) {
   const {events,decodeFailures}=capture;
   await expect.poll(()=>select(capture,'form_input_started').length).toBe(1);
   expect(decodeFailures).toEqual([]);
   const target = {partner_type:role, target_type:named?'named_contact':'contact', destination_state:'alabama'};
   const route = '/contact-'+role;
   const entries = select(capture,'$pageview');
-  expect(entries.map(row=>row.properties.$pathname)).toEqual(direct ? [article,route] : [article,'/alabama',route]);
+  expect(entries.map(row=>row.properties.$pathname)).toEqual(direct ? [entryPath,route] : [entryPath,'/alabama',route]);
   const entry = entries[0]?.properties;
   expect(entry?.$session_id).toBeTruthy();
   expect(entry?.$window_id).toBeTruthy();
@@ -115,6 +156,7 @@ async function verify(page: Page, info: TestInfo, capture: Capture, role: Role, 
       new_tab:false, destination_state:'alabama',
       destination_path:browse ? '/alabama' : route,
     });
+    if (browse) expect(properties.partner_type).toBe(browseRole);
     if (properties.target_type === 'named_contact') expect(properties.professional_key).toBeTruthy();
     if (!browse) expect(properties).toMatchObject(target);
   }
@@ -141,7 +183,16 @@ async function verify(page: Page, info: TestInfo, capture: Capture, role: Role, 
     }
     expect(secondary.filter(x=>x.event==='vpcs_cta_clicked')).toHaveLength(clicks.length);
   } else expect(secondary).toEqual([]);
-  await info.attach('referral', {body:JSON.stringify({posthog:summary(events),gtm:secondary},null,2),contentType:'application/json'});
+  const {messages,footer} = await referralMessages(page);
+  expect(footer).toEqual([]);
+  const expected = expectedReferral(entryPath);
+  if (expanded) expect(messages).toEqual([]); // Only the existing buyer stream owns these events.
+  else if (direct) expect(messages).toEqual([expected.ready, ...expected.choice(role,named,true)]);
+  else if (clicks[0] === 'blog_mdx_directory') {
+    expect(messages).toEqual([expected.ready, expected.browse(browseRole), ...expected.directory,
+      ...expected.choice(role,named,false)]);
+  } else expect(messages).toEqual([expected.ready]); // An unmeasured panel click cannot arm a referral.
+  await info.attach('referral', {body:JSON.stringify({posthog:summary(events),gtm:secondary,maxwell:messages},null,2),contentType:'application/json'});
 }
 
 for (const role of ['agent','lender'] as const) {
@@ -170,7 +221,7 @@ test('Maxwell direct agent shortcut', async ({page},info)=>{
   const capture=await start(page);
   await page.locator('[data-journey-id="blog_final_contact"]').click();
   await form(page,'agent',false);
-  await verify(page,info,capture,'agent',false,['blog_final_contact'],true);
+  await verify(page,info,capture,'agent',false,['blog_final_contact'],{direct:true});
 });
 test('Maxwell switches from agent to a general lender match', async ({page},info)=>{
   const capture=await start(page);
@@ -178,8 +229,74 @@ test('Maxwell switches from agent to a general lender match', async ({page},info
   await expect.poll(()=>select(capture,'directory_ready').length).toBe(2);
   await contact(page,'lender',false,false).click();
   await form(page,'lender',false);
-  await verify(page,info,capture,'lender',false,['blog_mdx_directory','state_page_lender_cta']);
+  await verify(page,info,capture,'lender',false,['blog_mdx_directory','state_page_lender_cta'],{browseRole:'agent'});
 });
+if (scope === '0') {
+  for (const [entryPath,role,named] of [
+    ['/blog/buying-a-home-montgomery-alabama-va-loan','lender',false],
+    ['/blog/prattville-millbrook-wetumpka-maxwell-afb','agent',roster],
+    ['/blog/air-university-maxwell-afb-rent-or-buy','lender',roster],
+  ] as const) {
+    test('Maxwell referral from '+entryPath, async ({page},info)=>{
+      const capture=await start(page,undefined,entryPath);
+      await openDirectory(page,role,false);
+      await expect.poll(()=>select(capture,'directory_ready').length).toBe(2);
+      await contact(page,role,named,false).click();
+      await form(page,role,named);
+      await verify(page,info,capture,role,named,
+        ['blog_mdx_directory', named ? 'state_'+role+'_card_contact' : 'state_page_'+role+'_cta'],{entryPath});
+    });
+  }
+  test('Maxwell footer sends one legacy click alongside the referral', async ({page})=>{
+    const capture=await start(page);
+    await page.locator('[data-journey-id="blog_find_agent_in_state"]').click();
+    await expect(page).toHaveURL(url => url.pathname === '/alabama');
+    await expect.poll(()=>select(capture,'directory_ready').length).toBe(2);
+    expect(select(capture,'cta_clicked').map(e=>e.properties.cta_id)).toEqual(['blog_find_agent_in_state']);
+    const expected=expectedReferral();
+    expect(await referralMessages(page)).toEqual({
+      messages:[expected.ready, expected.browse('agent','after_testimonial'), ...expected.directory],
+      footer:[{event:'blog_to_state_cta_click', state:'alabama', blog_slug:article.slice(6), position:'after_testimonial'}],
+    });
+    expect(await buyerMessages(page)).toEqual([]);
+  });
+  test('Alabama directory and form without a Maxwell referral stay out of the backup', async ({page})=>{
+    const capture=await interceptTelemetry(page);
+    await page.goto('/alabama');
+    await expect.poll(()=>select(capture,'directory_ready').length).toBe(2);
+    await contact(page,'agent',false,false).click();
+    await form(page,'agent',false);
+    await expect.poll(()=>select(capture,'form_input_started').length).toBe(1);
+    expect(await referralMessages(page)).toEqual({messages:[],footer:[]});
+  });
+  test('Maxwell withdrawal on directory stops further referral events', async ({page})=>{
+    const capture=await start(page);
+    await openDirectory(page,'agent',false);
+    await expect.poll(()=>select(capture,'directory_ready').length).toBe(2);
+    const expected=expectedReferral();
+    const messages=[expected.ready, expected.browse('agent'), ...expected.directory];
+    expect((await referralMessages(page)).messages).toEqual(messages);
+    await page.evaluate(()=>{
+      window.vpcsAnalyticsConsent='denied';
+      window.dispatchEvent(new Event('vpcs:analytics-consent'));
+    });
+    await contact(page,'agent',false,false).click();
+    await form(page,'agent',false);
+    expect((await referralMessages(page)).messages).toEqual(messages);
+    expect(await buyerMessages(page)).toEqual([]);
+  });
+  test('The Google opt-out preserves the primary Maxwell journey only', async ({page})=>{
+    await page.addInitScript(()=>{Object.assign(window,{'ga-disable-G-G98TNDRRM0':true});});
+    const capture=await start(page);
+    await openDirectory(page,'lender',false);
+    await expect.poll(()=>select(capture,'directory_ready').length).toBe(2);
+    await contact(page,'lender',false,false).click();
+    await form(page,'lender',false);
+    await expect.poll(()=>select(capture,'form_input_started').length).toBe(1);
+    expect(await referralMessages(page)).toEqual({messages:[],footer:[]});
+    expect(await buyerMessages(page)).toEqual([]);
+  });
+}
 test('Maxwell remains usable with consent denied', async ({page})=>{
   const capture=await start(page,'denied');
   await openDirectory(page,'agent',enhanced);
@@ -189,6 +306,7 @@ test('Maxwell remains usable with consent denied', async ({page})=>{
   expect(capture.decodeFailures).toEqual([]);
   expect(capture.events).toEqual([]);
   expect(await buyerMessages(page)).toEqual([]);
+  expect(await referralMessages(page)).toEqual({messages:[],footer:[]});
 });
 
 test('Maxwell middle click is a separate tab, not a same-tab referral', async ({page},info)=>{
@@ -207,6 +325,9 @@ test('Maxwell middle click is a separate tab, not a same-tab referral', async ({
     const secondary=await buyerMessages(page);
     if (expanded) expect(secondary.filter(row=>row.event==='vpcs_cta_clicked').map(row=>row.properties?.new_tab)).toEqual([1]);
     else expect(secondary).toEqual([]);
+    const expected = expectedReferral();
+    expect((await referralMessages(page)).messages).toEqual(expanded ? [] : [expected.ready, expected.browse('agent','mdx_body',true)]);
+    expect((await referralMessages(directory)).messages).toEqual([]);
     await info.attach('referral',{body:JSON.stringify({posthog:summary(capture.events),gtm:secondary}),contentType:'application/json'});
   } finally { await directory.close(); }
 });

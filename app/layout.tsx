@@ -7,7 +7,7 @@ import { RealEstateAgent, WithContext } from "schema-dts";
 import Script from "next/script";
 import { GoogleLoader } from '@/components/Analytics/GoogleLoader';
 import { SpeedInsights } from "@vercel/speed-insights/next"
-import { PageviewTracker } from "@/components/Analytics/Trackers";
+import { MaxwellRouteTracker, PageviewTracker } from "@/components/Analytics/Trackers";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 const GTM_ID = process.env.NEXT_PUBLIC_GOOGLE_TAG_MANAGER_ID || "";
@@ -166,6 +166,7 @@ export default function RootLayout({
             <body className={inter.className}>
                 <Suspense fallback={null}>
                     {productionTelemetry && <PageviewTracker />}
+                    {process.env.NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED === '1' && <MaxwellRouteTracker />}
                 </Suspense>
                 {children}
                 {productionTelemetry && <SpeedInsights />}
