@@ -1,5 +1,5 @@
 {
-  "contentHash": "439552276e0eee1fe38a8e60ab8cb7347b1bcca43143b35b89a032cb33f32eb6",
+  "contentHash": "ccbbe9d52c20111f402c993deb8cff6c4af86745fc8481b13e199fd55e51279b",
   "totalPosts": 447,
   "byComponent": {
     "Financial Guidance": [
@@ -1327,8 +1327,8 @@
     "resolved": 294,
     "bySource": {
       "author-state-slug": 3,
-      "frontmatter-state-slug": 273,
-      "slug-heuristic": 17,
+      "frontmatter-state-slug": 274,
+      "slug-heuristic": 16,
       "state-map-post": 1
     },
     "unmappedHighIntent": [
@@ -6596,7 +6596,7 @@
     },
     {
       "slug": "offutt-afb-pcs-guide-2025",
-      "title": "Your Complete Offutt AFB Relocation Guide: Everything You Need to Know About PCSing to Omaha",
+      "title": "PCS to Offutt Air Force Base Near Omaha, Nebraska",
       "url": "/blog/offutt-afb-pcs-guide-2025",
       "component": "PCS Help",
       "componentSlug": "pcs-help",
@@ -6606,9 +6606,9 @@
         "PCS Help",
         "Things to Do Near You"
       ],
-      "description": "From VeteranPCS\nUpdated May 2025",
+      "description": "Plan your arrival at Offutt and compare the cost and drive from homes south of Omaha.",
       "publishedAt": "2025-05-03T03:07:00.000Z",
-      "updatedAt": "2026-12-13T21:26:04Z",
+      "updatedAt": "2026-12-30T06:25:00-08:00",
       "primaryKeyword": "offutt afb pcs guide",
       "secondaryKeywords": [
         "is offutt afb a good base",
@@ -6618,20 +6618,10 @@
         "pcs to omaha nebraska"
       ],
       "h2Outline": [
-        "TL;DR: Offutt AFB offers a lower cost of living than many military installations, strong schools, and a welcoming community in the Omaha area. The base is experiencing growth with the recent activation of the 95th Wing and continued flood recovery improvements. This guide covers housing, schools, healthcare, recreation, and insider tips to make your PCS transition smoother.",
-        "What's New at Offutt in 2025",
-        "Understanding Offutt's Mission and Structure",
-        "Housing Options: On-Base and Off-Base Living",
-        "Schools and Education",
-        "Healthcare Options at Offutt",
-        "Weather and Seasonal Preparation",
-        "Recreation and Things to Do",
-        "Support Resources for Military Families",
-        "Commuting and Transportation",
-        "Financial Considerations for Military Families",
-        "Final Thoughts: Why Many Choose to Retire in Omaha",
-        "Connect with a VeteranPCS Expert",
-        "Plan Your PCS to Nebraska"
+        "Where should you report at Offutt?",
+        "Bellevue, Papillion or La Vista?",
+        "Schools, health care and your first week",
+        "Before you make an offer near Offutt"
       ]
     },
     {
@@ -14781,18 +14771,18 @@
     },
     {
       "slug": "what-military-bases-are-in-nebraska",
-      "title": "What Military Bases are in Nebraska?",
+      "title": "Military Bases in Nebraska by City and Assignment",
       "url": "/blog/what-military-bases-are-in-nebraska",
       "component": "U.S. Military Bases",
       "componentSlug": "us-military-bases",
       "stateSlug": "nebraska",
-      "stateSource": "slug-heuristic",
+      "stateSource": "frontmatter-state-slug",
       "categories": [
         "U.S. Military Bases"
       ],
-      "description": "Nebraska has a long military history, dating back to the establishment of early forts used to protect trade routes and interact with Native American tribes. The state has played a role in every major U.S. conflict, and in 1881, it formal...",
+      "description": "Use the city on your orders to tell an Omaha-area assignment from a training visit elsewhere in Nebraska.",
       "publishedAt": "2024-07-10T14:40:36.000Z",
-      "updatedAt": "2026-12-13T21:26:04Z",
+      "updatedAt": "2026-12-30T06:25:00-08:00",
       "primaryKeyword": "military bases in nebraska",
       "secondaryKeywords": [
         "air force bases in nebraska",
@@ -14801,7 +14791,11 @@
         "navy base in nebraska"
       ],
       "h2Outline": [
-        "Choosing a commute to Offutt"
+        "Where are the military installations in Nebraska?",
+        "Which base is near Omaha?",
+        "Does a training address mean you need to move?",
+        "How do you compare two homes near Offutt?",
+        "What should I have ready before I contact an agent or lender?"
       ]
     },
     {
