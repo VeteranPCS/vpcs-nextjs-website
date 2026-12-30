@@ -1,5 +1,5 @@
 {
-  "contentHash": "ccbbe9d52c20111f402c993deb8cff6c4af86745fc8481b13e199fd55e51279b",
+  "contentHash": "2c989d855362e7a1c960f7f8272cc03b00da4513bfe972ea117345ad99c9da13",
   "totalPosts": 447,
   "byComponent": {
     "Financial Guidance": [
@@ -2816,9 +2816,9 @@
       "categories": [
         "PCS Help"
       ],
-      "description": "A military family guide to the best neighborhoods near NAS Jacksonville with 2026 BAH rates, school grades, commute times, and real median home prices.",
+      "description": "A military family guide to the best neighborhoods near NAS Jacksonville with 2026 BAH rates, school zones, commute times, and median home prices.",
       "publishedAt": "2026-05-25T15:00:00.000Z",
-      "updatedAt": "2026-06-19T00:00:00.000Z",
+      "updatedAt": "2026-12-30T18:51:27Z",
       "primaryKeyword": "best neighborhoods nas jacksonville",
       "secondaryKeywords": [
         "mandarin nas jax commute",
@@ -2943,7 +2943,7 @@
       ],
       "description": "Put three options side by side for your move to Fort Benning. Use your report date, drive, housing costs and school enrollment to make a shortlist.",
       "publishedAt": "2023-11-14T06:02:14.000Z",
-      "updatedAt": "2026-12-28T12:00:00-08:00",
+      "updatedAt": "2026-12-30T10:37:00-08:00",
       "primaryKeyword": "where to live near fort benning",
       "secondaryKeywords": [
         "best places to live near fort benning ga",
@@ -4080,7 +4080,7 @@
       ],
       "description": "Real 2026 BAH rates compared to real rents and home prices at every major Florida base, plus the tax math that puts more in your pocket.",
       "publishedAt": "2026-05-25T15:00:00.000Z",
-      "updatedAt": null,
+      "updatedAt": "2026-12-30T18:51:27Z",
       "primaryKeyword": "florida military bah cost of living",
       "secondaryKeywords": [
         "eglin afb cost of living",
@@ -4152,7 +4152,7 @@
       ],
       "description": "Most veterans know the VA loan benefit, but Florida layers homestead, disabled veteran, and Save Our Homes tax savings on top. Often worth thousands a year.",
       "publishedAt": "2026-05-25T15:00:00.000Z",
-      "updatedAt": null,
+      "updatedAt": "2026-12-30T18:51:27Z",
       "primaryKeyword": "florida va loan benefits",
       "secondaryKeywords": [
         "florida disabled veteran property tax exemption",
@@ -5162,7 +5162,7 @@
       ],
       "description": "A local guide to life near Fort Benning from Haley Howlett, an Army spouse and VeteranPCS agent. Compare the Georgia and Alabama sides, learn the time zone quirk, check school and housing rules, and find places to eat and explore.",
       "publishedAt": "2026-10-04T09:00:00.000Z",
-      "updatedAt": "2026-10-04T09:00:00.000Z",
+      "updatedAt": "2026-12-30T10:37:00-08:00",
       "primaryKeyword": "living near fort benning",
       "secondaryKeywords": [
         "columbus ga vs phenix city al",
@@ -5176,7 +5176,7 @@
         "Living Near Fort Benning: Georgia Side or Alabama Side?",
         "The Time Zone Quirk Every Newcomer Should Know",
         "Schools Near Fort Benning: Check the Exact Address",
-        "Living on Post: The Villages of Benning",
+        "Living on Post",
         "Things to Do Near Fort Benning on the Georgia Side",
         "Things to Do on the Alabama Side",
         "PCS Tips for Living Near Fort Benning",
@@ -7718,7 +7718,7 @@
       ],
       "description": "A 2026 guide for military families moving to Fort Benning, Georgia (formerly Fort Moore), covering where to live, BAH, schools, healthcare, and life near Columbus.",
       "publishedAt": "2025-09-27T09:00:00.000Z",
-      "updatedAt": "2026-06-20T00:00:00.000Z",
+      "updatedAt": "2026-12-30T10:37:00-08:00",
       "primaryKeyword": "pcs to fort benning",
       "secondaryKeywords": [
         "fort benning bah",
@@ -7732,7 +7732,7 @@
         "Where to Live When PCSing to Fort Benning",
         "Fort Benning BAH and the Cost of Living",
         "Schools Near Fort Benning",
-        "Healthcare: Martin Army Community Hospital",
+        "Health Care at Martin Army Community Hospital",
         "Climate and Things to Do",
         "Plan Your PCS to Fort Benning",
         "Frequently Asked Questions"
@@ -9776,7 +9776,7 @@
       ],
       "description": "A 2026 guide for military families moving to Naval Station Mayport or NAS Jacksonville, covering where to live, BAH, schools, healthcare, and life in northeast Florida.",
       "publishedAt": "2026-02-26T09:00:00.000Z",
-      "updatedAt": "2026-06-22T00:00:00.000Z",
+      "updatedAt": "2026-12-30T18:51:06Z",
       "primaryKeyword": "pcs to mayport",
       "secondaryKeywords": [
         "jacksonville florida military families",
@@ -14303,7 +14303,7 @@
       ],
       "description": "Use the city on your orders to find the right post, airfield or naval base and start a local housing search.",
       "publishedAt": "2024-06-25T13:47:49.000Z",
-      "updatedAt": "2026-12-28T12:00:00-08:00",
+      "updatedAt": "2026-12-30T10:37:00-08:00",
       "primaryKeyword": "military bases in georgia",
       "secondaryKeywords": [
         "georgia military installations",
@@ -14420,7 +14420,7 @@
       ],
       "description": "Check your destination before booking a room. Camp Atterbury and Muscatatuck are different stops, and Crane may appear under an older name.",
       "publishedAt": "2024-07-02T12:57:54.000Z",
-      "updatedAt": "2026-12-28T12:00:00-08:00",
+      "updatedAt": "2026-12-30T10:37:00-08:00",
       "primaryKeyword": "military bases in indiana",
       "secondaryKeywords": [
         "camp atterbury",
@@ -15756,7 +15756,7 @@
       ],
       "description": "Moving to Florida for your next assignment or transitioning out of the military? Whether you're PCSing to MacDill Air Force Base, Naval Air Station Pensacola, or settling in the Tampa Bay area after service, buying your first home as a v...",
       "publishedAt": "2025-07-18T12:00:00.000Z",
-      "updatedAt": "2026-12-13T21:26:04Z",
+      "updatedAt": "2026-12-30T18:49:08Z",
       "primaryKeyword": "va loan florida",
       "secondaryKeywords": [
         "buying your first home florida",

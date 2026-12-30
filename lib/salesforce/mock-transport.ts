@@ -5,7 +5,11 @@ export { MOCK_AGENT_ID, MOCK_LENDER_ID } from './partner-fixture-assets';
 
 // Keep the default empty Alabama directory for sparse-coverage tests.
 const maxwellRoster = process.env.VPCS_BROWSER_FIXTURE === '1' && process.env.E2E_MAXWELL_ROSTER === '1';
-const licensedStates = 'CO;TX;CA;VA;WA;FL' + (maxwellRoster ? ';AL' : '');
+const fixtureAreas = maxwellRoster ? [
+    ['AL', 'Montgomery'], ['FL', 'Niceville'], ['GA', 'Columbus'],
+    ['IN', 'Crane'], ['LA', 'Bossier City'], ['NE', 'Bellevue'],
+] as const : [];
+const licensedStates = ['CO','TX','CA','VA','WA','FL', ...fixtureAreas.map(([code]) => code)].join(';');
 const baseAccount = {
     IsPersonAccount: true,
     Active_on_Website__pc: true,
@@ -19,12 +23,12 @@ const baseAccount = {
     Military_Status__pc: 'Veteran',
     Military_Service__pc: 'Army',
     Area_Assignments__r: {
-        records: [...(maxwellRoster ? [{
-            Id: 'a01000000000002',
-            Name: 'Sample Montgomery assignment',
+        records: [...fixtureAreas.map(([code, city], index) => ({
+            Id: 'a0100000000000' + (index + 2),
+            Name: 'Sample ' + city + ' assignment',
             AA_Score__c: 100,
-            Area__r: { Name: 'Montgomery', State__c: 'AL' },
-        }] : []), {
+            Area__r: { Name: city, State__c: code },
+        })), {
             Id: 'a01000000000001',
             Name: 'Sample Colorado Springs assignment',
             AA_Score__c: 100,

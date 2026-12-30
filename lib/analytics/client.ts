@@ -4,6 +4,7 @@ import posthog from 'posthog-js';
 import { allowsClientAnalytics, buyerMeasurementEnabled } from './buyer-permission';
 import { enabledForBuyer, grantedForBuyers, sendBuyerEvent } from './buyer-gtm';
 import { measurementEnabled, postHogPermission } from './measurement';
+import { standardReferralClick } from './referral-scope';
 import { sendMaxwellEvent } from './maxwell-gtm';
 import { customerJourney } from './journey-client';
 import {
@@ -105,17 +106,18 @@ export function initializeClientAnalytics(): string {
   return visitorId;
 }
 
-// Existing events keep their pre-rollout definitions. New buyer controls
-// require an affirmative grant even before the view observer has mounted.
-function buyerControl(properties: AnalyticsProperties) {
-  return /^(buyer_directory_|directory_jump_|directory_(agent|lender)_match$)/.test(String(properties.cta_id));
+function blockedControl(event: AnalyticsEventName, properties: AnalyticsProperties) {
+  if (!/^(buyer_directory_|directory_jump_|directory_(agent|lender)_match$)/.test(String(properties.cta_id))) return false;
+  if (!measurementEnabled()) return true;
+  if (buyerMeasurementEnabled()) return !grantedForBuyers();
+  return event !== 'cta_clicked' || !standardReferralClick(properties);
 }
 export function captureAnalyticsEvent(
   event: AnalyticsEventName,
   properties: AnalyticsProperties = {},
 ): void {
   if (!allowsClientAnalytics()) return;
-  if (buyerControl(properties) && (!grantedForBuyers() || !measurementEnabled())) return;
+  if (blockedControl(event, properties)) return;
   let eligible = false;
   if (properties.measurement_version === 2 || process.env.NEXT_PUBLIC_BUYER_MARKETS) {
     const v2 = properties.measurement_version === 2;
@@ -199,7 +201,7 @@ export function trackFormSubmissionFailed(
 }
 
 export function trackCtaClicked(properties: AnalyticsProperties): void {
-  if (buyerControl(properties) && (!grantedForBuyers() || !measurementEnabled())) return;
+  if (blockedControl('cta_clicked', properties)) return;
   try { incrementAnalyticsCounter('cta_click_count_before_conversion'); } catch { /* Analytics is optional. */ }
   captureAnalyticsEvent('cta_clicked', properties);
 }

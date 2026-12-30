@@ -28,7 +28,7 @@ The separate test container `GTM-MLHWPVFS` version 2 targets GA4 property 571940
 - Rebuild an import only for the QA container with `node scripts/qa/buyer-container.mjs /path/to/qa.json`. Never import this file into the live container. Production needs its own reviewed hostname checks, consent binding, single route owner, clean locations and referrers, and removal of test signals and debug mode.
 - A separate PostHog QA project is required for provider tests. Until capacity is available, keep all PostHog browser and server tests intercepted. Do not substitute the production project. Treat chat analytics, legacy tags and operational server receipts as separate consent review items. Never claim sitewide withdrawal coverage from buyer tests alone.
 
-## Maxwell same-session checks
+## Maxwell and regional same-session checks
 
 The regular browser suite omits this matrix unless the fixture is selected. Configure both shells identically for each case. Start the mock with `npm run test:e2e:server` in one shell and run `node_modules/.bin/playwright test e2e/maxwell-referrals.spec.ts --project=desktop --project=phone --workers=3` in the other. Restart the mock after changing switches.
 
@@ -39,7 +39,15 @@ export E2E_BUYER_MARKETS=0 E2E_MAXWELL_ROSTER=1
 
 Use `0` for the current reader, `alabama` for the directory panel under current rules and `1` for all markets with a synthetic test grant. Set `E2E_MAXWELL_ROSTER=0` to check an empty directory. The tests intercept both providers, never submit a form and attach category-level event traces with synthetic identifiers scoped to one test. Test denial separately from an unavailable provider. No environment setting here belongs in a hosted deployment.
 
-Match the next article, directory and form activations by session, browser tab, canonical path and view. Confirm one deliberate choice and match the role, `destination_state` and `target_type` against `form_ready`. This establishes a category match, not the identity of a professional. Separate missing clicks, direct links and role switches. The two `directory_ready` events describe roster availability. Only `directory_section_visible` demonstrates a visible heading. The directory panel can navigate without click telemetry under current permissions.
+To exercise standard measurement on all six markets, replace the `E2E_BUYER_MARKETS` value in both shells with `alabama,florida,georgia,indiana,louisiana,nebraska`. Keep `E2E_BUYER_MEASUREMENT=0`. For every article, state, role and choice, use the full roster and run this against the mock server.
+
+```sh
+E2E_REFERRAL_EXHAUSTIVE=1 node_modules/.bin/playwright test e2e/maxwell-referrals.spec.ts --project=desktop --workers=2 -g Regional
+```
+
+The sparse fixture keeps a Florida lender and no Florida agent. Browser tests inspect intercepted PostHog payloads and the data layer. CI also runs each state's representative journey on Chromium, Firefox and WebKit at three widths. Verify provider receipts separately after release.
+
+Match the next article, directory and form activations by session, browser tab, canonical path and view. Confirm one deliberate choice and match the role, `destination_state` and `target_type` against `form_ready`. This establishes a category match, not the identity of a professional. Separate missing clicks, direct links and role switches. The two `directory_ready` events describe roster availability. Only `directory_section_visible` demonstrates a visible heading. Under standard eligibility only observed v2 clicks with matching article, route, role, placement and destination qualify on the six markets. Panel impressions and section visibility retain the separate grant requirement. Navigation works even when analytics is unavailable.
 
 ## Container handoff
 
@@ -78,7 +86,7 @@ On articles, links to other articles, named contacts and tracked resources also 
 
 - The review draft removes the monetary fields on bonus tags 59 and 61. Check both with stale home and bonus amounts in the data layer before activation. The names stay stable. They omit the purchase amount, estimated bonus and charity amounts. The resources page now reports the same buyer calculator completion and agent link on the national rollout. Use one conversion owner per action.
 - The state hero area dropdown records a selection under resource_action, placement state_hero. No area text is sent. The public installation ID muscatatuck and the failure stage server_submission must survive the parameter filter.
-- Test a missing grant, an explicit denial, a grant after denial and a revocation. Custom buyer controls require a current grant. The existing SDK may still collect historical traffic under the previous rules when the site has no consent integration. The application does not substitute for consent management, stop all third-party tags, or revoke an SDK's stored consent. Verify these with the consent owner before any live activation.
+- Test a missing grant, an explicit denial, a grant after denial and a revocation. Expanded measurement of buyer controls requires a current grant. Under standard analytics, only [the reviewed referral clicks](#regional-referrals-using-the-existing-maxwell-tag) qualify for the exception described below. The existing SDK may still collect historical traffic under the previous rules when the site has no consent integration. The application does not substitute for consent management, stop all third-party tags, or revoke an SDK's stored consent. Verify these with the consent owner before any live activation.
 
 ## Google measurement changes reviewed December 29, 2026
 
@@ -119,12 +127,19 @@ The sender snapshots eligible labels on a new landing with an external or absent
 
 For PostHog and lead attribution see [Attribution Snapshots](telemetry-taxonomy.md#attribution-snapshots). Verify these separately from the Google transport. Version 17 alone lacks the committed-view trigger and can still collect URL parameters through browser history.
 
-## Maxwell referrals under standard site analytics
+## Regional referrals using the existing Maxwell tag
 
-With expanded buyer measurement off, four Maxwell articles can emit `vpcs_maxwell_referral` on the same eligibility rules as their existing client actions. Both the website Google check and client measurement must pass, with cookies available. An unset site signal can qualify under the current standard rules. This does not create a grant. Site denial, Google opt-out, SDK opt-out or unavailable client measurement suppress the messages. The independent GTM tag requires analytics storage and checks the site veto again. Never change consent defaults or activate the identity rollout for this report.
+With expanded buyer measurement off, the four original Maxwell articles and [reviewed articles](../../lib/blog/referral-markets.json) in enabled markets can emit `vpcs_maxwell_referral` on the same eligibility rules as their existing client actions. Both the website Google check and client measurement must pass, with cookies available. An unset site signal can qualify under the current standard rules. This does not create a grant. Site denial, Google opt-out, SDK opt-out or unavailable client measurement suppress the messages. The independent GTM tag requires analytics storage and checks the site veto again. Never change consent defaults or activate the identity rollout for this report.
 
-The native GA4 event tag maps `maxwell.action` to five existing names with a `vpcs_` prefix. Use `blog_slug` to group the four guides, `cta_position` for placement, `partner_type` for agent or lender and `target_type` for directory, general contact or named contact. Count a directory visit once per session or view. Each roster emits its own `directory_ready`. Distinguish the first click from the directory choice using the source path. Match the selected role and target to `form_ready` and `form_input_started`. Keep direct shortcuts, role switches and new-tab clicks separate. The legacy footer click overlaps and must never be added to the referral click count. A first input is not a submission.
+The native GA4 event tag maps `maxwell.action` to five existing names with a `vpcs_` prefix. Use `blog_slug` to group guides, `cta_position` for placement, `partner_type` for agent or lender and `target_type` for directory, general contact or named contact. Count a directory visit once per session or view. Each roster emits its own `directory_ready`. Distinguish the first click from the directory choice using the source path. Match the selected role and target to `form_ready` and `form_input_started`. Keep direct shortcuts, role switches and new-tab clicks separate. The legacy footer click overlaps and must never be added to the referral click count. A first input is not a submission.
 
 Only approved routes and categories leave the browser. The referral lasts within one document and expires after 30 minutes without a matching action. A reset, page hide, departure from the expected route or withdrawal clears it. No referral identifiers, raw URLs or form data are sent. Google uses its existing native sessions. Use aggregate reporting only. PostHog remains authoritative for strict session, tab and form-instance matching. When expanded measurement is enabled its grant-gated sender owns delivery exclusively.
 
-For rollback pause only the Maxwell tag or revert the website change. Verify the baseline page view and legacy footer event separately. Keep the Google Analytics disclosure in the footer while the site uses GA4.
+### Six-market activation and rollback
+
+1. The protected `codex/buyers-six-markets` webdev Preview exercises all six markets with hosted analytics off. Keep the production consent rules, identity, expanded measurement and national navigation settings unchanged.
+2. For a coordinated release, `node scripts/qa/referral-filters.mjs` generates only the three case-sensitive filter replacements for existing trigger 108. Version 19 only accepts the original four guides. Before enabling the markets, confirm the saved filter values round-trip exactly, test the saved container against valid and denied examples and publish only with authorization. Keep the existing tag, actions, schema, allowlisted parameters and GA4 definitions. No new event, variable or dimension per market is needed.
+3. Use `NEXT_PUBLIC_BUYER_MARKETS=alabama,florida,georgia,indiana,louisiana,nebraska` for the production build when approved. The three shared Fort Benning guides require both states for their paired controls and regional referral tracking. An explicitly Georgia inline agent link can still fall back to the Georgia directory when only Georgia is active. Their subject starts as Georgia. A referral follows the chosen property state. PostHog uses the existing `destination_state` and GA4 uses `state_slug` from the click onward. Verify both choices, both roles, named and general contacts, legacy Maxwell, out-of-scope routes and opt-outs. Confirm receipts in both providers separately. Do not submit a lead.
+4. To roll back this expansion, restore the prior market list and rebuild. Restore only the three prior trigger conditions, verify original Maxwell and check both providers. Revert the corresponding article changes separately if needed.
+
+For a complete referral shutdown pause only the Maxwell tag or revert the website change. Verify the baseline page view and legacy footer event separately. Keep the Google Analytics disclosure in the footer while the site uses GA4.

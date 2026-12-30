@@ -9,7 +9,7 @@ import {
     getBlogSlugs,
 } from "@/lib/blog/mdx";
 import { getBlogComponentBySlug, getBlogCtaIntent } from "@/lib/blog/components";
-import { pickRelated, rankRelatedBlogs } from "@/lib/blog/related";
+import { relatedForReader } from "@/lib/blog/related-buyers";
 import { resolveAuthor } from "@/lib/blog/authors";
 import {
     resolveBlogStateSlug,
@@ -93,8 +93,7 @@ export default async function Home(props: { params: Promise<{ slug: string }> })
     const blogComponent = getBlogComponentBySlug(componentSlugForBlog(blog));
     const ctaIntent = getBlogCtaIntent(blogComponent?.slug);
     const allBlogs = await getAllBlogs();
-    const rankedRelated = rankRelatedBlogs(allBlogs, blog);
-    const related = pickRelated(rankedRelated, { limit: 4, crossComponentMin: 1 });
+    const related = relatedForReader(allBlogs, blog);
 
     const heroImageUrl = blog.mainImage?.src
         ? `${BASE_URL}${blog.mainImage.src}`
