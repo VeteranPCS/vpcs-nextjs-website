@@ -57,6 +57,8 @@ This additive series starts with a verified release. Keep the SDK pageview, hist
 
 **Directory measurement change with PR 278.** From deployment, all states exclude site navigation from directory availability, renders and visibility. Header and footer clicks still count. Named contacts and related guides register a render on first intersection or activation. Keep older render ratios separate. Older PostHog readiness, form and pageview counts following fast directory visits may also be incomplete because of the prior navigation burst. This measurement change applies even when the buyer layout is off.
 
+**Article measurement change with PR 278.** Across all markets, article links to other guides, named contacts and tracked resources register a render on first intersection or activation. Directory and generic contact offers still register at mount. Split render and exposure ratios at deployment. Pre-deployment PostHog counts after rapid guide navigation may be incomplete. The visibility threshold is unchanged. Ordinary table of contents links and section jumps now use resource_action with type toc or anchor. Older article_link_clicked totals can include jumps within the same guide.
+
 **Server receipt timing.** The website waits for the PostHog SDK’s immediate send, with a three-second request timeout and no analytics retries. A provider failure is logged separately and leaves the CRM outcome unchanged. Reconcile missing analytics against existing confirmations. Never resubmit a customer lead to recover an analytics event. An interrupted response can be confirmed later without a fresh form attempt. Keep such receipts separate from directly matched attempts.
 
 ## Optional Customer Session Attribution (version 1; not activated)

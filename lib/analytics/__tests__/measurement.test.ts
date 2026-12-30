@@ -119,6 +119,30 @@ describe('reader measurement v2', () => {
     expect(JSON.stringify(sdk.capture.mock.calls)).not.toMatch(/secret|private/);
   });
 
+  it('keeps desktop and mobile contents links and plain section jumps out of cross-article clicks', () => {
+    const root = document.querySelector('main')!;
+    root.innerHTML =
+      '<nav aria-label="Table of Contents"><a href="#private-heading">Read</a></nav>' +
+      '<details open><nav aria-label="Article contents"><a href="#private-heading">Read</a></nav></details>' +
+      '<a href="#private-heading">Skip to details</a>';
+    const view = committedView()!;
+    cleanup = observeJourney(root, view);
+    root.querySelectorAll('a').forEach(link => threshold(link, 1));
+    vi.advanceTimersByTime(1000);
+    root.querySelectorAll('a').forEach(click);
+    const items = [
+      { resource_type: 'toc', placement: 'sidebar' },
+      { resource_type: 'toc', placement: 'mobile' },
+      { resource_type: 'anchor', placement: 'mdx_body' },
+    ];
+    expect(events('resource_action')).toMatchObject(items);
+    expect(events('resource_visible')).toMatchObject(items);
+    expect(events('article_link_clicked')).toHaveLength(0);
+    expect(events('cta_rendered')).toHaveLength(0);
+    expect(events('article_view_ready')).toHaveLength(1);
+    expect(JSON.stringify(sdk.capture.mock.calls)).not.toContain('private-heading');
+  });
+
   it('tracks only deliberate map activity and keeps text list exposure separate', () => {
     const root = document.querySelector('main')!;
     root.innerHTML = ['map','list'].map(surface =>
@@ -183,6 +207,44 @@ describe('reader measurement v2', () => {
     document.body.innerHTML = '<a data-journey-id="next_route" href="/alabama">Next</a>';
     await Promise.resolve();
     expect(events('cta_rendered')).toHaveLength(1);
+  });
+
+  it('defers article lists while preserving instant offers, keyboard clicks, jumps and visibility', () => {
+    const root = document.querySelector('main')!;
+    root.innerHTML =
+      '<a href="/georgia#agents">Browse</a><a href="/contact-agent">Contact</a>' +
+      '<a href="/contact-lender?id=private">Lender</a>' +
+      '<a data-journey-id="blog_jump" href="#buyer-help">Jump</a>' +
+      '<a href="/blog/army-bases-in-georgia">Read</a>' +
+      Array.from({ length: 150 }, (_, i) =>
+        '<a data-journey-id="guide_' + i + '" href="/blog/alabama-military-bases">Read</a>').join('');
+    cleanup = observeJourney(root, committedView()!);
+    expect(events('cta_rendered')).toMatchObject([{ target_type: 'directory' }, { target_type: 'contact' }]);
+    const [, , lender, jump, guide] = root.querySelectorAll('a');
+    // Keyboard activation is a click with detail zero, possibly before the
+    // first intersection callback. Delegation must still report the render.
+    click(guide!);
+    threshold(guide!, .1);
+    expect(events('article_link_clicked')).toMatchObject([{
+      cta_instance_id: events('cta_rendered')[2].cta_instance_id, destination_path: '/blog/army-bases-in-georgia',
+    }]);
+    const middle = new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true });
+    middle.preventDefault();
+    jump!.dispatchEvent(middle);
+    threshold(jump!, .1);
+    expect(events('cta_clicked')).toMatchObject([{
+      cta_instance_id: events('cta_rendered')[3].cta_instance_id, target_type: 'resource', new_tab: true,
+    }]);
+    threshold(lender!, .49);
+    vi.advanceTimersByTime(1000);
+    expect(events('cta_visible')).toHaveLength(0);
+    threshold(lender!, .5);
+    vi.advanceTimersByTime(1000);
+    expect(events('cta_visible')).toMatchObject([{
+      cta_instance_id: events('cta_rendered')[4].cta_instance_id, target_type: 'named_contact',
+    }]);
+    expect(events('cta_rendered')).toHaveLength(5);
+    expect(JSON.stringify(sdk.capture.mock.calls)).not.toContain('private');
   });
 
   it('pauses active seconds after idle or tab hide', () => {

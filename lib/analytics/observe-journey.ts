@@ -43,9 +43,12 @@ function mapContext(el: HTMLElement) {
 }
 
 function control(link: HTMLAnchorElement, view: View) {
+  // Resolving a fragment produces the current article URL. Let the resource
+  // observer measure section jumps, preserving explicitly tracked offers.
+  const tracked = token(link.dataset.journeyId);
+  if (!tracked && link.getAttribute('href')?.startsWith('#')) return;
   const target = destination(link);
   if (!target?.destination_path) return;
-  const tracked = token(link.dataset.journeyId);
   if (!tracked && !['directory', 'article', 'contact','named_contact'].includes(target.target_type)) return;
   const id = tracked || 'blog_mdx_' + target.target_type;
   const position = token(link.dataset.journeyPosition) || 'mdx_body';
@@ -157,7 +160,7 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
       const ctx = mapContext(el);
       if (ctx) emit('map_visible', ctx, 'map:' + ctx.map_id + ':' + ctx.surface);
     }
-  }, state ? rendered : undefined);
+  }, rendered);
   const seen = new Set<HTMLElement>();
   let ordinal = 0;
   function scan() {
@@ -212,9 +215,11 @@ export function observeJourney(root: ParentNode & EventTarget, view: View, state
           // of the state menu. Preserve click fields and middle clicks, but
           // never charge these menus to the directory's exposure counts.
           if (state && isNavigation(props)) continue;
-          // A long roster has three links per person. First intersection
-          // or activation counts as a render for those and collapsed guides.
-          if (state && (props.target_type === 'named_contact' || props.cta_id === 'state_related_guide')) {
+          // Repeated article loads can exhaust the SDK budget as easily as
+          // long rosters. Defer editorial links and article resources too,
+          // keeping directory and generic contact offers measurable at mount.
+          if (props.target_type === 'named_contact' || props.cta_id === 'state_related_guide' ||
+            (!state && (props.target_type === 'article' || props.target_type === 'resource'))) {
             pending.add(el);
           } else emit('cta_rendered', props, 'render:' + props.cta_instance_id);
           exposed.observe(el);
