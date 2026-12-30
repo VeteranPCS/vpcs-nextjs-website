@@ -17,6 +17,13 @@ export default function Page() {
   if (!parsed.success || new Set(parsed.data.areas.map(area => area.key)).size !== 3) {
     throw new Error('Invalid directory projection');
   }
+  // The protected export builder checks the approved repository bytes and
+  // agent crosswalk before supplying this optional, single-use display alias.
+  const temporaryAlias = process.env.VPCS_PROTECTED_PORTRAIT_ALIAS;
+  const temporaryPortrait = temporaryAlias && temporaryAlias === parsed.data.agent.alias
+    && process.env.VPCS_PROTECTED_EXPORT === 'hubspot-dev-test'
+    ? { alias: temporaryAlias, path: '/directory/approved-portrait.webp', verified: true } as const
+    : undefined;
   return (
     <>
       <h1 style={{ fontSize: 'clamp(1.65rem, 5vw, 2.4rem)', lineHeight: 1.15, marginBottom: '0.5rem' }}>
@@ -25,7 +32,7 @@ export default function Page() {
       <p style={{ color: '#455d71', marginTop: 0, lineHeight: 1.55 }}>
         Choose the area where you need help, then select an agent to review your choice.
       </p>
-      <ColoradoReview {...parsed.data} />
+      <ColoradoReview {...parsed.data} temporaryPortrait={temporaryPortrait} />
     </>
   );
 }
