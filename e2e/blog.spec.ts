@@ -1,5 +1,35 @@
 import { test, expect } from '@playwright/test';
-import { assertNoOverflow, fixtureImpact } from './helpers';
+import { assertNoOverflow, fixtureImpact, interceptTelemetry } from './helpers';
+test('Back and Forward restore the visible article after a table of contents jump', async ({ page }) => {
+  await fixtureImpact(page);
+  await interceptTelemetry(page);
+  const alabama = '/blog/alabama-military-bases';
+  const maxwell = '/blog/pcs-to-maxwell-afb-montgomery-2026-guide';
+  await page.goto(alabama);
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toHaveText('What Military Bases Are in Alabama?');
+  const summary = page.locator('summary').filter({ hasText: 'Table of Contents' });
+  if (await summary.isVisible()) await summary.click();
+  const section = page.getByRole('navigation', { name: /^(Table of Contents|Article contents)$/ }).getByRole('link').first();
+  const hash = await section.getAttribute('href');
+  expect(hash).toMatch(/^#.+/);
+  await section.press('Enter');
+  await expect(page).toHaveURL(alabama + hash);
+  const heading = page.locator(hash!);
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  if (await summary.isVisible()) await expect(section).toBeHidden();
+  await page.getByRole('link', { name: 'Maxwell arrival and housing guide', exact: true }).first().click();
+  await expect(page).toHaveURL(maxwell);
+  await expect(title).toContainText('PCS to Maxwell AFB');
+  await page.goBack();
+  await expect(page).toHaveURL(alabama + hash);
+  await expect(title).toHaveText('What Military Bases Are in Alabama?');
+  await expect(heading).toBeInViewport();
+  await page.goForward();
+  await expect(page).toHaveURL(maxwell);
+  await expect(title).toContainText('PCS to Maxwell AFB');
+});
 const slug='pcs-moves-buying-or-selling-during-relocation';
 test('article structure, heading targets, long title and mobile sticky clearance',async({page},info)=>{
   await fixtureImpact(page);await page.goto(`/blog/${slug}`);const article=page.locator('[data-steph-article]');await expect(article.getByRole('heading',{level:1})).toHaveText("PCS Moves Made Easier: A Veteran's Guide to Buying or Selling During Relocation");
