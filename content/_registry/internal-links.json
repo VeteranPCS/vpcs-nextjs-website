@@ -1,6 +1,6 @@
 {
-  "contentHash": "2c989d855362e7a1c960f7f8272cc03b00da4513bfe972ea117345ad99c9da13",
-  "totalPosts": 447,
+  "contentHash": "adaf14768549d09be5f62787a90d49db92e0d07b2c6018e25972c75915c70ae6",
+  "totalPosts": 450,
   "byComponent": {
     "Financial Guidance": [
       "2026-bah-rates-what-changed-and-how-to-check-yours",
@@ -119,6 +119,8 @@
       "military-pcs-weight-allowance-2026",
       "military-quick-guide-q-a",
       "military-spouse-license-transfer-pcs",
+      "moving-to-fort-smith-arkansas-river-valley",
+      "moving-to-ormond-beach-volusia-county",
       "navigating-temporary-housing-during-your-pcs-move-what-you-need-to-know",
       "new-costco-and-dawson-trails-development-coming-to-castle-rock-co",
       "new-home-builders-offering-low-rates-here-is-the-clarity-you-need-to-know",
@@ -219,6 +221,7 @@
       "is-2026-a-buyers-market-for-military-home-shoppers",
       "rent-back-agreement-pcs-guide",
       "veteran-and-military-real-estate-expert-in-castle-rock-colorado",
+      "where-to-live-near-beale-afb",
       "why-realtors-still-matter-for-military-homebuyers",
       "wilmingtons-emerging-tech-scene-a-goldmine-for-veteran-property-investors"
     ],
@@ -582,6 +585,8 @@
       "military-pcs-weight-allowance-2026",
       "military-quick-guide-q-a",
       "military-spouse-license-transfer-pcs",
+      "moving-to-fort-smith-arkansas-river-valley",
+      "moving-to-ormond-beach-volusia-county",
       "navigating-temporary-housing-during-your-pcs-move-what-you-need-to-know",
       "new-costco-and-dawson-trails-development-coming-to-castle-rock-co",
       "new-home-builders-offering-low-rates-here-is-the-clarity-you-need-to-know",
@@ -682,6 +687,7 @@
       "is-2026-a-buyers-market-for-military-home-shoppers",
       "rent-back-agreement-pcs-guide",
       "veteran-and-military-real-estate-expert-in-castle-rock-colorado",
+      "where-to-live-near-beale-afb",
       "why-realtors-still-matter-for-military-homebuyers",
       "wilmingtons-emerging-tech-scene-a-goldmine-for-veteran-property-investors"
     ],
@@ -967,6 +973,7 @@
     ],
     "arkansas": [
       "arkansas-veteran-property-tax-exemptions-2026",
+      "moving-to-fort-smith-arkansas-river-valley",
       "pcs-to-little-rock-afb-2026-guide",
       "what-military-bases-are-in-arkansas"
     ],
@@ -990,7 +997,8 @@
       "pcsing-to-san-diego-top-military-friendly-neighborhoods-and-resources",
       "san-diego-bah-2026-what-your-allowance-covers",
       "top-things-to-do-near-san-diego-military-bases",
-      "what-military-bases-are-in-california"
+      "what-military-bases-are-in-california",
+      "where-to-live-near-beale-afb"
     ],
     "colorado": [
       "air-force-bases-in-colorado",
@@ -1020,6 +1028,7 @@
       "florida-va-loan-benefits-hidden-savings",
       "florida-veteran-property-tax-exemptions-2026",
       "moving-to-orlando-research-park-defense-job",
+      "moving-to-ormond-beach-volusia-county",
       "naval-bases-in-florida",
       "pcs-to-florida-a-military-familys-guide-to-polk-county",
       "pcs-to-macdill-afb-tampa-2026-guide",
@@ -1324,10 +1333,10 @@
     ]
   },
   "stateCoverage": {
-    "resolved": 294,
+    "resolved": 297,
     "bySource": {
       "author-state-slug": 3,
-      "frontmatter-state-slug": 274,
+      "frontmatter-state-slug": 277,
       "slug-heuristic": 16,
       "state-map-post": 1
     },
@@ -5791,6 +5800,36 @@
       ]
     },
     {
+      "slug": "moving-to-fort-smith-arkansas-river-valley",
+      "title": "Moving to Fort Smith, Arkansas? A Military and Veteran’s Guide to the River Valley",
+      "url": "/blog/moving-to-fort-smith-arkansas-river-valley",
+      "component": "PCS Help",
+      "componentSlug": "pcs-help",
+      "stateSlug": "arkansas",
+      "stateSource": "frontmatter-state-slug",
+      "categories": [
+        "PCS Help",
+        "Real Estate Insights",
+        "U.S. Military Bases"
+      ],
+      "description": "Local broker Jeannie Wester shares how to compare a home in Fort Smith with one across the river, tour from afar and spend your first free Saturday.",
+      "publishedAt": "2026-12-31T22:32:00.000Z",
+      "updatedAt": "2026-12-31T22:32:00.000Z",
+      "primaryKeyword": "moving to Fort Smith Arkansas",
+      "secondaryKeywords": [
+        "Arkansas River Valley real estate",
+        "Ebbing Air National Guard Base housing",
+        "homes near Fort Chaffee"
+      ],
+      "h2Outline": [
+        "Where will you report in Fort Smith?",
+        "How to compare homes on both sides of the state line",
+        "What to ask for on a virtual showing",
+        "Your first free Saturday in the River Valley",
+        "Planning your move to Fort Smith"
+      ]
+    },
+    {
       "slug": "moving-to-orlando-research-park-defense-job",
       "title": "Moving to Orlando for a Research Park or Defense Job: Where Should You Live?",
       "url": "/blog/moving-to-orlando-research-park-defense-job",
@@ -5825,6 +5864,36 @@
         "The Bottom Line",
         "Frequently Asked Questions",
         "About This Guide"
+      ]
+    },
+    {
+      "slug": "moving-to-ormond-beach-volusia-county",
+      "title": "Moving to Ormond Beach and Volusia County, Florida? A Veteran’s Guide",
+      "url": "/blog/moving-to-ormond-beach-volusia-county",
+      "component": "PCS Help",
+      "componentSlug": "pcs-help",
+      "stateSlug": "florida",
+      "stateSource": "frontmatter-state-slug",
+      "categories": [
+        "Military Transition Help",
+        "PCS Help",
+        "Real Estate Insights"
+      ],
+      "description": "I’d cross the Granada Bridge twice on a house-hunting trip. Here’s what I’d check on each side of the river and what I’d ask before making an offer.",
+      "publishedAt": "2026-12-31T22:30:00.000Z",
+      "updatedAt": "2026-12-31T22:30:00.000Z",
+      "primaryKeyword": "moving to Ormond Beach",
+      "secondaryKeywords": [
+        "buying a home in Volusia County",
+        "Ormond Beach mainland vs beachside",
+        "VA loans in Ormond Beach"
+      ],
+      "h2Outline": [
+        "Start with three places you’ll go every week",
+        "Try both sides of the Halifax River",
+        "What will a home in Volusia County cost each month?",
+        "Using a VA loan on a tight timeline",
+        "Make a plan for your first month"
       ]
     },
     {
@@ -15492,6 +15561,37 @@
         "Talk It Through With a Veteran Agent",
         "Frequently Asked Questions",
         "About This Guide"
+      ]
+    },
+    {
+      "slug": "where-to-live-near-beale-afb",
+      "title": "Where to Live Near Beale Air Force Base in Northern California",
+      "url": "/blog/where-to-live-near-beale-afb",
+      "component": "Real Estate Insights",
+      "componentSlug": "real-estate-insights",
+      "stateSlug": "california",
+      "stateSource": "frontmatter-state-slug",
+      "categories": [
+        "PCS Help",
+        "Real Estate Insights",
+        "U.S. Military Bases"
+      ],
+      "description": "A home in the foothills can look close to Beale on a map. Michelle Franzen explains how to check the drive for your shift and what to ask on a tour of eight nearby communities.",
+      "publishedAt": "2026-12-31T22:31:00.000Z",
+      "updatedAt": "2026-12-31T22:31:00.000Z",
+      "primaryKeyword": "where to live near Beale AFB",
+      "secondaryKeywords": [
+        "Grass Valley Gate commute",
+        "homes near Beale Air Force Base",
+        "Plumas Lake to Beale AFB",
+        "Yuba City to Beale AFB"
+      ],
+      "h2Outline": [
+        "Check your route to Beale before you book a tour",
+        "Plumas Lake, Olivehurst and Wheatland",
+        "Marysville, Yuba City and Live Oak",
+        "Grass Valley and Penn Valley",
+        "How to narrow your list from out of state"
       ]
     },
     {
