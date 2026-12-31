@@ -8,7 +8,7 @@ const fields = [
   'firstname', 'lastname', 'email', 'mobilephone', 'vpcs_current_base',
   'vpcs_destination_state', 'vpcs_destination_base', 'vpcs_customer_intake_bucket',
   'vpcs_how_heard', 'vpcs_how_heard_details', 'vpcs_additional_comments', 'synthetic_join',
-];
+] as const;
 const instant = z.number().int().positive();
 const conversion = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/);
 const marker = z.string().regex(/^[a-f0-9]{32}$/);
@@ -16,11 +16,20 @@ const answer = z.strictObject({ name: z.string().min(1), value: z.string() });
 const original = z.strictObject({
   conversionId: conversion, submittedAt: instant, pageUrl: z.string(), values: z.array(answer),
 });
+// The isolated native form returns a null page URL with Contact-typed values.
+// Keep the two complete response formats separate, including on prior rows.
+const contactAnswer = answer.extend({ name: z.enum(fields), objectTypeId: z.literal('0-1') });
+const contactOriginal = original.extend({
+  pageUrl: z.null(),
+  values: z.array(contactAnswer).length(fields.length).refine(values =>
+    new Set(values.map(item => item.name)).size === fields.length &&
+    marker.safeParse(values.find(item => item.name === 'synthetic_join')?.value).success),
+});
 const evidence = z.strictObject({
   source: z.literal('independent-server'), coverage: z.literal('complete'),
   fromMs: instant, throughMs: instant, submissionId: conversion.optional(),
   expected: z.array(answer).length(fields.length),
-  results: z.array(original).min(1).max(20 * 50), // Same page and row limits as reservedSubmissionLookup.
+  results: z.union([z.array(original).min(1).max(20 * 50), z.array(contactOriginal).min(1).max(20 * 50)]),
 });
 
 export type CaptureReadback = z.input<typeof evidence>;

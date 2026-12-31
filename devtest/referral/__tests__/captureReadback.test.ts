@@ -19,6 +19,64 @@ function evidence() {
 const verified = { status: 'verified', conversionId: 'original-one' };
 const hold = { status: 'hold' };
 
+function contactRows() {
+  const current = { conversionId: 'original-one', pageUrl: null, submittedAt: 20,
+    values: pairs().reverse().map(pair => ({ ...pair, objectTypeId: '0-1' })) };
+  const prior = { ...current, conversionId: 'previous', submittedAt: 9,
+    values: current.values.map(item => item.name === 'synthetic_join' ? { ...item, value: '0'.repeat(32) } : item) };
+  return { current, prior };
+}
+
+it('matches the complete Contact response while keeping trusted dispatch fields untyped', () => {
+  const { current, prior } = contactRows();
+  const input = { ...evidence(), results: [prior, current], submissionId: current.conversionId };
+  expect(verifyCaptureReadback(input)).toStrictEqual(verified);
+  expect(verifyCaptureReadback({ ...input, results: [current, prior] })).toStrictEqual(verified);
+  for (const override of [
+    { expected: current.values }, { source: 'browser' }, { coverage: 'partial' }, { submissionId: 'other' },
+    { throughMs: 19 }, { fromMs: 21 }, { results: [{ ...prior, values: current.values }, current] },
+    { results: [current, { ...prior, submittedAt: 10 }] }, { results: [current, { ...prior, conversionId: current.conversionId }] },
+  ]) expect(verifyCaptureReadback({ ...input, ...override })).toStrictEqual(hold);
+});
+
+it('rejects mixing the null-page Contact and string-page legacy formats within or between rows', () => {
+  const { current, prior } = contactRows();
+  const legacy = { ...current, pageUrl: '', values: pairs() };
+  const { pageUrl, ...noPage } = current;
+  for (const results of [
+    [noPage], [{ ...current, pageUrl: '' }], [{ ...legacy, pageUrl }], [prior, legacy],
+    [{ ...legacy, submittedAt: 9, conversionId: 'previous', values: pairs().slice(0, 1) }, current],
+    [{ ...current, extra: true }], [{ ...current, values: [...current.values.slice(1), pairs().at(-1)] }],
+  ]) expect(verifyCaptureReadback({ ...evidence(), results })).toStrictEqual(hold);
+});
+
+it('requires every Contact row to include exactly twelve distinct, strictly typed fields', () => {
+  const { current, prior } = contactRows();
+  for (const row of [prior, current]) {
+    const [first, ...rest] = row.values;
+    if (!first) throw Error();
+    const { name, value } = first;
+    for (const values of [
+      rest, [...row.values, first], [...rest, rest[0]], [...rest, { name, value }],
+      [...rest, { ...first, name: 'unknown' }], [...rest, { ...first, value: null }],
+      [...rest, { ...first, extra: 'unexpected' }], [...rest, { ...first, objectTypeId: '0-3' }],
+      [...rest, { ...first, objectTypeId: 1 }], [...rest, { ...first, objectTypeId: null }],
+    ]) {
+      const changed = { ...row, values };
+      const results = row === prior ? [changed, current] : [prior, changed];
+      expect(verifyCaptureReadback({ ...evidence(), results })).toStrictEqual(hold);
+    }
+  }
+});
+
+it.each(Object.keys(fields))('holds a changed Contact value for %s', name => {
+  const { current, prior } = contactRows();
+  const answer = current.values.find(item => item.name === name);
+  if (!answer) throw Error();
+  answer.value = name === 'synthetic_join' ? '1'.repeat(32) : answer.value + ' ';
+  expect(verifyCaptureReadback({ ...evidence(), results: [prior, current] })).toStrictEqual(hold);
+});
+
 it.each([10, 20, 30])('matches all twelve answers in any provider order at %i without leaking values', submittedAt => {
   const input = evidence();
   const [original] = input.results;
