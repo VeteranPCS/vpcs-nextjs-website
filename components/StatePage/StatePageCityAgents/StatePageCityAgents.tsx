@@ -73,7 +73,7 @@ const AgentBio = ({ bio }: { bio: string }) => {
     <div className="relative">
       <p
         ref={textRef}
-        className={`text-[#747D88] lg:text-[18px] md:text-[18px] sm:text-[14px] text-[14px] font-normal mt-4 overflow-hidden transition-all duration-300 ${isExpanded ? "max-h-full" : "max-h-[80px]"}`}
+        className={`text-[#747D88] [[data-directory-journey]_&]:text-[#575F6E] lg:text-[18px] md:text-[18px] sm:text-[14px] text-[14px] font-normal mt-4 overflow-hidden transition-all duration-300 ${isExpanded ? "max-h-full" : "max-h-[80px]"}`}
       >
         {bio}
       </p>
@@ -159,7 +159,7 @@ const StatePageCityAgents = ({ city, agent_data, state }: Props) => {
                       <Button buttonText="Contact Now" />
                     </Link>
                   </div>
-                  <div className="md:pl-10 pl-4">
+                  <div className="min-w-0 [overflow-wrap:anywhere] md:pl-10 pl-4">
                     <div>
                       <Link
                         href={contactHref}

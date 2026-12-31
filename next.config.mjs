@@ -1,3 +1,4 @@
+import referralMarkets from './lib/blog/referral-markets.json' with { type: 'json' };
 import { readdirSync } from 'node:fs';
 import { withBotId } from 'botid/next/config';
 import { resolveSalesforceEnvironment, isProductionSalesforceRuntime } from './lib/salesforce/environment.mjs';
@@ -81,6 +82,11 @@ const nextConfig = {
     ...(process.env.VERCEL_ENV === 'preview' && salesforceEnvironment.profile === 'webdev' &&
       process.env.VERCEL_GIT_COMMIT_REF === 'codex/buyers-20261229-integration'
       ? { NEXT_PUBLIC_BUYER_MARKETS: 'all' } : {}),
+    // Rehearse exactly the six markets on this protected Preview. Production
+    // continues to use the explicit NEXT_PUBLIC_BUYER_MARKETS release list.
+    ...(process.env.VERCEL_ENV === 'preview' && salesforceEnvironment.profile === 'webdev' &&
+      process.env.VERCEL_GIT_COMMIT_REF === 'codex/buyers-six-markets'
+      ? { NEXT_PUBLIC_BUYER_MARKETS: Object.keys(referralMarkets).join(',') } : {}),
     NEXT_PUBLIC_VPCS_ANALYTICS_ENABLED: productionTelemetry || localAnalyticsCapture ? '1' : '0',
     ...(productionTelemetry ? {} : { NEXT_PUBLIC_CONCIERGE_ENABLED: conciergeFixture ? '1' : '0' }),
   },

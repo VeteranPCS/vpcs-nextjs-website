@@ -289,3 +289,24 @@
 .bonusPhoto img { position:absolute; inset:0; object-position:center 25%; }
 .bonusLearn { display:inline-flex; align-items:center; min-height:44px; margin-top:8px; text-decoration:underline; font-size:15px; font-weight:600; }
 .bonusLearn:hover { color:var(--red); }
+
+/* A guide has a narrow reading column, even at desktop widths. Keep the
+   fields together and leave out the decorative homepage portrait here. */
+[data-reader-layout] .bonusBand {
+  --navy: #292f6c;
+  --red: var(--brand-red, #a91f23);
+  --deep-navy: #061c44;
+  margin: 2rem 0;
+  padding: clamp(12px, 3vw, 24px);
+  border-radius: 12px;
+}
+[data-reader-layout] .bonusLayout { display: block; }
+[data-reader-layout] .bonusPhoto { display: none; }
+[data-reader-layout] .bonusFields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+[data-reader-layout] .bonusFields .button { grid-column: 1 / -1; min-height: 44px; }
+[data-reader-layout] .bonusFields input { min-height: 44px; font-size: 16px; }
+[data-reader-layout] [data-article-body] .bonusBand .bonusDisclaimer { color: white; font-size: 14px; }
+@media (max-width: 540px) {
+  [data-reader-layout] .bonusFields { grid-template-columns: minmax(0, 1fr); }
+  [data-reader-layout] .bonusHeading > img { display: none; }
+}

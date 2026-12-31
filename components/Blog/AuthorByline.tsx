@@ -148,14 +148,14 @@ export default async function AuthorByline({
           href={ctaHref}
           cta={{
             ctaId: 'blog_author_contact',
-            ctaIntent: 'contact_agent',
+            ctaIntent: `contact_${author.role}`,
             ctaPosition: 'author_card',
             ctaComponent: 'blog_author_byline',
             ctaLabel: 'Get in Touch',
             destination: ctaHref,
             pageType: 'blog_post',
             stateSlug: ctaStateSlug ?? frontmatterAuthor?.stateSlug,
-            partnerType: 'agent',
+            partnerType: author.role,
             partnerSalesforceId: author.salesforceId,
           }}
         >

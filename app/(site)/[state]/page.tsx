@@ -156,19 +156,18 @@ export default async function StatePage(props: { params: Promise<{ state: string
         stateSlug={state}
       />
       <StatePageViewedTracker stateCode={state_code} stateSlug={state} />
+      <StatePageVaLoan cityName={state_data?.state_name || 'Unknown'} lendersData={lenders_data} state={state} />
       {buyers ? (
         <>
           <DirectoryHeading name={stateName} slug={state} cities={cities} />
           {cities.map(city => (
             <StatePageCityAgents key={city} city={city} agent_data={formatted_data[city] ?? []} state={state} />
           ))}
-          <StatePageVaLoan cityName={state_data?.state_name || 'Unknown'} lendersData={lenders_data} state={state} />
           <StatePageCTA cityName={stateName} stateSlug={state} />
           <DirectoryGuides name={stateName} slug={state} guides={guidePosts} />
         </>
       ) : (
         <>
-          <StatePageVaLoan cityName={state_data?.state_name || 'Unknown'} lendersData={lenders_data} state={state} />
           <StatePageCTA cityName={state_data?.state_name || 'Unknown'} stateSlug={state} />
 
           <StatePageRelatedGuides

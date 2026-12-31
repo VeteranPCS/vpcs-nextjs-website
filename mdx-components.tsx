@@ -1,5 +1,5 @@
 import type { MDXComponents } from 'mdx/types';
-import type { ComponentProps } from 'react';
+import { Children, isValidElement, type ComponentProps } from 'react';
 import Image, { type ImageProps } from 'next/image';
 import Link from 'next/link';
 import * as BlogMdx from '@/components/Blog/mdx';
@@ -150,6 +150,7 @@ export const mdxComponents: MDXComponents = {
 };
 
 type BlogMdxContext = {
+  fullSizeImages?: boolean;
   contentSlug?: string;
   resolvedAuthor?: ResolvedAuthor | null;
   headingIds?: TocHeading[];
@@ -157,12 +158,37 @@ type BlogMdxContext = {
 
 export function createBlogMdxComponents({
   contentSlug,
+  fullSizeImages = false,
   resolvedAuthor,
   headingIds = [],
 }: BlogMdxContext = {}): MDXComponents {
   let h2Index = 0;
   return {
     ...mdxComponents,
+    // Only a standalone, locally hosted illustration. Keep linked images and
+    // images inside prose intact, and use the original asset for native zoom.
+    p: ({ children, ...props }) => {
+      const parts = fullSizeImages ? Children.toArray(children).filter(
+        part => typeof part !== 'string' || part.trim().length > 0,
+      ) : [];
+      const [first, caption] = parts;
+      const standalone = parts.length === 1 || (parts.length === 2
+        && isValidElement(caption) && caption.type === mdxComponents.em);
+      const image = standalone && isValidElement<{ src?: string; alt?: string }>(first)
+        && first.type === mdxComponents.img ? first.props : undefined;
+      const src = image?.src;
+      return (
+        <p className="roboto text-base leading-7 text-[#495057] my-4" {...props}>
+          {children}
+          {typeof src === 'string' && /^\/images\/blog\/[a-z0-9-]+\/[a-z0-9-]+[.](?:png|webp|jpe?g)$/i.test(src) && (
+            <a href={src} target="_blank" rel="noopener noreferrer"
+              className="flex w-fit items-center min-h-11 text-[#A81F23] text-base underline underline-offset-4">
+              View full-size image (new tab)<span className="sr-only"> {image?.alt}</span>
+            </a>
+          )}
+        </p>
+      );
+    },
     a: ({ href, children, ...rest }) => {
       const target = internalBlogHref(href ?? '', isProductionSalesforceRuntime()) ?? href ?? '#';
       const cta = blogContactTracking(target, contentSlug) ?? blogGuideTracking(target, contentSlug);
@@ -194,7 +220,7 @@ export function createBlogMdxComponents({
       );
     },
     AgentCTA: (props: ComponentProps<typeof BlogMdx.AgentCTA>) => (
-      <BlogMdx.AgentCTA {...props} resolvedAuthor={resolvedAuthor} />
+      <BlogMdx.AgentCTA {...props} contentSlug={contentSlug} resolvedAuthor={resolvedAuthor} />
     ),
     AgentContactLink: (
       props: ComponentProps<typeof BlogMdx.AgentContactLink>,

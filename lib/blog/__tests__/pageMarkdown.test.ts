@@ -22,6 +22,22 @@ function blogPost(overrides: Partial<BlogPost> = {}): BlogPost {
 }
 
 describe('buildBlogPageMarkdown', () => {
+  it('keeps readable text and links without exporting nested contact metadata', () => {
+    const content = [
+      '<Callout type="info" title="Buy > rent?">',
+      'You can <AgentContactLink salesforceId="sample-id" stateSlug="georgia">ask a local agent</AgentContactLink>.',
+      'See the [Georgia guide](/georgia#agents).',
+      '</Callout>',
+      '<AgentCTA salesforceId="other-id" />',
+    ].join('\n');
+    const markdown = buildBlogPageMarkdown(blogPost({ content }), { baseUrl: 'https://example.test' });
+    expect(matter(markdown).content.trim()).toBe([
+      '# Fort Meade: BAH, Housing, and PCS Notes', '',
+      'You can ask a local agent.',
+      'See the [Georgia guide](/georgia#agents).',
+    ].join('\n'));
+  });
+
   it('serializes YAML-safe frontmatter with registry state and component slugs', () => {
     const markdown = buildBlogPageMarkdown(blogPost(), {
       baseUrl: 'https://example.test/',
