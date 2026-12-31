@@ -13,6 +13,9 @@ export type BoulderCaptureResult = 'accepted' | 'recovered' | 'hold';
 export type BoulderCaptureProps = {
   card: ReviewCard;
   onCapture?: (request: ReviewRequest) => Promise<BoulderCaptureResult>;
+  recoveryOnly?: boolean;
+  onVerify?: () => Promise<'recovered' | 'hold'>;
+  verifyReady?: boolean;
 };
 
 const portrait = '/directory/reviewed-portrait.webp';
@@ -32,8 +35,9 @@ const messages = {
 // uniqueness, authorization, assignment and independent verification.
 const submitted = new Set<string>();
 
-export function BoulderCapture({ card, onCapture }: BoulderCaptureProps) {
-  if (typeof onCapture !== 'function' || !card?.display || !z.uuidv4().lowercase().safeParse(card.attempt).success ||
+export function BoulderCapture({ card, onCapture, recoveryOnly = false, onVerify, verifyReady }: BoulderCaptureProps) {
+  if (typeof (recoveryOnly ? onVerify : onCapture) !== 'function' ||
+      !card?.display || !z.uuidv4().lowercase().safeParse(card.attempt).success ||
       card.display.areaKey !== 'boulder' || card.display.areaName !== 'Boulder' || card.display.state !== 'CO') {
     return <p role="status">Test submission unavailable.</p>;
   }
@@ -58,8 +62,8 @@ export function BoulderCapture({ card, onCapture }: BoulderCaptureProps) {
         [data-boulder-capture] :focus-visible { outline:3px solid #2472b0; outline-offset:3px }
         [data-boulder-capture] .review-error { color:#952424 }
       `}</style>
-      <h2>Submit a Dev Test request</h2>
-      <p>Use the approved fictional details only. Do not enter personal information.</p>
+      <h2>{recoveryOnly ? 'Submitted request' : 'Submit a Dev Test request'}</h2>
+      {!recoveryOnly && <p>Use the approved fictional details only. Do not enter personal information.</p>}
       <figure style={{ display: 'flex', alignItems: 'center', gap: '1rem', margin: '1rem 0', flexWrap: 'wrap' }}>
         {/* Use only the reviewed static file, without a separate image optimizer. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -67,15 +71,57 @@ export function BoulderCapture({ card, onCapture }: BoulderCaptureProps) {
           style={{ objectFit: 'contain', borderRadius: '.6rem' }} />
         <figcaption><strong>{displayName}</strong><br />{areaName}, {state}</figcaption>
       </figure>
+      {recoveryOnly ? <RecoveryCheck key={JSON.stringify(card)} attempt={attempt} onVerify={onVerify!}
+        ready={verifyReady === true} /> :
       <AreaCardChooser key={attempt} area={{ key: areaKey, name: areaName, state }} contextKey={contextKey}
         requestKey={requestKey} cards={[{ alias, displayName, state, area: areaName,
           imageUrl: portrait, href }]}
-        renderIntake={choice => <CaptureFields card={{ ...choice, attempt }} onCapture={onCapture} />} />
+        renderIntake={choice => <CaptureFields card={{ ...choice, attempt }} onCapture={onCapture!} />} />}
     </section>
   );
 }
 
-function CaptureFields({ card, onCapture }: Required<BoulderCaptureProps>) {
+function RecoveryCheck({ attempt, onVerify, ready }: {
+  attempt: string; onVerify: NonNullable<BoulderCaptureProps['onVerify']>; ready: boolean;
+}) {
+  const [phase, setPhase] = useState<'locked' | 'checking' | 'recovered' | 'hold'>('locked');
+  const spent = useRef(false);
+  const active = useRef(false);
+  useLayoutEffect(() => {
+    submitted.add(attempt);
+    active.current = true;
+    const close = () => { active.current = false; setPhase('hold'); };
+    window.addEventListener('pagehide', close);
+    window.addEventListener('popstate', close);
+    return () => {
+      active.current = false;
+      window.removeEventListener('pagehide', close);
+      window.removeEventListener('popstate', close);
+    };
+  }, [attempt]);
+  async function check() {
+    if (!ready || !active.current || spent.current || phase !== 'locked') return;
+    spent.current = true;
+    setPhase('checking');
+    try {
+      const result = await onVerify();
+      if (active.current) setPhase(result === 'recovered' ? 'recovered' : 'hold');
+    } catch {
+      if (active.current) setPhase('hold');
+    }
+  }
+  return (
+    <div>
+      <p role="status">{phase === 'checking' ? 'Checking the submitted request…'
+        : phase === 'recovered' ? messages.recovered
+        : phase === 'locked' ? 'Submission on hold. Do not submit again. The operator can check this request.'
+        : 'Verification on hold. Do not submit again. Ask the operator to review the result.'}</p>
+      <button type="button" disabled={!ready || phase !== 'locked'} onClick={check}>Check submitted request</button>
+    </div>
+  );
+}
+
+function CaptureFields({ card, onCapture }: Required<Pick<BoulderCaptureProps, 'card' | 'onCapture'>>) {
   const begin = useAgentCardChoice(card);
   const [answers, change] = useState(blank);
   const [errors, showErrors] = useState<Partial<Record<keyof AgentAnswers, string>>>({});

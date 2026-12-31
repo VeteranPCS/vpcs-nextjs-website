@@ -174,3 +174,37 @@ it('holds a late reply if the receiver changed without creating a replacement re
   expect(send).toHaveBeenCalledTimes(1);
   expect(replacement).not.toHaveBeenCalled();
 });
+
+it('only offers a single explicit status check for a locked capture, even with a submission callback', async () => {
+  const { input: { display, href, attempt } } = fixture();
+  const pending = Promise.withResolvers<'recovered'>();
+  const onVerify = vi.fn(() => pending.promise);
+  const onCapture = vi.fn();
+  const props = { card: { display, href, attempt }, onVerify, onCapture };
+  const ui = render(<BoulderCapture {...props} recoveryOnly />);
+  expect(ui.container.querySelector('input, textarea, select')).toBeNull();
+  expect(screen.queryByRole('button', { name: display.displayName })).toBeNull();
+  const check = screen.getByRole('button', { name: 'Check submitted request' }) as HTMLButtonElement;
+  fireEvent.click(check);
+  expect(onVerify).not.toHaveBeenCalled();
+  ui.rerender(<BoulderCapture {...props} recoveryOnly verifyReady />);
+  fireEvent.click(check);
+  fireEvent.click(check);
+  expect(onVerify).toHaveBeenCalledExactlyOnceWith();
+  expect(check.disabled).toBe(true);
+  await act(async () => pending.resolve('recovered'));
+  expect(screen.getByRole('status').textContent).toContain('Deal verification is pending.');
+  fireEvent.click(check);
+  expect(onVerify).toHaveBeenCalledTimes(1);
+  expect(onCapture).not.toHaveBeenCalled();
+});
+
+it('cannot turn a stale status result into confirmation after navigation', async () => {
+  const { input: { display, href, attempt } } = fixture();
+  const pending = Promise.withResolvers<'recovered'>();
+  render(<BoulderCapture card={{ display, href, attempt }} recoveryOnly verifyReady onVerify={() => pending.promise} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Check submitted request' }));
+  act(() => window.dispatchEvent(new Event('pagehide')));
+  await act(async () => pending.resolve('recovered'));
+  expect(screen.getByRole('status').textContent).toContain('Verification on hold');
+});

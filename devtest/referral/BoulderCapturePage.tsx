@@ -11,20 +11,28 @@ const json = /^application\/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?$/i;
 // JSON.parse alone silently collapses duplicate keys.
 const accepted = /^[ \t\r\n]*\{[ \t\r\n]*"capture"[ \t\r\n]*:[ \t\r\n]*"accepted"[ \t\r\n]*\}[ \t\r\n]*$/;
 
-export function BoulderCapturePage({ card }: { card: ReviewCard }) {
-  return <Presentation key={JSON.stringify([card.attempt, card.href, card.display])} card={card} />;
+export function BoulderCapturePage({ card, recoveryOnly = false }: { card: ReviewCard; recoveryOnly?: boolean }) {
+  // Recovery is an explicit build choice or a one-way transition after a lost
+  // submission reply. Remount the controls so no prior assertion is carried over.
+  const [held, setHeld] = useState(recoveryOnly);
+  const lock = useCallback(() => setHeld(true), []);
+  const checkOnly = held || recoveryOnly;
+  return <Presentation key={JSON.stringify([card.attempt, card.href, card.display, checkOnly])}
+    card={card} recoveryOnly={checkOnly} lock={lock} />;
 }
 
-function Presentation({ card }: { card: ReviewCard }) {
+function Presentation({ card, recoveryOnly, lock }: { card: ReviewCard; recoveryOnly: boolean; lock: () => void }) {
   const first = useRef<HTMLInputElement>(null);
   const second = useRef<HTMLInputElement>(null);
   const spent = useRef(false);
+  const dispatched = useRef(false);
+  const closed = useRef(false);
   const [state, setState] = useState<'needed' | 'present' | 'closed'>('needed');
 
   useLayoutEffect(() => {
     const inputs = [first.current, second.current];
     const clear = () => { for (const input of inputs) if (input) input.value = ''; };
-    const close = () => { clear(); spent.current = true; setState('closed'); };
+    const close = () => { clear(); spent.current = true; closed.current = true; setState('closed'); };
     window.addEventListener('pagehide', close);
     window.addEventListener('popstate', close);
     return () => {
@@ -35,27 +43,29 @@ function Presentation({ card }: { card: ReviewCard }) {
   }, []);
 
   function checkInputs() {
-    if (!spent.current) setState(assertion(first.current?.value ?? '') && assertion(second.current?.value ?? '')
+    if (!spent.current) setState(assertion(first.current?.value ?? '') && assertion(second.current?.value ?? '') &&
+      first.current?.value !== second.current?.value
       ? 'present' : 'needed');
   }
 
-  const capture = useCallback(async (request: ReviewRequest): Promise<BoulderCaptureResult> => {
-    if (spent.current || !first.current || !second.current) return 'hold';
+  const post = useCallback(async (request: ReviewRequest | null): Promise<BoulderCaptureResult> => {
+    if ((request === null) !== recoveryOnly || spent.current || !first.current || !second.current) return 'hold';
     spent.current = true;
     const clearance = first.current.value;
     const dispatch = second.current.value;
     first.current.value = '';
     second.current.value = '';
     setState('closed');
-    if (!assertion(clearance) || !assertion(dispatch)) return 'hold';
+    if (!assertion(clearance) || !assertion(dispatch) || clearance === dispatch) return 'hold';
 
     // The protected server must verify both signatures, expiry, binding and
     // unused attempt. No approval or CRM capability is inferred in the browser.
     try {
+      dispatched.current = true;
       const response = await fetch(endpoint, {
         method: 'POST', mode: 'same-origin', credentials: 'same-origin', cache: 'no-store',
         redirect: 'error', referrerPolicy: 'origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ request, clearance, dispatch }),
+        body: JSON.stringify(recoveryOnly ? { action: 'verify-capture', clearance, dispatch } : { request, clearance, dispatch }),
       });
       if (response.status !== 200 || response.redirected ||
           response.url !== new URL(endpoint, window.location.origin).href ||
@@ -63,11 +73,18 @@ function Presentation({ card }: { card: ReviewCard }) {
       const body = await response.text();
       // Only the server can attest independent readback after a lost native reply.
       if (body === '{"capture":"recovered"}') return 'recovered';
-      return accepted.test(body) ? 'accepted' : 'hold';
+      return !recoveryOnly && accepted.test(body) ? 'accepted' : 'hold';
     } catch {
       return 'hold';
     }
-  }, []);
+  }, [recoveryOnly]);
+  const capture = useCallback(async (request: ReviewRequest) => {
+    const result = await post(request);
+    if (result === 'hold' && dispatched.current && !closed.current && first.current) lock();
+    return result;
+  }, [post, lock]);
+  const verify = useCallback(async (): Promise<'recovered' | 'hold'> =>
+    await post(null) === 'recovered' ? 'recovered' : 'hold', [post]);
 
   const input = {
     type: 'password', autoComplete: 'off', spellCheck: false, autoCapitalize: 'none',
@@ -105,13 +122,16 @@ function Presentation({ card }: { card: ReviewCard }) {
       <header>
         <strong>VeteranPCS · Protected Dev Test</strong>
         <h1>Boulder agent request</h1>
-        <p>Synthetic data only. Choose the approved agent and enter the fictional example.
-          An accepted request still needs independent verification of the Deal and its routing.</p>
+        {recoveryOnly ? <p>Protected synthetic test. Check the existing submission only.
+          The Deal and its routing require separate verification.</p> :
+          <p>Synthetic data only. Choose the approved agent and enter the fictional example.
+            An accepted request still needs independent verification of the Deal and its routing.</p>}
       </header>
       <div className="capture-grid">
         <aside aria-label="Operator setup">
-          <h2>Before you submit</h2>
-          <p>Have the operator enter both signed values just before submission. Submit once.</p>
+          <h2>{recoveryOnly ? 'Before you check' : 'Before you submit'}</h2>
+          <p>{recoveryOnly ? 'Enter two fresh signed values issued for this status check only.'
+            : 'Have the operator enter both signed values just before submission. Submit once.'}</p>
           <details>
             <summary>Operator only</summary>
             <p>Use the two short-lived approvals for this request. Never enter an account password or CRM credential.</p>
@@ -121,7 +141,8 @@ function Presentation({ card }: { card: ReviewCard }) {
           <small aria-live="polite">{state === 'present' ? 'Both values entered. The server will check them.'
             : state === 'closed' ? 'Operator inputs cleared.' : 'Two signed values required.'}</small>
         </aside>
-        <BoulderCapture card={card} onCapture={capture} />
+        {recoveryOnly ? <BoulderCapture card={card} recoveryOnly onVerify={verify} verifyReady={state === 'present'} />
+          : <BoulderCapture card={card} onCapture={capture} />}
       </div>
     </div>
   );

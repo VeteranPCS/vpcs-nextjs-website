@@ -163,3 +163,90 @@ it('discards both inputs on navigation without submitting', () => {
   expect(button.disabled).toBe(true);
   expect(fetch).not.toHaveBeenCalled();
 });
+
+const verifyClearance = 'cmVhZA.Y2xlYXI';
+const verifyDispatch = 'b25seQ.ZGlzcGF0Y2g';
+function statusControls() {
+  fireEvent.click(screen.getByText('Operator only'));
+  const first = screen.getByLabelText('Clearance') as HTMLInputElement;
+  const second = screen.getByLabelText('Dispatch') as HTMLInputElement;
+  const button = screen.getByRole('button', { name: 'Check submitted request' }) as HTMLButtonElement;
+  expect(first.value + second.value).toBe('');
+  expect(button.disabled).toBe(true);
+  expect(screen.queryByRole('button', { name: 'Submit test request' })).toBeNull();
+  expect(document.querySelector('input[name],textarea,select')).toBeNull();
+  fireEvent.input(first, { target: { value: verifyClearance } });
+  fireEvent.input(second, { target: { value: verifyClearance } });
+  expect(button.disabled).toBe(true);
+  fireEvent.input(second, { target: { value: verifyDispatch } });
+  expect(button.disabled).toBe(false);
+  return { button, first, second };
+}
+
+it('opens recovery-only with no answer form or automatic check and sends only the two fresh assertions', async () => {
+  const { input: { attempt, href, display } } = fixture();
+  const pending = Promise.withResolvers<Response>();
+  vi.mocked(fetch).mockReturnValueOnce(pending.promise);
+  const ui = render(<BoulderCapturePage card={{ attempt, href, display }} recoveryOnly />);
+  const { button, first, second } = statusControls();
+  expect(fetch).not.toHaveBeenCalled();
+  expect(ui.container.innerHTML).not.toContain(verifyClearance);
+  expect(ui.container.innerHTML).not.toContain(verifyDispatch);
+  fireEvent.click(button);
+  fireEvent.click(button);
+  expect(first.value + second.value).toBe('');
+  expect(first.disabled && second.disabled && button.disabled).toBe(true);
+  expect(fetch).toHaveBeenCalledExactlyOnceWith(endpoint, {
+    method: 'POST', mode: 'same-origin', credentials: 'same-origin', cache: 'no-store',
+    redirect: 'error', referrerPolicy: 'origin', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'verify-capture', clearance: verifyClearance, dispatch: verifyDispatch }),
+  });
+  await act(async () => pending.resolve(reply(recovered)));
+  expect(screen.getByRole('status').textContent).toContain('Deal verification is pending.');
+  expect(window.sessionStorage.length + window.localStorage.length).toBe(0);
+  fireEvent.click(button);
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it('locks the previous submission after a lost reply and replaces the operator controls before checking', async () => {
+  vi.mocked(fetch).mockRejectedValueOnce(Error('lost')).mockResolvedValueOnce(reply(recovered));
+  const first = open();
+  first.fill();
+  fireEvent.click(first.button);
+  await screen.findByText(/Submission on hold/);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  const check = statusControls();
+  expect(check.first).not.toBe(first.first);
+  expect(first.first.value + first.second.value).toBe('');
+  fireEvent.click(check.button);
+  await screen.findByText(/Deal verification is pending/);
+  expect(vi.mocked(fetch).mock.calls.map(([, init]) => Object.keys(JSON.parse(String(init?.body))))).toEqual([
+    ['request', 'clearance', 'dispatch'], ['action', 'clearance', 'dispatch'],
+  ]);
+  expect(JSON.parse(String(vi.mocked(fetch).mock.calls[1]![1]!.body))).toEqual({
+    action: 'verify-capture', clearance: verifyClearance, dispatch: verifyDispatch,
+  });
+});
+
+it.each([
+  ['ordinary acceptance', () => reply(accepted)],
+  ['duplicate recovery', () => reply('{"capture":"recovered","capture":"recovered"}')],
+  ['extra field', () => reply('{"capture":"recovered","deal":"verified"}')],
+  ['hold', () => reply('{"capture":"hold"}', 409)],
+  ['wrong status', () => reply(recovered, 202)],
+  ['non-JSON', () => reply(recovered, 200, 'text/html')],
+  ['different endpoint', () => reply(recovered, 200, 'application/json', false, 'https://elsewhere.invalid/')],
+  ['redirect', () => reply(recovered, 200, 'application/json', true)],
+  ['lost reply', () => { throw Error('lost'); }],
+] as const)('keeps a %s status check on hold without a submission or recheck', async (_reason, respond) => {
+  const { input: { attempt, href, display } } = fixture();
+  vi.mocked(fetch).mockImplementationOnce(async () => respond());
+  render(<BoulderCapturePage card={{ attempt, href, display }} recoveryOnly />);
+  const { button } = statusControls();
+  fireEvent.click(button);
+  await screen.findByText(/Verification on hold/);
+  expect(button.disabled).toBe(true);
+  expect(screen.queryByText(/HubSpot received this request/)).toBeNull();
+  fireEvent.click(button);
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
