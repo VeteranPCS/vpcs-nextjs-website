@@ -44,10 +44,11 @@ function validate(value: AgentAnswers) {
 }
 
 /** Controlled public fields only. Consent and validation policy belong to the containing experience. */
-export function AgentContactFields({ value, change, errors }: {
+export function AgentContactFields({ value, change, errors, requireEmailAndPhone = false }: {
   value: AgentAnswers;
   change: (next: AgentAnswers) => void;
   errors: Errors;
+  requireEmailAndPhone?: boolean;
 }) {
   const prefix = useId();
   function field(key: Field, title: string, type = 'text') {
@@ -55,7 +56,7 @@ export function AgentContactFields({ value, change, errors }: {
     const error = errors[key];
     const props = {
       id, name: key, value: value[key], autoComplete: 'off',
-      required: Object.hasOwn(required, key),
+      required: Object.hasOwn(required, key) || (requireEmailAndPhone && (key === 'email' || key === 'phone')),
       'aria-invalid': !!error, 'aria-describedby': error ? id + '-error' : undefined,
       onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         const next = event.currentTarget.value;
@@ -79,7 +80,7 @@ export function AgentContactFields({ value, change, errors }: {
     <>
       <fieldset>
         <legend>Contact details</legend>
-        <p>Enter an email or phone number. An asterisk marks required fields.</p>
+        <p>{!requireEmailAndPhone && 'Enter an email or phone number. '}An asterisk marks required fields.</p>
         <div className="review-pair">
           {field('firstName', required.firstName)}
           {field('lastName', required.lastName)}
