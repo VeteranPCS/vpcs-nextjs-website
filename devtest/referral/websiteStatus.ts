@@ -136,27 +136,31 @@ function reconcile(review: OperatorReview, reference: string, proof: WebsiteStat
     verifyInitialAgentReadback(plan, retained.expected, observed) === 'verified' ? 'verified' : 'hold';
 }
 
-/** Only the attempt selector crosses the browser boundary. The provider is
- * already bound to the case and never receives the request or its URL. */
-export function createWebsiteStatusGet(port?: WebsiteStatusPort) {
-  return async function GET(request: Request): Promise<Response> {
+type SummarySelection = Readonly<{
+  target: WebsiteStatusEvidence['target']; dealId: string; agentId: string; assignmentRevision: string;
+}>;
+
+// The server-only summary uses the same original, custody and readback checks.
+// A browser request can select only its own status, never a partner or Deal.
+async function checkedStatus(port: WebsiteStatusPort, signal: AbortSignal,
+  scope: { request: Request } | { selection: SummarySelection }): Promise<Status> {
     try {
-      const { headers, signal } = request;
-      if (!port || signal.aborted || request.method !== 'GET' || request.body !== null ||
-          headers.has('content-encoding') || headers.has('transfer-encoding') ||
-          (headers.has('content-length') && headers.get('content-length') !== '0') ||
-          (headers.has('sec-fetch-site') && headers.get('sec-fetch-site') !== 'same-origin')) return reply();
+      if (signal.aborted) return 'hold';
       const { current, read } = port;
       const admitted = current.call(port);
-      if (!admitted || admitted.protected !== true || !hostPattern.test(admitted.host)) return reply();
+      if (!admitted || admitted.protected !== true || !hostPattern.test(admitted.host)) return 'hold';
       const { host, review, reference } = admitted;
       const { requestId, original: { attempt, answers } } = review.record;
-      const origin = 'https://' + host;
       if (!attemptId.safeParse(attempt).success || !attemptId.safeParse(requestId).success ||
-          request.url !== origin + endpoint + attempt || (headers.has('host') && headers.get('host') !== host) ||
-          (headers.has('origin') && headers.get('origin') !== origin) ||
           review.operator.reservation.target.environment !== 'dev-test' || !/^[a-f0-9]{32}$/.test(reference) ||
-          [requestId, attempt, ...Object.values(answers)].some(v => v.replaceAll('-', '').toLowerCase() === reference)) return reply();
+          [requestId, attempt, ...Object.values(answers)].some(v => v.replaceAll('-', '').toLowerCase() === reference)) return 'hold';
+      if ('request' in scope) {
+        const { url, headers } = scope.request;
+        const origin = 'https://' + host;
+        if (url !== origin + endpoint + attempt || (headers.has('host') && headers.get('host') !== host) ||
+            (headers.has('origin') && headers.get('origin') !== origin)) return 'hold';
+      } else if (review.admission.review.synthetic !== true ||
+          !same(scope.selection.target, review.operator.reservation.target)) return 'hold';
 
       const snapshot = () => {
         const { directory, ...local } = review.admission.server;
@@ -170,7 +174,7 @@ export function createWebsiteStatusGet(port?: WebsiteStatusPort) {
         };
       };
       const start = snapshot();
-      if (!same(start.data, start.data)) return reply();
+      if (!same(start.data, start.data)) return 'hold';
       const saved = structuredClone(start.data);
       const fresh = () => {
         if (signal.aborted || port.current !== current || port.read !== read || current.call(port) !== admitted ||
@@ -179,11 +183,33 @@ export function createWebsiteStatusGet(port?: WebsiteStatusPort) {
         const latest = snapshot();
         return start.bindings.every((v, i) => v === latest.bindings[i]) && same(latest.data, saved);
       };
-      if (await compareOperatorReview(() => fresh() ? review : null) !== 'reviewed' || !fresh()) return reply();
+      if (await compareOperatorReview(() => fresh() ? review : null) !== 'reviewed' || !fresh()) return 'hold';
       const proof = await read.call(port, signal);
-      if (!proof || !fresh()) return reply();
+      if (!proof || !fresh()) return 'hold';
       const result = reconcile(review, reference, proof);
-      return reply(fresh() ? result : 'hold');
+      if ('selection' in scope) {
+        if (result !== 'verified' || proof.phase !== 'spent') return 'hold';
+        const { dealId, original: { target, agentId, assignmentRevision, city, state } } = proof.expected;
+        if (city !== 'Boulder' || state !== 'CO' ||
+            !same(scope.selection, { target, dealId, agentId, assignmentRevision })) return 'hold';
+      }
+      return fresh() ? result : 'hold';
+    } catch { return 'hold'; }
+}
+
+export async function verifiedSummarySelection(port: WebsiteStatusPort, signal: AbortSignal, selection: SummarySelection) {
+  return await checkedStatus(port, signal, { selection }) === 'verified';
+}
+
+export function createWebsiteStatusGet(port?: WebsiteStatusPort) {
+  return async function GET(request: Request): Promise<Response> {
+    try {
+      const { headers, signal } = request;
+      if (!port || signal.aborted || request.method !== 'GET' || request.body !== null ||
+          headers.has('content-encoding') || headers.has('transfer-encoding') ||
+          (headers.has('content-length') && headers.get('content-length') !== '0') ||
+          (headers.has('sec-fetch-site') && headers.get('sec-fetch-site') !== 'same-origin')) return reply();
+      return reply(await checkedStatus(port, signal, { request }));
     } catch {
       return reply();
     }
