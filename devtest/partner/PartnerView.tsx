@@ -5,7 +5,7 @@ import type { Command, PartnerPort, Result, Summary } from './contract';
 import styles from './PartnerView.module.css';
 
 type Viewed = Extract<Result, { kind: 'viewed' }>;
-type Props = { port: PartnerPort };
+type Props = { port: PartnerPort; protectedActions?: boolean };
 const unavailable = { kind: 'unavailable' } as const;
 
 function validSummary(summary: Summary) {
@@ -33,16 +33,18 @@ function matches(result: Viewed, command: Command, prior: Exclude<Result, { kind
 
 // The offline assembler supplies a distinct port for each authorized session.
 // Remount on replacement so even a pending response cannot cross identities.
-export function PartnerView({ port }: Props) {
+export function PartnerView({ port, protectedActions }: Props) {
   const [session, setSession] = useState({ port, key: 0 });
   if (session.port !== port) {
     setSession({ port, key: session.key + 1 });
     return null;
   }
-  return <Referral key={session.key} port={port} />;
+  return <Referral key={session.key} port={port} protectedActions={protectedActions} />;
 }
 
-function PartnerFrame({ children, offline }: { children: React.ReactNode; offline: boolean }) {
+function PartnerFrame({ children, offline, protectedActions }: {
+  children: React.ReactNode; offline: boolean; protectedActions?: boolean;
+}) {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -50,7 +52,8 @@ function PartnerFrame({ children, offline }: { children: React.ReactNode; offlin
         <span>Partner preview</span>
       </header>
       <main className={styles.main}>
-        <p className={styles.preview}>{offline ? 'Offline preview' : 'Protected sign-in test'} · Fictional data</p>
+        <p className={styles.preview}>{protectedActions ? 'Protected Dev Test' :
+          offline ? 'Offline preview' : 'Protected sign-in test'} · Fictional data</p>
         <h1>Agent referral</h1>
         {children}
       </main>
@@ -71,7 +74,7 @@ export function SignInSummary() {
   );
 }
 
-function Referral({ port }: Props) {
+function Referral({ port, protectedActions }: Props) {
   const [result, setResult] = useState<Result | null>(null);
   const [pending, setPending] = useState<Command['action'] | null>(null);
   const [saved, setSaved] = useState(false);
@@ -118,7 +121,7 @@ function Referral({ port }: Props) {
   }
 
   return (
-    <PartnerFrame offline>
+    <PartnerFrame offline protectedActions={protectedActions}>
         {!result ? <p role="status">Loading referral…</p> : result.kind === 'unavailable' ? (
           <p role="alert">This referral is unavailable. No further action is available here.</p>
         ) : <>
@@ -148,7 +151,7 @@ function Referral({ port }: Props) {
                   <dt>Current status</dt><dd>{result.progress.status}</dd>
                   <dt>Next contact</dt><dd><time dateTime={result.progress.nextContact}>{result.progress.nextContact}</time></dd>
                 </dl>}
-                <form key={result.referral.version} aria-label="Update progress" onSubmit={event => {
+                {(!protectedActions || !result.progress) && <form key={result.referral.version} aria-label="Update progress" onSubmit={event => {
                   event.preventDefault();
                   const fields = new FormData(event.currentTarget);
                   const status = fields.get('status'), nextContact = fields.get('nextContact');
@@ -172,7 +175,7 @@ function Referral({ port }: Props) {
                   </label>
                   {status === 'Attempted' && <p>Follow up three days after an unsuccessful attempt.</p>}
                   <button type="submit" disabled={!!pending}>Save progress</button>
-                </form>
+                </form>}
               </section>
             </div>
           )}
