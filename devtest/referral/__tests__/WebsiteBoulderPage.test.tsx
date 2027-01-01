@@ -2,7 +2,7 @@
 // @vitest-environment-options {"url":"https://vpcs-nextjs-website-example-veteranpcs.vercel.app/"}
 import { StrictMode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { prepareWebsiteAgentAnswers } from '@/lib/hubspot/websiteAgentAnswers';
 import { WebsiteBoulderPage } from '../WebsiteBoulderPage';
 import { createWebsiteRoutes } from '../websiteAssembly';
@@ -16,6 +16,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   sessionStorage.clear();
+  vi.useRealTimers();
 });
 
 it.each([false, true])('pairs once and checks the same request through both routes on reload, lost reply=%s', async lost => {
@@ -141,7 +142,7 @@ it.each([false, true])('pairs once and checks the same request through both rout
   expect(screen.getByText('Your assigned agent is Sam Example in Boulder, CO.')).toBeTruthy();
   expect(document.querySelector('input, form, details, button')).toBeNull();
   const options = { mode: 'same-origin', credentials: 'same-origin', referrerPolicy: 'origin', cache: 'no-store', redirect: 'error' };
-  const get = [status, { ...options, method: 'GET' }];
+  const get = [status, { ...options, method: 'GET', signal: expect.any(AbortSignal) }];
   expect(bridge.mock.calls).toEqual([
     [post, { ...options, method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ request: { attempt, href, display: card.display, answers: ordered }, clearance, dispatch }) }],
@@ -151,4 +152,67 @@ it.each([false, true])('pairs once and checks the same request through both rout
   expect(read).toHaveBeenCalledTimes(2);
   expect(submit).toHaveBeenCalledTimes(1);
   expect(submit.mock.calls[0]![0]).toHaveLength(12);
+});
+
+// Exercise the real outer pairing boundary and the actual fetch signal.
+it.each(['deadline', 'unmount', 'pagehide', 'hashchange', 'popstate', 'attempt', 'selection'])(
+  'aborts the old customer GET on %s without reopening the capture', async change => {
+    vi.useFakeTimers();
+    const { attempt, href, display } = fixture().input;
+    const card = { attempt, href, display };
+    sessionStorage.setItem('vpcs:boulder:sent:' + attempt, '1');
+    history.replaceState(null, '', href);
+    const requests = vi.fn<typeof fetch>((_url, options) => new Promise<Response>((_resolve, reject) => {
+      options?.signal?.addEventListener('abort', () => reject(Error('Aborted')));
+    }));
+    vi.stubGlobal('fetch', requests);
+    const page = render(<StrictMode><WebsiteBoulderPage card={card} /></StrictMode>);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(requests).toHaveBeenCalledTimes(1);
+    const first = requests.mock.calls[0]![1];
+    expect(first?.method).toBe('GET');
+    if (change === 'deadline') {
+      await act(() => vi.advanceTimersByTimeAsync(14_999));
+      expect(first?.signal?.aborted).toBe(false);
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(screen.getByText(/couldn’t confirm/)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Check request status' }));
+      expect(requests).toHaveBeenCalledTimes(2);
+      expect(requests.mock.calls[1]![1]?.signal?.aborted).toBe(false);
+    } else if (change === 'unmount') {
+      page.unmount();
+    } else if (change === 'attempt' || change === 'selection') {
+      const changed = change === 'attempt' ? { ...card, attempt: '00000000-0000-4000-8000-000000000497' }
+        : { ...card, display: { ...display, contextKey: 'other-context' } };
+      page.rerender(<StrictMode><WebsiteBoulderPage card={changed} /></StrictMode>);
+      expect(page.container.querySelector('form, input, details')).toBeNull();
+      page.rerender(<StrictMode><WebsiteBoulderPage card={card} /></StrictMode>);
+      expect(screen.getByText(/unavailable/)).toBeTruthy();
+    } else {
+      act(() => window.dispatchEvent(new Event(change)));
+    }
+    expect(first?.signal?.aborted).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(requests.mock.calls.map(([, options]) => options?.method)).toEqual(change === 'deadline' ? ['GET', 'GET'] : ['GET']);
+    expect(page.container.querySelector('form, input, details')).toBeNull();
+  });
+
+it.each([false, true])('keeps the same transport on an equivalent card refresh, verified=%s', async verified => {
+  vi.useFakeTimers();
+  const { attempt, href, display } = fixture().input;
+  const card = { attempt, href, display };
+  sessionStorage.setItem('vpcs:boulder:sent:' + attempt, '1');
+  history.replaceState(null, '', href);
+  const requests = vi.fn<typeof fetch>(async (url, options) => {
+    if (verified) return Object.defineProperty(Response.json({ status: 'verified' }), 'url', { value: url });
+    return new Promise<Response>((_, reject) => options?.signal?.addEventListener('abort', () => reject(Error('Aborted'))));
+  });
+  vi.stubGlobal('fetch', requests);
+  const page = render(<WebsiteBoulderPage card={card} />);
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  page.rerender(<WebsiteBoulderPage card={structuredClone(card)} />);
+  expect(screen.getByText(verified ? 'Your referral is confirmed.' : 'Checking your request…')).toBeTruthy();
+  expect(requests.mock.calls.map(([, options]) => options?.method)).toEqual(['GET']);
+  if (!verified) expect(requests.mock.calls[0]![1]?.signal?.aborted).toBe(false);
+  expect(page.container.querySelector('form, input, details')).toBeNull();
 });

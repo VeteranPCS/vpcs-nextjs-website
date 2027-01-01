@@ -4,17 +4,19 @@ import { createHash } from 'node:crypto';
 import { StrictMode } from 'react';
 import { NextRequest } from 'next/server';
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { fixture } from '../checks/reviewFixture';
 import { createReferral, type ReferralApproval, type WebsiteStatusPin } from '../referral';
 import { proxy } from '../proxy';
 import { createStatusOnlyRoutes } from '../websiteAssembly';
+import { WebsiteReceipt } from '../WebsiteReceipt';
 
 const inbound = vi.hoisted(() => new Headers());
 vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({ headers: async () => inbound }));
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   history.replaceState(null, '', '/');
 });
@@ -47,7 +49,7 @@ function setup() {
   return { card, source, pin, observed, site: createReferral(async () => source) };
 }
 
-it('opens the same existing case from Colorado or a fresh tab and only refreshes by explicit GET', async () => {
+it('opens the same existing case from Colorado or a fresh tab and refreshes by explicit GET', async () => {
   const { card, site } = setup();
   const url = location.origin + '/api/v1/hubspot/agent-status?attempt=' + card.attempt;
   const get = vi.fn(async () => Object.defineProperty(Response.json({
@@ -81,6 +83,68 @@ it('opens the same existing case from Colorado or a fresh tab and only refreshes
   })]);
   expect(sessionStorage.length).toBe(0);
 });
+
+it('follows a received receipt with a single delayed GET of the same attempt when verified', async () => {
+  vi.useFakeTimers();
+  const { card, site } = setup();
+  const url = location.origin + '/api/v1/hubspot/agent-status?attempt=' + card.attempt;
+  const get = vi.fn(async () => Object.defineProperty(Response.json({
+    status: get.mock.calls.length === 1 ? 'received' : 'verified',
+  }), 'url', { value: url }));
+  vi.stubGlobal('fetch', get);
+  visit(card.href);
+  render(<StrictMode>{await site.page()}</StrictMode>);
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(screen.getByText(/We received your request/)).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(2_999));
+  expect(get).toHaveBeenCalledTimes(1);
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(screen.getByText('Your referral is confirmed.')).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  expect(get).toHaveBeenCalledTimes(2);
+  for (const call of get.mock.calls) expect(call).toEqual([url, expect.objectContaining({ method: 'GET' })]);
+});
+
+it.each(['pending', 'manual', 'navigation', 'binding', 'unmount', 'hold', 'error', 'timeout'])(
+  'limits receipt-only reads on %s and never loses confirmed receipt to uncertainty', async cause => {
+    vi.useFakeTimers();
+    const { card } = setup();
+    const url = location.origin + '/api/v1/hubspot/agent-status?attempt=' + card.attempt;
+    const response = (status: string) => Object.defineProperty(Response.json({ status }), 'url', { value: url });
+    const slow = Promise.withResolvers<Response>();
+    const get = vi.fn<typeof fetch>().mockResolvedValueOnce(response('received'));
+    if (cause === 'error') get.mockRejectedValueOnce(Error('Unavailable'));
+    else if (cause === 'timeout') get.mockReturnValueOnce(slow.promise);
+    else get.mockImplementation(async () => response(cause === 'hold' ? 'hold' : 'pending'));
+    vi.stubGlobal('fetch', get);
+    visit(card.href);
+    const page = render(<WebsiteReceipt card={card} />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    if (cause === 'manual') fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    if (cause === 'navigation') act(() => window.dispatchEvent(new PopStateEvent('popstate')));
+    if (cause === 'binding') page.rerender(<WebsiteReceipt card={{ ...card,
+      attempt: '00000000-0000-4000-8000-000000000497' }} />);
+    if (cause === 'unmount') page.unmount();
+    await act(() => vi.advanceTimersByTimeAsync(3_000));
+    if (cause === 'timeout') {
+      fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+      await act(() => vi.advanceTimersByTimeAsync(14_999));
+      expect(get).toHaveBeenCalledTimes(2);
+      expect(get.mock.calls[1]?.[1]?.signal?.aborted).toBe(false);
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(get.mock.calls[1]?.[1]?.signal?.aborted).toBe(true);
+      await act(async () => slow.resolve(response('verified')));
+    }
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    const stopped = ['navigation', 'binding', 'unmount'].includes(cause);
+    expect(get).toHaveBeenCalledTimes(stopped ? 1 : cause === 'pending' ? 3 : 2);
+    for (const call of get.mock.calls) expect(call).toEqual([url, expect.objectContaining({
+      method: 'GET', cache: 'no-store', mode: 'same-origin', redirect: 'error',
+    })]);
+    if (!stopped) expect(screen.getByText(/We received your request/)).toBeTruthy();
+    expect(screen.queryByRole('form')).toBeNull();
+  });
 
 it.each(['missing', 'attempt', 'capture pin', 'mixed', 'extra', 'deployment', 'unauthorized', 'revoked'])(
   'disables the directory, page and portrait for %s', async fault => {

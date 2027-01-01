@@ -7,13 +7,14 @@ import { createAgentChoice } from '@/lib/hubspot/agentChoice';
 import { useAgentCardChoice } from '@/lib/hubspot/useAgentCardChoice';
 import { validateCustomerWebsiteForm } from '@/lib/validation/contactForms';
 import type { ReviewCard, ReviewRequest } from './reviewReceiver';
+import { useReceiptChecks } from './WebsiteReceipt';
 import styles from './WebsiteBoulder.module.css';
 
 export type WebsiteBoulderProps = {
   card: ReviewCard;
   approved?: boolean;
   onCapture: (request: ReviewRequest) => Promise<'accepted' | 'recovered' | 'hold'>;
-  checkStatus: () => Promise<'pending' | 'received' | 'verified' | 'hold'>;
+  checkStatus: (signal: AbortSignal) => Promise<'pending' | 'received' | 'verified' | 'hold'>;
 };
 
 const blank: AgentAnswers = {
@@ -38,10 +39,12 @@ function matches(href: string) {
 }
 
 // Limit the wait, never restart the operation. Late resolutions cannot change the view.
-async function bounded<T>(work: () => Promise<T>, ms: number): Promise<T | 'hold'> {
+async function bounded<T>(work: () => Promise<T>, ms: number, onDeadline?: () => void): Promise<T | 'hold'> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const timeout = new Promise<'hold'>(resolve => { timer = setTimeout(() => resolve('hold'), ms); });
+    const timeout = new Promise<'hold'>(resolve => {
+      timer = setTimeout(() => { onDeadline?.(); resolve('hold'); }, ms);
+    });
     return await Promise.race([work(), timeout]);
   } catch {
     return 'hold';
@@ -53,14 +56,16 @@ async function bounded<T>(work: () => Promise<T>, ms: number): Promise<T | 'hold
 export function WebsiteBoulder(props: WebsiteBoulderProps) {
   const { card, onCapture, checkStatus } = props;
   const display = card?.display;
-  if (typeof onCapture !== 'function' || typeof checkStatus !== 'function' ||
+  const binding = JSON.stringify([card?.attempt, card?.href, display]);
+  const [initial] = useState(binding);
+  if (binding !== initial || typeof onCapture !== 'function' || typeof checkStatus !== 'function' ||
       !display || !createAgentChoice().review(display) || !z.uuidv4().lowercase().safeParse(card.attempt).success ||
       display.areaKey !== 'boulder' || display.areaName !== 'Boulder' || display.state !== 'CO' ||
       !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(display.alias) ||
       card.href !== '/contact-agent?form=agent&agent=' + display.alias + '&state=colorado&area=boulder') {
     return <p role="status">{notices.unavailable}</p>;
   }
-  return <Request key={JSON.stringify([card.attempt, card.href, display])} {...props} />;
+  return <Request key={binding} {...props} />;
 }
 
 function Request({ card, onCapture, checkStatus, approved = true }: WebsiteBoulderProps) {
@@ -72,38 +77,54 @@ function Request({ card, onCapture, checkStatus, approved = true }: WebsiteBould
   const form = useRef<HTMLFormElement>(null);
   const active = useRef(false);
   const busy = useRef(false);
-  const reading = useRef(false);
+  const reading = useRef<AbortController | null>(null);
   const received = useRef(false);
   const ports = useRef({ onCapture, checkStatus });
+  const { cancel, follow } = useReceiptChecks();
   const marker = 'vpcs:boulder:sent:' + attempt;
+
+  function abortRead() {
+    reading.current?.abort();
+    reading.current = null;
+  }
 
   // A tab-local marker can only *prevent* submission. The server independently
   // owns the request, the single-use claim, the selection and status evidence.
   useLayoutEffect(() => {
+    if (busy.current && (ports.current.onCapture !== onCapture || ports.current.checkStatus !== checkStatus)) {
+      active.current = false;
+      abortRead();
+      cancel();
+      setPhase('unavailable');
+    }
     ports.current = { onCapture, checkStatus };
-  }, [onCapture, checkStatus]);
+  }, [onCapture, checkStatus, cancel]);
 
   function current() {
     return active.current && matches(href) && ports.current.onCapture === onCapture &&
       ports.current.checkStatus === checkStatus;
   }
 
-  async function readStatus() {
+  async function readStatus(automatic = true) {
     if (reading.current || !current()) return;
-    reading.current = true;
+    cancel();
+    const controller = new AbortController();
+    reading.current = controller;
     if (!received.current) setPhase('checking');
-    const result = await bounded(checkStatus, 15_000);
-    reading.current = false;
+    const result = await bounded(() => checkStatus(controller.signal), 15_000, () => controller.abort());
+    if (reading.current !== controller) return;
+    reading.current = null;
     if (!current()) return setPhase('unavailable');
     if (result === 'received') received.current = true;
     if (result === 'verified') return setPhase('verified');
     // Failure to establish assignment cannot undo an independently accepted capture.
     setPhase(received.current ? 'received' : result === 'pending' ? 'pending' : 'hold');
+    if (automatic) follow(result, () => void readStatus());
   }
 
   useLayoutEffect(() => {
     active.current = true;
-    const invalidate = () => { active.current = false; setPhase('unavailable'); };
+    const invalidate = () => { active.current = false; abortRead(); cancel(); setPhase('unavailable'); };
     window.addEventListener('popstate', invalidate);
     window.addEventListener('pagehide', invalidate);
     window.addEventListener('hashchange', invalidate);
@@ -121,6 +142,7 @@ function Request({ card, onCapture, checkStatus, approved = true }: WebsiteBould
     return () => {
       clearTimeout(restore);
       active.current = false;
+      abortRead();
       window.removeEventListener('popstate', invalidate);
       window.removeEventListener('pagehide', invalidate);
       window.removeEventListener('hashchange', invalidate);
@@ -211,7 +233,7 @@ function Request({ card, onCapture, checkStatus, approved = true }: WebsiteBould
           <section className={styles.panel} aria-label="Request status">
             <h2 role="status">{notices[phase]}</h2>
             {phase === 'verified' && <p>Your assigned agent is {display.displayName} in Boulder, CO.</p>}
-            {verify && <button type="button" onClick={readStatus}>Check request status</button>}
+            {verify && <button type="button" onClick={() => void readStatus(false)}>Check request status</button>}
           </section>
         )}
       </main>

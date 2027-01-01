@@ -78,7 +78,7 @@ it('uses the reviewed display and hands the actual ordered answers through the 1
   expect(values).toEqual([...prepared.entries.map(([name, value]) => ({ name, value })),
     { name: 'synthetic_join', value: approval.reference }]);
   expect(values).toHaveLength(12);
-  expect(status).toHaveBeenCalledExactlyOnceWith();
+  expect(status).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal));
   expect(screen.queryByRole('form')).toBeNull();
   expect(Object.entries(sessionStorage)).toEqual([['vpcs:boulder:sent:' + attempt, '1']]);
   fireEvent.click(screen.getByRole('button', { name: 'Check request status' }));
@@ -127,7 +127,7 @@ it('rejects the wrong address, altered selection and stale navigation', async ()
   expect(props.checkStatus).not.toHaveBeenCalled();
 });
 
-it.each(['hold', 'lost'])('only checks status once on %s and once after a reload, even under strict mode', async reply => {
+it.each(['hold', 'lost'])('checks status immediately on %s and once after a reload, even under strict mode', async reply => {
   const submit = vi.fn(async () => {
     if (reply === 'lost') throw Error('No reply');
     return 'hold' as const;
@@ -145,6 +145,84 @@ it.each(['hold', 'lost'])('only checks status once on %s and once after a reload
   expect(screen.queryByRole('form')).toBeNull();
 });
 
+it('resolves a lost capture reply by observing pending, received and verified without another submission', async () => {
+  vi.useFakeTimers();
+  const submit = vi.fn(async () => { throw Error('Lost reply'); });
+  const read = vi.fn<WebsiteBoulderProps['checkStatus']>().mockResolvedValueOnce('pending')
+    .mockResolvedValueOnce('received').mockResolvedValue('verified');
+  const { send } = open(submit, read);
+  fireEvent.click(send);
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(screen.getByText(/still being checked/)).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(2_999));
+  expect(read).toHaveBeenCalledTimes(1);
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(screen.getByText(/We received your request/)).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(7_999));
+  expect(read).toHaveBeenCalledTimes(2);
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(screen.getByText('Your referral is confirmed.')).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  expect(read).toHaveBeenCalledTimes(3);
+  expect(submit).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('form')).toBeNull();
+});
+
+it('waits for each slow status reply and stops after two follow-ups, even if still pending', async () => {
+  vi.useFakeTimers();
+  const submit = vi.fn(async () => 'accepted' as const);
+  const slow = Promise.withResolvers<'pending'>();
+  const read = vi.fn<WebsiteBoulderProps['checkStatus']>().mockResolvedValueOnce('received')
+    .mockReturnValueOnce(slow.promise).mockResolvedValue('pending');
+  const { send } = open(submit, read);
+  fireEvent.click(send);
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  await act(() => vi.advanceTimersByTimeAsync(3_000));
+  expect(read).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Check request status' }));
+  await act(() => vi.advanceTimersByTimeAsync(14_999));
+  expect(read).toHaveBeenCalledTimes(2);
+  await act(async () => slow.resolve('pending'));
+  await act(() => vi.advanceTimersByTimeAsync(7_999));
+  expect(read).toHaveBeenCalledTimes(2);
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  expect(read).toHaveBeenCalledTimes(3);
+  expect(submit).toHaveBeenCalledTimes(1);
+  expect(screen.getByText(/We received your request/)).toBeTruthy();
+  expect(screen.queryByRole('form')).toBeNull();
+});
+
+it.each(['manual', 'unmount', 'navigation', 'port', 'card', 'hold', 'error', 'timeout'])(
+  'stops automatic checks on %s after restoring the submitted case', async cause => {
+    vi.useFakeTimers();
+    sessionStorage.setItem('vpcs:boulder:sent:' + card.attempt, '1');
+    const late = Promise.withResolvers<'verified'>();
+    const onCapture = vi.fn();
+    const checkStatus = vi.fn<WebsiteBoulderProps['checkStatus']>().mockResolvedValueOnce('received');
+    if (cause === 'error') checkStatus.mockRejectedValueOnce(Error('Unavailable'));
+    else if (cause === 'timeout') checkStatus.mockReturnValueOnce(late.promise);
+    else checkStatus.mockResolvedValue(cause === 'hold' ? 'hold' : 'pending');
+    const props = { card, onCapture, checkStatus };
+    const page = render(<StrictMode><WebsiteBoulder {...props} /></StrictMode>);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const other = vi.fn();
+    if (cause === 'manual') fireEvent.click(screen.getByRole('button', { name: 'Check request status' }));
+    if (cause === 'unmount') page.unmount();
+    if (cause === 'navigation') act(() => window.dispatchEvent(new Event('pagehide')));
+    if (cause === 'port') page.rerender(<StrictMode><WebsiteBoulder {...props} checkStatus={other} /></StrictMode>);
+    if (cause === 'card') page.rerender(<StrictMode><WebsiteBoulder {...props} card={{ ...card,
+      display: { ...card.display, displayName: 'Other Example' } }} /></StrictMode>);
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    await act(async () => late.resolve('verified'));
+    const readTwice = ['manual', 'hold', 'error', 'timeout'].includes(cause);
+    expect(checkStatus).toHaveBeenCalledTimes(readTwice ? 2 : 1);
+    expect(other).not.toHaveBeenCalled();
+    expect(onCapture).not.toHaveBeenCalled();
+    expect(screen.queryByRole('form')).toBeNull();
+    if (readTwice) expect(screen.getByText(/We received your request/)).toBeTruthy();
+  });
+
 it('caps a stalled capture and status check, ignores late replies and never reopens submission', async () => {
   vi.useFakeTimers();
   const capture = Promise.withResolvers<'accepted'>();
@@ -160,6 +238,28 @@ it('caps a stalled capture and status check, ignores late replies and never reop
   await act(async () => { capture.resolve('accepted'); status.resolve('verified'); });
   expect(screen.getByText(/couldn’t confirm/)).toBeTruthy();
   expect(sendOnce).toHaveBeenCalledTimes(1);
-  expect(check).toHaveBeenCalledExactlyOnceWith();
+  expect(check).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ aborted: true }));
   expect(screen.queryByRole('form')).toBeNull();
+});
+
+it('cancels the old GET on a reader change and discards a late success', async () => {
+  vi.useFakeTimers();
+  sessionStorage.setItem('vpcs:boulder:sent:' + card.attempt, '1');
+  const late = Promise.withResolvers<'verified'>();
+  const onCapture = vi.fn();
+  const first = vi.fn<WebsiteBoulderProps['checkStatus']>().mockReturnValue(late.promise);
+  const next = vi.fn<WebsiteBoulderProps['checkStatus']>();
+  const page = render(<WebsiteBoulder card={card} onCapture={onCapture} checkStatus={first} />);
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  const signal = first.mock.calls[0]![0];
+  expect(signal.aborted).toBe(false);
+  page.rerender(<WebsiteBoulder card={card} onCapture={onCapture} checkStatus={next} />);
+  expect(signal.aborted).toBe(true);
+  await act(async () => late.resolve('verified'));
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  expect(screen.getByText(/link is unavailable/)).toBeTruthy();
+  expect(screen.queryByRole('form')).toBeNull();
+  expect(first).toHaveBeenCalledTimes(1);
+  expect(next).not.toHaveBeenCalled();
+  expect(onCapture).not.toHaveBeenCalled();
 });

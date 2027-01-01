@@ -15,13 +15,13 @@ type Pair = { clearance: string; dispatch: string };
 const valid = (a: string) => a.length <= 4096 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(a);
 export function websiteTransport(card: ReviewCard) {
   let dispatched = false;
-  async function run(path: string, body?: string) {
+  async function run(path: string, body?: string, signal?: AbortSignal) {
     if (window.location.pathname + window.location.search + window.location.hash !== card.href) return null;
     const url = new URL(path, window.location.origin);
     const response = await fetch(url.href, {
       method: body ? 'POST' : 'GET', mode: 'same-origin', credentials: 'same-origin',
       referrerPolicy: 'origin', cache: 'no-store', redirect: 'error',
-      ...(body ? { body, headers: { 'Content-Type': 'application/json' } } : {}),
+      ...(body ? { body, headers: { 'Content-Type': 'application/json' } } : { signal }),
     });
     if (response.status !== 200 || response.redirected || response.url !== url.href ||
         !json.test(response.headers.get('content-type') ?? '')) return null;
@@ -41,9 +41,9 @@ export function websiteTransport(card: ReviewCard) {
     return 'hold';
   }
 
-  async function checkStatus(): Promise<'pending' | 'received' | 'verified' | 'hold'> {
+  async function checkStatus(signal: AbortSignal): Promise<'pending' | 'received' | 'verified' | 'hold'> {
     try {
-      const text = await run(statusPath + '?attempt=' + encodeURIComponent(card.attempt));
+      const text = await run(statusPath + '?attempt=' + encodeURIComponent(card.attempt), undefined, signal);
       for (const status of ['pending', 'received', 'verified'] as const) {
         if (text === JSON.stringify({ status })) return status;
       }
@@ -54,7 +54,17 @@ export function websiteTransport(card: ReviewCard) {
 }
 
 export function WebsiteBoulderPage({ card }: { card: ReviewCard }) {
-  return <PairedWebsite key={JSON.stringify(card)} card={card} />;
+  // Changing the card must invalidate this page, never reset the one-shot
+  // pairing and capture state by mounting another attempt in its place.
+  const binding = JSON.stringify(card);
+  const [initial, setInitial] = useState<{ binding: string; card: ReviewCard } | null>(
+    () => ({ binding, card: structuredClone(card) }),
+  );
+  if (initial === null || binding !== initial.binding) {
+    if (initial !== null) setInitial(null);
+    return <p role="status">This link is unavailable. Please return to the Colorado directory.</p>;
+  }
+  return <PairedWebsite card={initial.card} />;
 }
 
 function PairedWebsite({ card }: { card: ReviewCard }) {
