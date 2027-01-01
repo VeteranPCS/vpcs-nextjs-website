@@ -68,13 +68,18 @@ function reply(status: Status = 'hold') {
   });
 }
 
-function reconcile(review: OperatorReview, reference: string, proof: WebsiteStatusEvidence): Status {
+type Spent = Extract<WebsiteStatusEvidence, {phase: 'spent'}>;
+type Evidence = Exclude<WebsiteStatusEvidence, Spent> | Omit<Spent, 'observed'>;
+
+// Validate the request before the first Deal read. Recheck the same evidence
+// after collection so a change of receipt or assignment invalidates the result.
+export function retainedPlan(review: OperatorReview, reference: string, proof: Evidence) {
   const { record, operator, wire } = review;
   const { requestId, original: { attempt } } = record;
   const server = operator.website[3];
   const target = operator.reservation.target;
   const scope = { source: 'independent-server', coverage: 'complete', target, requestId, attempt, reference };
-  if (!same(proof, proof)) return 'hold';
+  if (target.environment !== 'dev-test' || !same(proof, proof)) return 'hold' as const;
   if (proof.phase === 'pending') return same(proof, { ...scope, phase: 'pending' }) ? 'pending' : 'hold';
   const { receipt, original, customer, customerBinding, attribution } = proof;
   const { conversionId, startMs, endMs } = receipt;
@@ -107,14 +112,28 @@ function reconcile(review: OperatorReview, reference: string, proof: WebsiteStat
   if (proof.phase === 'received') {
     return same(proof, { ...captured, phase: 'received', claim: 'absent', deals: [] }) ? 'received' : 'hold';
   }
-  const { expected, observed } = proof;
+  const { expected } = proof;
   const { dealId, ownerByRegion, original: intent } = expected;
   const spent = { requestId, attempt, reference, conversionId, contactId, dealId };
-  if (!same(proof, { ...captured, phase: 'spent', spent, expected, observed }) ||
+  if (!same(proof, { ...captured, phase: 'spent', spent, expected }) ||
       !same(expected, { ...customer, dealId, original: intent, ownerByRegion }) ||
-      !same(intent.target, target) || observed.links.length !== 6 ||
-      verifyInitialAgentReadback(plan, expected, observed) !== 'verified') return 'hold';
-  return 'verified';
+      !same(intent.target, target) || plan.binding.regionalOwner.ownerId !== ownerByRegion[intent.region] ||
+      !plan.referral.agent || plan.referral.agent.id !== intent.agentId ||
+      plan.referral.area.id !== intent.areaId || plan.referral.title !== intent.title ||
+      !same(JSON.parse(intent.retainedBinding), plan.binding)) return 'hold';
+  return plan;
+}
+
+function reconcile(review: OperatorReview, reference: string, proof: WebsiteStatusEvidence): Status {
+  if (!same(proof, proof)) return 'hold';
+  if (proof.phase !== 'spent') {
+    const status = retainedPlan(review, reference, proof);
+    return typeof status === 'string' ? status : 'hold';
+  }
+  const { observed, ...retained } = proof;
+  const plan = retainedPlan(review, reference, retained);
+  return typeof plan !== 'string' && observed.links.length === 6 &&
+    verifyInitialAgentReadback(plan, retained.expected, observed) === 'verified' ? 'verified' : 'hold';
 }
 
 /** Only the attempt selector crosses the browser boundary. The provider is

@@ -30,10 +30,10 @@ try {
   const entries = ['proxy.ts', 'app/layout.tsx', ...routes.map(route =>
     'app' + route + (route.endsWith('/page') ? '.tsx' : '.ts'))];
   const local = new Set([...entries, 'assembly.ts', 'referral.tsx', 'posts.ts',
-    'websiteAssembly.ts', 'websiteStatus.ts', 'WebsiteBoulderPage.tsx', 'WebsiteBoulder.tsx',
+    'websiteAssembly.ts', 'websiteStatus.ts', 'websiteObservation.ts', 'WebsiteBoulderPage.tsx', 'WebsiteBoulder.tsx',
     'captureRoute.ts', 'captureReadback.ts', 'boulderCaptureServer.ts', 'compareOperatorReview.ts',
     'reviewReceiver.ts']);
-  const files = new Set(entries);
+  const files = new Set([...entries, 'websiteObservation.ts']);
   const shared = /^(lib\/(hubspot\/[\w-]+\.tsx?|leads\/(captcha-types|contact-selection)\.ts|states\.ts|validation\/contactForms\.ts)|components\/ContactAgents\/(ProtectedAgentSelection|ColoradoReview|ColoradoIntakePreview|AreaIntroduction|AreaCardChooser|OperatorAreaSelection|SelectedAgentCapture)\.tsx|constants\/usStates\.ts)$/;
   const routing = 'config/routing/customer-admins.json';
   const states = 'content/_data/us-states.json';
@@ -75,7 +75,7 @@ try {
   mkdirSync(join(project, 'node_modules'), { recursive: true });
   write('vitest.config.mjs', 'export default { envDir:false, resolve:{alias:{"@":process.cwd()}} };');
   const tests = ['checks/posts.spec.ts', '__tests__/referral.test.tsx', '__tests__/captureRoute.test.ts',
-    '__tests__/websiteStatus.test.ts', '__tests__/WebsiteBoulder.test.tsx', '__tests__/WebsiteBoulderPage.test.tsx'];
+    '__tests__/websiteStatus.test.ts', '__tests__/websiteObservation.test.ts', '__tests__/WebsiteBoulder.test.tsx', '__tests__/WebsiteBoulderPage.test.tsx'];
   for (const file of [...tests, 'checks/reviewFixture.ts']) write(file, read(file));
   write('checks/website.spec.ts', `
     import { expect, it, vi } from 'vitest';
