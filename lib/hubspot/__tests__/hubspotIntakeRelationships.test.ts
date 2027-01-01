@@ -136,3 +136,37 @@ it.each(['collision', 'self', 'target', 'partial', 'redirect', 'visibility', 'dr
         expect(await f.read()).toEqual({ status: 'held' });
         if (fault === 'self' || fault === 'collision') expect(f.get).not.toHaveBeenCalled();
     });
+
+function nullDirections() {
+    const f = fixture();
+    for (const row of [f.customer, f.agent, f.area, f.buyer, f.assigned, f.location, ...f.reverse.results]) {
+        for (const type of row.associationTypes) {
+            Object.assign(type, { fromObjectTypeId: null, toObjectTypeId: null });
+        }
+    }
+    return f;
+}
+
+it('preserves the six typed edges when both optional direction hints are explicitly null', async () => {
+    const expected = await fixture().read();
+    expect(expected.status).toBe('partial');
+    expect(await nullDirections().read()).toEqual(expected);
+});
+
+it.each(['missing', 'partial', 'reversed', 'wrong-area', 'extra', 'wrong-role', 'mixed'])(
+    'holds %s evidence on a five-field association response', async fault => {
+        const f = nullDirections();
+        const role = f.customer.associationTypes[1]!;
+        if (fault === 'mixed') {
+            Reflect.deleteProperty(f.location.associationTypes[0]!, 'fromObjectTypeId');
+            Reflect.deleteProperty(f.location.associationTypes[0]!, 'toObjectTypeId');
+        }
+        if (fault === 'missing') Reflect.deleteProperty(role, 'fromObjectTypeId');
+        if (fault === 'partial') Object.assign(role, { toObjectTypeId: '0-1' });
+        if (fault === 'reversed') Object.assign(role, { fromObjectTypeId: '0-1', toObjectTypeId: '0-3' });
+        if (fault === 'wrong-area') Object.assign(f.location.associationTypes[0]!,
+            { fromObjectTypeId: '2-999999', toObjectTypeId: '0-3' });
+        if (fault === 'extra') Object.assign(role, { other: null });
+        if (fault === 'wrong-role') role.typeId = f.pins.forward.agent;
+        expect(await f.read()).toEqual({ status: 'held' });
+    });

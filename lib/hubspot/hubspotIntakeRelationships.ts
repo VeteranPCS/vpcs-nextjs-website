@@ -15,10 +15,16 @@ const configSchema = z.strictObject({
     forward: contactTypes, reverse: contactTypes, toArea: areaType, fromArea: areaType,
 });
 const association = z.strictObject({ category, typeId, label: z.string().trim().min(1).nullable() });
+// Single-record association responses can include two explicit null hints.
+// The requested endpoints and pinned type IDs establish direction in both formats.
+const descriptor = z.union([
+    association,
+    association.extend({ fromObjectTypeId: z.null(), toObjectTypeId: z.null() }),
+]);
 const page = z.strictObject({
     results: z.array(z.strictObject({
         toObjectId: z.union([id, z.number().int().positive()]),
-        associationTypes: z.array(association).min(1),
+        associationTypes: z.array(descriptor).min(1),
     })).max(500),
     paging: z.strictObject({ next: z.strictObject({
         after: z.string().regex(/^[A-Za-z0-9_+=.~-]{1,512}$/), link: z.string().optional(),
@@ -67,6 +73,7 @@ export async function readHubSpotIntakeRelationships(config: IntakeRelationshipP
         const current = () => transport.isolated === true && transport.get === get &&
             exactObservation(transport.boundTarget, target) && exactObservation(config, pins);
 
+        let hasDirectionFields: boolean | undefined;
         async function list(from: string, sourceId: string, to: string) {
             const rows = new Map<string, Types>();
             const cursors = new Set<string>();
@@ -87,7 +94,14 @@ export async function readHubSpotIntakeRelationships(config: IntakeRelationshipP
                 for (const row of body.results) {
                     const other = String(row.toObjectId);
                     if (rows.has(other)) throw new Error();
-                    rows.set(other, row.associationTypes);
+                    // Project only after validating the entire unmodified page.
+                    const types = row.associationTypes.map(type => {
+                        const detailed = 'fromObjectTypeId' in type;
+                        hasDirectionFields ??= detailed;
+                        if (detailed !== hasDirectionFields) throw new Error();
+                        return { category: type.category, typeId: type.typeId, label: type.label };
+                    });
+                    rows.set(other, types);
                 }
                 if (!Object.hasOwn(body, 'paging')) return rows;
                 const after = body.paging?.next.after;
