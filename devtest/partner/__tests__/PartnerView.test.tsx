@@ -3,7 +3,7 @@ import { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { PartnerPort, Result, Summary } from '../contract';
-import { PartnerView } from '../PartnerView';
+import { PartnerView, SignInSummary } from '../PartnerView';
 
 afterEach(cleanup);
 
@@ -141,4 +141,12 @@ it.each(['summary', 'view', 'edit'])('ignores the late %s reply after a change o
   hidden();
   expect(screen.queryByRole('button')).toBeNull();
   expect(other.submit).not.toHaveBeenCalled();
+});
+
+it('shows only a protected test summary without binding an action port', () => {
+  render(<SignInSummary />);
+  expect(screen.getByText('Boulder, CO')).toBeTruthy();
+  expect(screen.getByText('Sign-in verified')).toBeTruthy();
+  expect(screen.queryByRole('button')).toBeNull();
+  hidden();
 });

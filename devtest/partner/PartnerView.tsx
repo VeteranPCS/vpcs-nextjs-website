@@ -42,6 +42,35 @@ export function PartnerView({ port }: Props) {
   return <Referral key={session.key} port={port} />;
 }
 
+function PartnerFrame({ children, offline }: { children: React.ReactNode; offline: boolean }) {
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <strong>VeteranPCS</strong>
+        <span>Partner preview</span>
+      </header>
+      <main className={styles.main}>
+        <p className={styles.preview}>{offline ? 'Offline preview' : 'Protected sign-in test'} · Fictional data</p>
+        <h1>Agent referral</h1>
+        {children}
+      </main>
+    </div>
+  );
+}
+
+// Mounted only after an independent server session check. No command port.
+export function SignInSummary() {
+  return (
+    <PartnerFrame offline={false}>
+      <p className={styles.location}>Boulder, CO</p>
+      <section className={styles.panel} aria-label="Referral summary">
+        <h2>Sign-in verified</h2>
+        <p>This fictional referral is read-only. Opening this page does not acknowledge the referral.</p>
+      </section>
+    </PartnerFrame>
+  );
+}
+
 function Referral({ port }: Props) {
   const [result, setResult] = useState<Result | null>(null);
   const [pending, setPending] = useState<Command['action'] | null>(null);
@@ -89,14 +118,7 @@ function Referral({ port }: Props) {
   }
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <strong>VeteranPCS</strong>
-        <span>Partner preview</span>
-      </header>
-      <main className={styles.main}>
-        <p className={styles.preview}>Offline preview · Fictional data</p>
-        <h1>Agent referral</h1>
+    <PartnerFrame offline>
         {!result ? <p role="status">Loading referral…</p> : result.kind === 'unavailable' ? (
           <p role="alert">This referral is unavailable. No further action is available here.</p>
         ) : <>
@@ -155,7 +177,6 @@ function Referral({ port }: Props) {
             </div>
           )}
         </>}
-      </main>
-    </div>
+    </PartnerFrame>
   );
 }
