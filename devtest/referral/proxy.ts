@@ -13,6 +13,15 @@ export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set('Content-Security-Policy', policy);
   headers.delete('x-nonce');
+  // Forward only canonical read-only page locations. Never trust a supplied
+  // routing header or copy arbitrary query parameters into the server pin.
+  headers.delete('x-vpcs-status-path');
+  const url = new URL(request.url);
+  const path = url.pathname + url.search;
+  if (request.method === 'GET' && request.url === url.origin + path &&
+      (path === '/colorado' || /^\/contact-agent\?form=agent&agent=[a-z-]{1,90}&state=colorado&area=boulder$/.test(path))) {
+    headers.set('x-vpcs-status-path', path);
+  }
   const response = NextResponse.next({ request: { headers } });
   response.headers.set('Content-Security-Policy', policy);
   response.headers.set('Cache-Control', 'private, no-store');

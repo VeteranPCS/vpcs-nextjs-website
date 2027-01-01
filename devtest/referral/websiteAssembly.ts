@@ -8,18 +8,27 @@ export type WebsiteRuntime = Readonly<{
   status: (request: Request) => Promise<WebsiteStatusPort | null>;
 }>;
 
-export function createWebsiteRoutes(runtime?: WebsiteRuntime) {
+// A recovery deployment receives only a protected reader. Neither POST grants
+// nor a write-capable provider are accepted by this assembler.
+export function createStatusOnlyRoutes(status?: WebsiteRuntime['status']) {
   return {
-    capture: createCapturePost(runtime?.capture),
+    capture: createCapturePost(),
     async status(request: Request) {
       try {
-        if (runtime && request.method === 'GET' && !request.signal.aborted) {
-          const reader = await runtime.status(request);
+        if (status && request.method === 'GET' && !request.signal.aborted) {
+          const reader = await status(request);
           if (reader) return await createWebsiteStatusGet(reader)(request);
         }
       } catch { /* No fallback to the regular CRM action. */ }
       return Response.json({ status: 'hold' }, { status: 409, headers: { 'Cache-Control': 'private, no-store' } });
     },
+  };
+}
+
+export function createWebsiteRoutes(runtime?: WebsiteRuntime) {
+  return {
+    capture: createCapturePost(runtime?.capture),
+    status: createStatusOnlyRoutes(runtime && (request => runtime.status(request))).status,
   };
 }
 

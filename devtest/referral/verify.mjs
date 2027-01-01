@@ -30,7 +30,7 @@ try {
   const entries = ['proxy.ts', 'app/layout.tsx', ...routes.map(route =>
     'app' + route + (route.endsWith('/page') ? '.tsx' : '.ts'))];
   const local = new Set([...entries, 'assembly.ts', 'referral.tsx', 'posts.ts',
-    'websiteAssembly.ts', 'websiteStatus.ts', 'websiteObservation.ts', 'WebsiteBoulderPage.tsx', 'WebsiteBoulder.tsx',
+    'websiteAssembly.ts', 'websiteStatus.ts', 'websiteObservation.ts', 'WebsiteBoulderPage.tsx', 'WebsiteBoulder.tsx', 'WebsiteReceipt.tsx',
     'captureRoute.ts', 'captureReadback.ts', 'boulderCaptureServer.ts', 'compareOperatorReview.ts',
     'reviewReceiver.ts']);
   const files = new Set([...entries, 'websiteObservation.ts']);
@@ -49,7 +49,7 @@ try {
       if (packages.has(fileName)) continue;
       const base = fileName.startsWith('@/') ? fileName.slice(2) : join(dirname(file), fileName);
       if (base === routing || base === states) continue;
-      if (file === 'WebsiteBoulder.tsx' && base === 'WebsiteBoulder.module.css') continue;
+      if (['WebsiteBoulder.tsx', 'WebsiteReceipt.tsx'].includes(file) && base === 'WebsiteBoulder.module.css') continue;
       const dependency = ['.ts', '.tsx'].map(ext => base + ext).find(path =>
         local.has(path) || (shared.test(path) && existsSync(join(root, path))));
       if (!dependency) throw new Error('Unexpected dependency in ' + file + ': ' + fileName);
@@ -75,7 +75,7 @@ try {
   mkdirSync(join(project, 'node_modules'), { recursive: true });
   write('vitest.config.mjs', 'export default { envDir:false, resolve:{alias:{"@":process.cwd()}} };');
   const tests = ['checks/posts.spec.ts', '__tests__/referral.test.tsx', '__tests__/captureRoute.test.ts',
-    '__tests__/websiteStatus.test.ts', '__tests__/websiteObservation.test.ts', '__tests__/WebsiteBoulder.test.tsx', '__tests__/WebsiteBoulderPage.test.tsx'];
+    '__tests__/websiteStatus.test.ts', '__tests__/websiteObservation.test.ts', '__tests__/WebsiteBoulder.test.tsx', '__tests__/WebsiteBoulderPage.test.tsx', '__tests__/WebsiteReceipt.test.tsx'];
   for (const file of [...tests, 'checks/reviewFixture.ts']) write(file, read(file));
   write('checks/website.spec.ts', `
     import { expect, it, vi } from 'vitest';
