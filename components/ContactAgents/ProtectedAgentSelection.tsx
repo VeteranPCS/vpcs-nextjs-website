@@ -88,3 +88,16 @@ function verifiedSelection({ agent, areas, reviewedPortrait }: z.output<typeof p
     return null;
   }
 }
+
+/** Expose the website choice only. The approved answers and operator proof stay server-side. */
+export function verifiedWebsiteCard({ projection, runtime }: Props) {
+  const parsed = publicDisplay.safeParse(projection);
+  if (!parsed.success) return null;
+  const review = verifiedSelection(parsed.data, runtime);
+  if (!review || review.display.areaKey !== 'boulder' ||
+      review.display.state !== 'CO' || review.display.areaName !== 'Boulder') return null;
+  const { href, display, attempt } = review;
+  // The retained capture and the Deal continuation compare the original wire bytes.
+  const { requestKey, contextKey, alias, displayName, state, areaKey, areaName } = display;
+  return { href, display: { requestKey, contextKey, alias, displayName, state, areaKey, areaName }, attempt };
+}

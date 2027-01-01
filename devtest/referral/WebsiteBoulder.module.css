@@ -1,0 +1,99 @@
+.page {
+  color: #242426;
+  background: white;
+  font: 1rem/1.5 var(--font-inter, Inter), Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+.page *, .page *::before, .page *::after { box-sizing: border-box; }
+.page :is(p, h1, h2, fieldset, legend) { padding: 0; margin: 0; }
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem max(1rem, (100% - 67rem) / 2);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 9%);
+  background: #292f6c;
+  border-bottom: 3px solid #a91f23;
+}
+.header img { width: min(46%, 13.5rem); height: auto; }
+.header span { color: white; font-size: .9rem; font-weight: 600; text-align: right; }
+.layout {
+  display: grid;
+  align-items: start;
+  gap: 1.5rem;
+  width: min(100% - 2rem, 36rem);
+  margin: 2rem auto;
+}
+.intro, .panel { min-width: 0; }
+.page h1 {
+  font: 700 clamp(1.5rem, 4vw, 2rem)/1.2 var(--font-poppins, Poppins), Arial, sans-serif;
+  color: #7e1618;
+}
+.agent {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  background: #f4f4f4;
+  padding: 1rem;
+  margin: 1.25rem 0;
+  border: 1px solid #e2e4e5;
+  border-radius: 1rem;
+}
+.agent img { border-radius: 50%; background: #e1edfb; object-fit: cover; max-width: 32%; height: auto; aspect-ratio: 1; }
+.agent strong { display: block; color: #292f6c; font-size: 1.15rem; }
+.page p, .agent span { font-family: var(--font-roboto, Roboto), Arial, sans-serif; color: #50586a; }
+.panel {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid #d8dae1;
+  border-radius: .65rem;
+}
+.page fieldset { border: none; min-width: 0; }
+.fields, .page :global(.review-pair) { display: grid; gap: 1.15rem; clear: both; }
+.fields > legend, .panel h2 { font-weight: 700; font-size: 1.38rem; line-height: 1.3; color: #292f6c; }
+.fields > legend, .panel h2, .page [role=alert] { margin-bottom: .6rem; }
+.fields fieldset + fieldset { padding-top: 1.15rem; border-top: 1px solid #e2e4e5; }
+.fields fieldset legend { float: left; width: 100%; font: 700 1.05rem/1.4 var(--font-inter, Inter), Arial, sans-serif; }
+.fields fieldset p { clear: both; margin: .25rem 0 .85rem; font-size: .9rem; }
+/* This complete test requires the detail normally optional in the preview. */
+.fields fieldset:first-of-type > p, .fields div:has(> div > [name=tellusMore]) > p { display: none; }
+.fields fieldset:first-of-type legend { margin-bottom: .85rem; }
+.fields label { display: block; margin-bottom: .3rem; font-size: .925rem; font-weight: 500; }
+.page :is(input, select, textarea) {
+  display: block;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: .5rem .65rem;
+  border-radius: .375rem;
+  border: 1px solid #83899c;
+  background: white;
+}
+.fields textarea { resize: vertical; }
+.page :focus-visible { outline: 3px solid #003486; outline-offset: 3px; }
+.page [aria-invalid=true] { border-color: #a91f23; }
+.page :global(.review-error), .page [role=alert] { color: #a91f23; font-size: .925rem; }
+.page button {
+  width: 100%;
+  background: #a91f23;
+  border: 0;
+  border-radius: .5rem;
+  min-height: 48px;
+  margin-top: 1.4rem;
+  color: white;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.page button:hover { background: #7e1618; }
+.page button:disabled { cursor: wait; background: #575f6e; }
+@media (min-width: 34rem) {
+  .page :global(.review-pair) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 58rem) {
+  .layout { width: min(100% - 4rem, 65rem); margin: 3.5rem auto; grid-template-columns: minmax(0, 1fr) minmax(31rem, 53%); gap: 3.5rem; }
+  .intro { position: sticky; top: 2rem; }
+}

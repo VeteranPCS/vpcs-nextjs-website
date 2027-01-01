@@ -3,7 +3,9 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { headers } from 'next/headers';
 import { z } from 'zod';
-import { ProtectedAgentSelection, type OperatorPin } from '@/components/ContactAgents/ProtectedAgentSelection';
+import { ProtectedAgentSelection, verifiedWebsiteCard, type OperatorPin } from '@/components/ContactAgents/ProtectedAgentSelection';
+
+import { WebsiteBoulderPage } from './WebsiteBoulderPage';
 
 const slug = z.string().max(90).regex(/^[a-z]+(?:-[a-z]+)*$/);
 const name = z.string().max(96).regex(/^[\p{L} .,'’&()-]+$/u)
@@ -34,6 +36,7 @@ export type ReferralSource = () => Promise<Readonly<{
   expected: ReferralApproval;
   observe: () => ReferralApproval & { protected: true; operatorVerified: true } | null;
   readStagedWebp: () => Buffer;
+  website?: 'selected-agent';
   capture?: { review: OperatorPin['review']; readPin: () => OperatorPin | null };
 }> | null>;
 
@@ -54,13 +57,33 @@ export function createReferral(source?: ReferralSource) {
       if (!Buffer.isBuffer(staged) || !staged.length) return null;
       const bytes = new Uint8Array(staged);
       if (createHash('sha256').update(bytes).digest('hex') !== expected.portraitSha256 || !authorized()) return null;
-      return { projection: expected.projection, bytes, capture: evidence.capture, authorized };
+      return { projection: expected.projection, bytes, capture: evidence.capture, website: evidence.website, authorized };
     } catch {
       return null;
     }
   }
 
   return {
+    async colorado() {
+      const admitted = await admit();
+      if (!admitted || admitted.website !== 'selected-agent') return <p role="status">Directory unavailable.</p>;
+      const card = verifiedWebsiteCard({ projection: admitted.projection, runtime: admitted.capture });
+      if (!card || !admitted.authorized()) return <p role="status">Directory unavailable.</p>;
+      return (
+        <main style={{ maxWidth: '38rem', margin: '2rem auto', padding: '1.25rem' }}>
+          <strong>VeteranPCS · Protected preview</strong>
+          <h1>Find an agent in Colorado</h1>
+          <h2>{card.display.areaName}, CO</h2>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img alt={card.display.displayName} width="152" height="152"
+            src={admitted.projection.reviewedPortrait.path} style={{ borderRadius: '50%' }} />
+          <h3>{card.display.displayName}</h3>
+          <p>Use the fictional details provided for this test.</p>
+          <a href={card.href} style={{ display: 'inline-block', padding: '1rem', borderRadius: '0.6rem',
+            background: '#a91f23', color: 'white' }}>Contact {card.display.displayName}</a>
+        </main>
+      );
+    },
     async page() {
       const admitted = await admit();
       if (!admitted) return <p role="status">Referral unavailable. Submission disabled.</p>;
@@ -69,6 +92,11 @@ export function createReferral(source?: ReferralSource) {
         const pin = capture.readPin();
         return authorized() ? pin : null;
       } };
+      if (admitted.website === 'selected-agent') {
+        const card = verifiedWebsiteCard({ projection, runtime });
+        return card && authorized() ? <WebsiteBoulderPage card={card} />
+          : <p role="status">Referral unavailable. Submission disabled.</p>;
+      }
       return (
         <>
           <h1>Find an agent in Colorado</h1>

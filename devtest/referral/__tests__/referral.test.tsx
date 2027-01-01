@@ -99,3 +99,27 @@ it('forwards a fresh script nonce to Next and the browser and limits connections
   expect(headers.get('x-middleware-request-x-nonce')).toBeNull();
   expect(proxy(request).headers.get('content-security-policy')).not.toBe(policy);
 });
+
+it('admits only the verified Colorado card and keeps the synthetic answer sheet on the server', async () => {
+  const { source } = await fixture();
+  const app = createReferral(async () => ({ ...source, website: 'selected-agent' }));
+  const ui = render(await app.colorado());
+  expect(screen.getByRole('link').getAttribute('href')).toBe(source.capture.review.href);
+  history.replaceState(null, '', source.capture.review.href);
+  const node = await app.page();
+  expect(Object.keys((node.props as { card: { display: object } }).card.display)).toEqual([
+    'requestKey', 'contextKey', 'alias', 'displayName', 'state', 'areaKey', 'areaName',
+  ]);
+  expect(JSON.stringify(node.props)).not.toContain('sample@example.invalid');
+  ui.rerender(node);
+  expect(screen.getByRole('button', { name: 'Send request' })).toBeTruthy();
+  expect(screen.queryByText('Operator only')).toBeNull();
+  expect(screen.queryByDisplayValue('sample@example.invalid')).toBeNull();
+  const expired = createReferral(async () => ({ ...source, website: 'selected-agent',
+    capture: { ...source.capture, readPin: () => null } }));
+  ui.rerender(await expired.page());
+  expect(screen.queryByRole('button')).toBeNull();
+  ui.rerender(await expired.colorado());
+  expect(screen.queryByRole('link')).toBeNull();
+  history.replaceState(null, '', '/');
+});
